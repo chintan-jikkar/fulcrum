@@ -4,20 +4,24 @@ import { type FormEvent, useState } from "react";
 import { toMinor } from "./amount";
 import { type Book, type Person, type Template, post } from "./api";
 import { pickable } from "./Categories";
+import { METHODS } from "./EditTransaction";
 import { TEMPLATES } from "./templates";
 import { Field, Sheet } from "./ui";
 
 /** What the sheet opens with. `person: "new"` opens it ready to name a new person. `a` and `b`
  * pre-pick the template's two accounts (e.g. a card and the bank that pays it). */
-export type Preset = { template?: Template; person?: string; a?: string; b?: string };
-
-const METHODS = [
-  ["", "Not recorded"],
-  ["cash", "Cash"],
-  ["bank_transfer", "Bank transfer (Zelle etc.)"],
-  ["card", "Card"],
-  ["other", "Other"],
-] as const;
+/** What the sheet opens with. "Void and enter again" fills all of it (EditTransaction.tsx). */
+export type Preset = {
+  template?: Template;
+  person?: string;
+  a?: string;
+  b?: string;
+  amount?: string; // as typed, e.g. "12.50"
+  date?: string;
+  memo?: string;
+  category?: string;
+  method?: string;
+};
 
 export function AddTransaction(props: {
   book: Book;
@@ -27,15 +31,15 @@ export function AddTransaction(props: {
 }) {
   const { book } = props;
   const [templateId, setTemplateId] = useState<Template>(props.preset.template ?? "spend");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(book.summary.as_of); // the server's "today" for this user
-  const [memo, setMemo] = useState("");
+  const [amount, setAmount] = useState(props.preset.amount ?? "");
+  const [date, setDate] = useState(props.preset.date ?? book.summary.as_of); // the server's "today" for this user
+  const [memo, setMemo] = useState(props.preset.memo ?? "");
   const [a, setA] = useState(props.preset.a ?? "");
   const [b, setB] = useState(props.preset.b ?? "");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(props.preset.category ?? "");
   const [person, setPerson] = useState(props.preset.person ?? "");
   const [newPerson, setNewPerson] = useState("");
-  const [method, setMethod] = useState("");
+  const [method, setMethod] = useState(props.preset.method ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 

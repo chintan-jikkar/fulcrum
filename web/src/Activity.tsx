@@ -20,7 +20,8 @@ function route(txn: Txn): string {
   return [from?.account_name, to?.account_name].filter(Boolean).join(" → ");
 }
 
-function Row({ txn, onVoid }: { txn: Txn; onVoid: (id: string) => void }) {
+function Row(props: { txn: Txn; onVoid: (id: string) => void; onEdit?: (txn: Txn) => void }) {
+  const { txn } = props;
   const { label, glyph } = LABELS[txn.template];
   const voided = txn.voided_at !== null;
   // net is the change in net worth. Zero means money only moved between your own accounts.
@@ -57,11 +58,20 @@ function Row({ txn, onVoid }: { txn: Txn; onVoid: (id: string) => void }) {
         </span>
       </div>
       <span className={`num ${voided ? "" : tone}`}>{amount}</span>
-      {!voided && (
-        <button className="row-action" onClick={() => onVoid(txn.id)} title="Void this transaction">
-          Void
-        </button>
-      )}
+      {!voided &&
+        (props.onEdit ? (
+          <button className="row-action" onClick={() => props.onEdit?.(txn)}>
+            Edit
+          </button>
+        ) : (
+          <button
+            className="row-action"
+            onClick={() => props.onVoid(txn.id)}
+            title="Void this transaction"
+          >
+            Void
+          </button>
+        ))}
     </li>
   );
 }
@@ -79,6 +89,16 @@ function matches(txn: Txn, filter: Filter, query: string): boolean {
   return haystack.includes(query.toLowerCase());
 }
 
+/** How many chips show while the filters are folded away. */
+const FOLDED = 6;
+
+/** Keys ranked: this month's biggest spend first (the server's order, largest first), then
+ *  the rest by how many rows they appear on. Counting rows is not money math (§6). */
+function rank(keys: string[], biggest: string[], count: Map<string, number>): string[] {
+  const at = (k: string) => (biggest.includes(k) ? biggest.indexOf(k) : Infinity);
+  return [...keys].sort((x, y) => at(x) - at(y) || (count.get(y) ?? 0) - (count.get(x) ?? 0));
+}
+
 /** The chips and this month's figure for the picked one. Totals come from the server summary. */
 function Filters(props: {
   rows: Txn[];
@@ -86,14 +106,35 @@ function Filters(props: {
   filter: Filter;
   setFilter: (f: Filter) => void;
 }) {
-  // Every brand and category that appears in the list, each once, in first-seen order.
+  const { filter, setFilter, summary } = props;
+  const [open, setOpen] = useState(false);
+  // Every brand and category in the list, each once, with how many live rows it is on.
   const brands = new Map<string, NonNullable<Txn["brand"]>>();
   const categories = new Map<string, string>();
+  const count = new Map<string, number>();
   for (const t of props.rows) {
+    if (t.voided_at) continue;
     if (t.brand) brands.set(t.brand.key, t.brand);
     if (t.category) categories.set(t.category.id, t.category.name);
+    for (const k of [t.brand && `b:${t.brand.key}`, t.category && `c:${t.category.id}`])
+      if (k) count.set(k, (count.get(k) ?? 0) + 1);
   }
-  const { filter, setFilter, summary } = props;
+  // One ranked list of chips, brands and categories together: the biggest this month lead.
+  const chips: NonNullable<Filter>[] = rank(
+    [...[...brands.keys()].map((k) => `b:${k}`), ...[...categories.keys()].map((id) => `c:${id}`)],
+    [
+      ...summary.month.merchants.map((m) => `b:${m.key}`),
+      ...summary.month.categories.filter((c) => c.kind === "expense").map((c) => `c:${c.id}`),
+    ],
+    count,
+  ).map((k) =>
+    k[0] === "b" ? { kind: "brand", key: k.slice(2) } : { kind: "category", id: k.slice(2) },
+  );
+  // Folded: the top few, plus the picked one if it is further down, so it never hides.
+  const shown = open
+    ? chips
+    : chips.filter((f, i) => i < FOLDED || filterId(f) === filterId(filter));
+  const hidden = chips.length - shown.length;
   const isOn = (f: NonNullable<Filter>) => filterId(filter) === filterId(f);
   const toggle = (f: NonNullable<Filter>) => setFilter(isOn(f) ? null : f);
 
@@ -106,31 +147,36 @@ function Filters(props: {
 
   return (
     <>
-      <div className="filter-chips" role="group" aria-label="Filter by brand or category">
+      <div
+        className={open ? "filter-chips open" : "filter-chips"}
+        role="group"
+        aria-label="Filter by brand or category"
+      >
         <button className={filter ? "pill" : "pill solid"} onClick={() => setFilter(null)}>
           All
         </button>
-        {[...brands.values()].map((b) => (
+        {shown.map((f) => (
           <button
-            key={b.key}
-            className={isOn({ kind: "brand", key: b.key }) ? "pill solid" : "pill"}
-            onClick={() => toggle({ kind: "brand", key: b.key })}
-            aria-pressed={isOn({ kind: "brand", key: b.key })}
+            key={filterId(f)}
+            className={isOn(f) ? "pill solid" : "pill"}
+            onClick={() => toggle(f)}
+            aria-pressed={isOn(f)}
           >
-            <BrandTile brand={b} fallback={null} />
-            {b.name}
+            {f.kind === "brand" ? (
+              <>
+                <BrandTile brand={brands.get(f.key)!} fallback={null} />
+                {brands.get(f.key)!.name}
+              </>
+            ) : (
+              categories.get(f.id)
+            )}
           </button>
         ))}
-        {[...categories].map(([id, name]) => (
-          <button
-            key={id}
-            className={isOn({ kind: "category", id }) ? "pill solid" : "pill"}
-            onClick={() => toggle({ kind: "category", id })}
-            aria-pressed={isOn({ kind: "category", id })}
-          >
-            {name}
+        {(hidden > 0 || open) && (
+          <button className="pill more" onClick={() => setOpen(!open)} aria-expanded={open}>
+            {open ? "Fewer" : `+${hidden} more`}
           </button>
-        ))}
+        )}
       </div>
       {filter && (
         <p className="muted small filter-note">
@@ -148,6 +194,7 @@ export function Activity(props: {
   rows: Txn[];
   today: string;
   onVoid: (id: string) => void;
+  onEdit?: (txn: Txn) => void; // shows Edit (which can also void) instead of Void
   // Given on the Activity screen; the Friends screen leaves these out and gets a plain list.
   summary?: Summary;
   filter?: Filter;
@@ -194,7 +241,7 @@ export function Activity(props: {
             <h3 className="day">{dayLabel(day, props.today)}</h3>
             <ul className="rows glass">
               {rows.map((t) => (
-                <Row key={t.id} txn={t} onVoid={props.onVoid} />
+                <Row key={t.id} txn={t} onVoid={props.onVoid} onEdit={props.onEdit} />
               ))}
             </ul>
           </section>

@@ -1,11 +1,12 @@
 // The shell: navigation, the four screens, and the two sheets for adding things.
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { AccountPage } from "./AccountPage";
 import { Activity, type Filter } from "./Activity";
 import { AddAccount, type Kind } from "./AddAccount";
 import { AddTransaction, type Preset } from "./AddTransaction";
-import { type Book, loadBook, post, type Rule } from "./api";
+import { type Book, loadBook, post, type Rule, type Txn } from "./api";
+import { EditTransaction } from "./EditTransaction";
 import { Friends } from "./Friends";
 import { Overview } from "./Overview";
 import { Settings } from "./Settings";
@@ -13,11 +14,39 @@ import { SplitBill } from "./SplitBill";
 import { RuleSheet } from "./Subscriptions";
 
 type Tab = "overview" | "activity" | "friends" | "settings";
-const TABS: { id: Tab; label: string; glyph: string }[] = [
-  { id: "overview", label: "Overview", glyph: "◎" },
-  { id: "activity", label: "Activity", glyph: "≡" },
-  { id: "friends", label: "Friends", glyph: "☺" },
-  { id: "settings", label: "Settings", glyph: "⚙" },
+// Tab icons as small line drawings on one 24px grid, so all four come out the same size and
+// weight (text glyphs like ◎ ≡ ☺ ⚙ each render at a different size depending on the font).
+const ICONS: Record<Tab, ReactNode> = {
+  overview: (
+    <>
+      <rect x="3" y="3" width="7.5" height="7.5" rx="2" />
+      <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
+      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
+      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" />
+    </>
+  ),
+  activity: <path d="M4 6h16M4 12h16M4 18h10" />,
+  friends: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+      <circle cx="17" cy="9" r="2.6" />
+      <path d="M17.5 14.6c2.2.3 3.6 1.9 4 4.4" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" />
+    </>
+  ),
+};
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "activity", label: "Activity" },
+  { id: "friends", label: "Friends" },
+  { id: "settings", label: "Settings" },
 ];
 
 /** The account id in "#/account/<id>", or null on the tab screens. */
@@ -34,6 +63,7 @@ export function App() {
   const [addingAccount, setAddingAccount] = useState<Kind | null>(null);
   const [filter, setFilter] = useState<Filter>(null);
   const [splitting, setSplitting] = useState(false);
+  const [editing, setEditing] = useState<Txn | null>(null); // the transaction being edited
   // null: closed; "new": add a subscription; a rule: edit (or cancel) that one.
   const [rule, setRule] = useState<Rule | "new" | null>(null);
   // An account page is a link (#/account/<id>), so the browser's Back button and "open in new
@@ -92,9 +122,9 @@ export function App() {
             aria-current={tab === t.id && !accountId ? "page" : undefined}
             onClick={() => openTab(t.id)}
           >
-            <span className="nav-glyph" aria-hidden="true">
-              {t.glyph}
-            </span>
+            <svg className="nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
+              {ICONS[t.id]}
+            </svg>
             {t.label}
           </button>
         ))}
@@ -114,6 +144,7 @@ export function App() {
             id={accountId}
             onChanged={reload}
             onVoid={voidTxn}
+            onEdit={setEditing}
             onAdd={setAdding}
           />
         )}
@@ -136,6 +167,7 @@ export function App() {
               rows={book.transactions}
               today={book.summary.as_of}
               onVoid={voidTxn}
+              onEdit={setEditing}
               summary={book.summary}
               filter={filter}
               setFilter={setFilter}
@@ -176,6 +208,23 @@ export function App() {
           onDone={() => {
             setAddingAccount(null);
             reload();
+          }}
+        />
+      )}
+      {book && editing && (
+        <EditTransaction
+          key={editing.id}
+          book={book}
+          txn={editing}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            reload();
+          }}
+          onReenter={(preset) => {
+            setEditing(null);
+            reload();
+            setAdding(preset); // the add sheet opens already filled in
           }}
         />
       )}

@@ -819,11 +819,12 @@ button.bar-row:hover .bar-label span:first-child,
 }
 .filter-chips {
   display: flex;
+  flex-wrap: wrap; /* folded to the top few, or open to all of them; never a sideways scroll */
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
   margin-bottom: 8px;
-  scrollbar-width: thin;
+}
+.filter-chips .pill.more {
+  color: var(--accent);
 }
 .filter-chips .pill {
   display: inline-flex;
@@ -1019,9 +1020,9 @@ button.bar-row:hover .bar-label span:first-child,
     font-size: 12px;
     text-align: center;
   }
-  .nav-glyph {
-    font-size: 18px;
-    line-height: 1;
+  .nav-item .nav-glyph {
+    width: 22px;
+    height: 22px;
   }
   .fab {
     right: 20px;
@@ -1555,4 +1556,25 @@ a.tile:hover {
 }
 .add-category .form-error {
   width: 100%;
+}
+
+/* --- Nav icons, editing a transaction (D-081) --------------------------------------------- */
+.nav-glyph {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.edit-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.pill.danger {
+  color: #ff7b7b;
 }

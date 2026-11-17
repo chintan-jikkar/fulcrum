@@ -327,3 +327,41 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
             )
             for t in txns
         ]
+
+
+# --- Editing (D-081) -------------------------------------------------------------------------
+# Registered last so the fixed paths above (/spend, /split, ...) win over "/{transaction_id}".
+
+
+class TransactionEdit(BaseModel):
+    """Only memo, method and category may change (§6). Only the fields sent change; `method:
+    null` clears it. Anything else (amount, date, accounts) is refused by extra="forbid"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    memo: str | None = None
+    method: PaymentMethod | None = None
+    category_id: uuid.UUID | None = None
+
+
+@router.post("/{transaction_id}", response_model=TransactionOut)
+def edit(
+    transaction_id: uuid.UUID,
+    body: TransactionEdit,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    def work(s: Session) -> tuple[int, Any]:
+        sent = body.model_dump(exclude_unset=True)
+        txn = ledger._transaction(s, user_id, transaction_id)  # 404 before anything else
+        if "memo" in sent:
+            txn = ledger.set_memo(s, user_id, transaction_id, (sent["memo"] or "").strip())
+        if "method" in sent:
+            txn = ledger.set_method(s, user_id, transaction_id, sent["method"])
+        if "category_id" in sent:
+            txn = ledger.set_category(s, user_id, transaction_id, sent["category_id"])
+        return 200, _out(txn)
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)

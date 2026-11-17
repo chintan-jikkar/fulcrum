@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Activity } from "./Activity";
 import type { Preset } from "./AddTransaction";
 import { toMinor } from "./amount";
-import { type Account, type Book, type Brand, post } from "./api";
+import { type Account, type Book, type Brand, post, type Txn } from "./api";
 import { CardArt, COLOURS, DESIGNS, MiniCard, NEUTRAL_CARD } from "./cards";
 import { AccountMark, Field } from "./ui";
 
@@ -232,6 +232,7 @@ export function AccountPage(props: {
   id: string;
   onChanged: () => void;
   onVoid: (id: string) => void;
+  onEdit: (txn: Txn) => void;
   onAdd: (preset: Preset) => void; // opens the add-transaction sheet, e.g. to pay this card
 }) {
   const { book } = props;
@@ -370,7 +371,12 @@ export function AccountPage(props: {
       )}
 
       <h2>Transactions</h2>
-      <Activity rows={rows} today={book.summary.as_of} onVoid={props.onVoid} />
+      <Activity
+        rows={rows}
+        today={book.summary.as_of}
+        onVoid={props.onVoid}
+        onEdit={props.onEdit}
+      />
     </div>
   );
 }

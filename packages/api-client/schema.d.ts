@@ -623,6 +623,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit */
+        post: operations["edit_transactions__transaction_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{transaction_id}/void": {
         parameters: {
             query?: never;
@@ -1328,6 +1345,18 @@ export interface components {
             friends: components["schemas"]["FriendPosition"][];
             month: components["schemas"]["MonthSummary"];
             net_worth: components["schemas"]["Money"];
+        };
+        /**
+         * TransactionEdit
+         * @description Only memo, method and category may change (§6). Only the fields sent change; `method:
+         *     null` clears it. Anything else (amount, date, accounts) is refused by extra="forbid".
+         */
+        TransactionEdit: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Memo */
+            memo?: string | null;
+            method?: components["schemas"]["PaymentMethod"] | null;
         };
         /**
          * TransactionOut
@@ -2636,6 +2665,43 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_transactions__transaction_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
