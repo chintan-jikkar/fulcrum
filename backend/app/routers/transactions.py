@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StrictInt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.brands import BrandOut, brand_out, merchant_of
@@ -269,6 +269,7 @@ class TransactionRow(BaseModel):
     category: CategoryRef | None
     refund_of_id: uuid.UUID | None
     voided_at: datetime | None
+    refundable: Money | None  # a live spend: what live linked refunds have not covered (D-083)
     brand: BrandOut | None  # a known merchant in the memo (D-066)
     amount: Money  # X, always positive
     net: Money  # change in net worth: negative for a spend, zero for a transfer
@@ -297,6 +298,23 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
         names = dict(
             s.execute(select(Category.id, Category.name).where(Category.user_id == user_id)).all()
         )
+        # Live refunds per spend, summed as ledger._refunded does: X is each refund's + leg.
+        spends = [t.id for t in txns if t.template is TransactionTemplate.spend and not t.voided_at]
+        refund = Transaction.__table__.alias("refund")
+        refunded: dict[uuid.UUID, int] = dict(
+            s.execute(
+                select(refund.c.refund_of_id, func.sum(Posting.amount_minor))
+                .join(Posting, Posting.transaction_id == refund.c.id)
+                .where(
+                    refund.c.user_id == user_id,
+                    refund.c.refund_of_id.in_(spends),
+                    refund.c.voided_at.is_(None),
+                    Posting.amount_minor > 0,
+                )
+                .group_by(refund.c.refund_of_id)
+            ).all()
+        )
+        amounts = {t.id: max(n for _, n in legs[t.id]) for t in txns}
         return [
             TransactionRow(
                 id=t.id,
@@ -311,8 +329,11 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 ),
                 refund_of_id=t.refund_of_id,
                 voided_at=t.voided_at,
+                refundable=(
+                    money(amounts[t.id] - int(refunded.get(t.id, 0))) if t.id in spends else None
+                ),
                 brand=brand_out(merchant_of(t.memo)),
-                amount=money(max(n for _, n in legs[t.id])),
+                amount=money(amounts[t.id]),
                 net=money(sum(n for a, n in legs[t.id] if a.kind is not AccountKind.EXTERNAL)),
                 legs=[
                     Leg(

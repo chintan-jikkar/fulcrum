@@ -21,6 +21,8 @@ export type Preset = {
   memo?: string;
   category?: string;
   method?: string;
+  /** A refund of this spend (D-083): it takes the spend's category, so none is picked. */
+  refundOf?: { id: string; label: string };
 };
 
 export function AddTransaction(props: {
@@ -40,12 +42,15 @@ export function AddTransaction(props: {
   const [person, setPerson] = useState(props.preset.person ?? "");
   const [newPerson, setNewPerson] = useState("");
   const [method, setMethod] = useState(props.preset.method ?? "");
+  const [refundOf, setRefundOf] = useState(props.preset.refundOf);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const spec = TEMPLATES.find((t) => t.id === templateId)!;
   const accountsFor = (subtypes: string[]) =>
     book.accounts.filter((acct) => acct.is_active && subtypes.includes(acct.subtype));
+  const linked = templateId === "refund" ? refundOf : undefined;
+  const pickCategory = spec.category && !linked;
   const categories = spec.category ? pickable(book.categories, spec.category) : [];
 
   const choose = (id: Template) => {
@@ -54,6 +59,7 @@ export function AddTransaction(props: {
     setA("");
     setB("");
     setCategory("");
+    setRefundOf(undefined);
     setError(null);
   };
 
@@ -83,7 +89,8 @@ export function AddTransaction(props: {
         memo,
         [spec.a.key]: a,
         ...(spec.b && { [spec.b.key]: b }),
-        ...(spec.category && { category_id: category }),
+        ...(pickCategory && { category_id: category }),
+        ...(linked && { refund_of_id: linked.id }),
         ...(spec.person && { counterparty_id: personId }),
         ...(method && { method }),
       });
@@ -174,7 +181,15 @@ export function AddTransaction(props: {
           </Field>
         )}
 
-        {spec.category && (
+        {linked && (
+          <p className="muted small">
+            Refund of {linked.label}. It takes that spend's category.{" "}
+            <button type="button" className="link" onClick={() => setRefundOf(undefined)}>
+              Unlink
+            </button>
+          </p>
+        )}
+        {pickCategory && (
           <Field label="Category">
             <select value={category} onChange={(e) => setCategory(e.target.value)} required>
               <option value="" disabled>

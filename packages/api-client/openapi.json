@@ -2042,6 +2042,16 @@
             ],
             "title": "Refund Of Id"
           },
+          "refundable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "template": {
             "$ref": "#/components/schemas/TransactionTemplate"
           },
@@ -2067,6 +2077,7 @@
           "category",
           "refund_of_id",
           "voided_at",
+          "refundable",
           "brand",
           "amount",
           "net",

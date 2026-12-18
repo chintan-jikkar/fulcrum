@@ -21,6 +21,11 @@ const HIDDEN = ["world", "opening", "receivable", "payable"];
 
 /** The add sheet's fields for entering `txn` again: which leg is which account, and the person.
  *  Undefined for a template the add sheet does not offer (opening balances). */
+/** How a spend is named where a refund points at it. */
+export function spendLabel(t: Txn): string {
+  return `${t.memo || "a spend"} (${t.amount.display}, ${t.occurred_on})`;
+}
+
 function presetFrom(txn: Txn, book: Book): Preset | undefined {
   const spec = TEMPLATES.find((t) => t.id === txn.template);
   if (!spec) return undefined;
@@ -50,7 +55,13 @@ function presetFrom(txn: Txn, book: Book): Preset | undefined {
     memo: txn.memo,
     category: txn.category?.id,
     method: txn.method ?? "",
+    refundOf: refundOfPreset(txn.refund_of_id, book),
   };
+}
+
+function refundOfPreset(id: string | null, book: Book): Preset["refundOf"] {
+  const spend = id ? book.transactions.find((t) => t.id === id) : undefined;
+  return id ? { id, label: spend ? spendLabel(spend) : "a spend" } : undefined;
 }
 
 export function EditTransaction(props: {
@@ -58,7 +69,7 @@ export function EditTransaction(props: {
   txn: Txn;
   onClose: () => void;
   onDone: () => void;
-  onReenter: (preset: Preset) => void;
+  onAdd: (preset: Preset) => void; // close this sheet and open the add sheet filled in
 }) {
   const { book, txn } = props;
   const spec = TEMPLATES.find((t) => t.id === txn.template);
@@ -70,6 +81,18 @@ export function EditTransaction(props: {
   // A refund of a chosen spend takes that spend's category (D-010), so it is shown, not picked.
   const kind = txn.refund_of_id ? undefined : spec?.category;
   const preset = presetFrom(txn, book);
+  const left = txn.refundable; // a live spend: what refunds have not covered yet (D-083)
+  const refundOf = refundOfPreset(txn.refund_of_id, book)?.label;
+
+  const refund = () =>
+    props.onAdd({
+      template: "refund",
+      a: txn.legs.find((l) => !HIDDEN.includes(l.subtype))?.account_id,
+      amount: left?.display.replace(/[^0-9.]/g, ""), // text only, as in presetFrom
+      memo: txn.memo,
+      method: txn.method ?? "",
+      refundOf: { id: txn.id, label: spendLabel(txn) },
+    });
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -103,7 +126,7 @@ export function EditTransaction(props: {
     if (!window.confirm(ask)) return;
     void run(async () => {
       await post(`/transactions/${txn.id}/void`);
-      if (andReenter && preset) props.onReenter(preset);
+      if (andReenter && preset) props.onAdd(preset);
       else props.onDone();
     });
   };
@@ -120,6 +143,10 @@ export function EditTransaction(props: {
               .map((l) => l.account_name)
               .join(" → ")}
           </span>
+          {left && left.display !== txn.amount.display && (
+            <span className="muted small">{left.display} left to refund</span>
+          )}
+          {refundOf && <span className="muted small">Refund of {refundOf}</span>}
         </p>
         <Field label="Memo">
           <input value={memo} onChange={(e) => setMemo(e.target.value)} autoFocus />
@@ -159,6 +186,11 @@ export function EditTransaction(props: {
           again.
         </p>
         <div className="actions">
+          {left && left.minor > 0 && (
+            <button type="button" className="pill" disabled={busy} onClick={refund}>
+              Refund…
+            </button>
+          )}
           {preset && (
             <button type="button" className="pill" disabled={busy} onClick={() => voidIt(true)}>
               Void and enter again

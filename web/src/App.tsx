@@ -221,7 +221,7 @@ export function App() {
             setEditing(null);
             reload();
           }}
-          onReenter={(preset) => {
+          onAdd={(preset) => {
             setEditing(null);
             reload();
             setAdding(preset); // the add sheet opens already filled in

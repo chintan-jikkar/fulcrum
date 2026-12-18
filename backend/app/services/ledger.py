@@ -35,6 +35,7 @@ from app.models.ledger import (
     Transaction,
     TransactionTemplate,
 )
+from app.money import display
 
 T = TransactionTemplate
 Sub = AccountSubtype
@@ -531,7 +532,7 @@ def refund(
         category_id = original.category_id
         left = _amount(session, original.id) - _refunded(session, user_id, original.id)
         if amount_minor > left:
-            raise RuleViolation("refund", f"only {left} of the spend is left to refund")
+            raise RuleViolation("refund", f"only {display(left)} of the spend is left to refund")
     cat = _category(session, user_id, category_id, T.refund)
     world = _outside(session, user_id, Sub.world)
     legs = [(funding, amount_minor), (world, -amount_minor)]

@@ -1412,6 +1412,7 @@ export interface components {
             occurred_on: string;
             /** Refund Of Id */
             refund_of_id: string | null;
+            refundable: components["schemas"]["Money"] | null;
             template: components["schemas"]["TransactionTemplate"];
             /** Voided At */
             voided_at: string | null;
