@@ -30,7 +30,7 @@ def test_profile_rejects_a_bad_timezone_or_empty_name(me: Caller) -> None:
 def test_rename_an_account_and_change_a_card_limit(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=1000)
     amex = me.account("Amex", "credit_card", limit_minor=500000)
-    me.txn("spend", 100000, funding_id=amex, category_id=me.cat["Food"])
+    me.txn("spend", 100000, funding_id=amex, category_id=me.cat["Groceries"])
 
     renamed = me.post_raw(f"/accounts/{chase}", name="  Chase Checking ")
     limit = me.post_raw(f"/accounts/{amex}", limit_minor=200000)

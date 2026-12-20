@@ -95,7 +95,7 @@ def seed(s: Session, user_id: uuid.UUID) -> bool:
         occurred_on=ago(28),
     )
     spend(27, 95000, checking, "Housing", "Rent")
-    spend(26, 6240, juniper, "Food", "Trader Joe's")
+    spend(26, 6240, juniper, "Groceries", "Trader Joe's")
     spend(24, 1599, juniper, "Subscriptions", "Spotify")
     spend(23, 4200, checking, "Utilities", "Electric bill")
     ledger.transfer(
@@ -107,7 +107,7 @@ def seed(s: Session, user_id: uuid.UUID) -> bool:
         memo="ATM",
         occurred_on=ago(22),
     )
-    spend(21, 1850, wallet, "Food", "Subway")
+    spend(21, 1850, wallet, "Eating out", "Subway")
     spend(19, 3300, atlas, "Transport", "MTA OMNY")
     headphones = spend(17, 8900, juniper, "Shopping", "Best Buy headphones")
     ledger.income(
@@ -122,7 +122,7 @@ def seed(s: Session, user_id: uuid.UUID) -> bool:
     ledger.card_payment(
         s, user_id, card_id=juniper, funding_id=checking, amount_minor=31040, occurred_on=ago(13)
     )
-    spend(12, 7415, juniper, "Food", "Whole Foods")
+    spend(12, 7415, juniper, "Groceries", "Whole Foods")
     ledger.lend(
         s,
         user_id,
@@ -133,7 +133,7 @@ def seed(s: Session, user_id: uuid.UUID) -> bool:
         method=PaymentMethod.card,
         occurred_on=ago(11),
     )
-    spend(11, 3200, juniper, "Food", "Dinner, my half")
+    spend(11, 3200, juniper, "Eating out", "Dinner, my half")
     ledger.refund(
         s,
         user_id,
@@ -174,11 +174,11 @@ def seed(s: Session, user_id: uuid.UUID) -> bool:
         method=PaymentMethod.bank_transfer,
         occurred_on=ago(5),
     )
-    spend(4, 5380, juniper, "Food", "Costco")
+    spend(4, 5380, juniper, "Groceries", "Costco")
     spend(3, 1299, juniper, "Subscriptions", "Netflix")
     spend(2, 3600, checking, "Health", "CVS pharmacy")
-    spend(1, 1450, wallet, "Food", "Starbucks")
-    spend(0, 2875, atlas, "Food", "Chipotle")
+    spend(1, 1450, wallet, "Eating out", "Starbucks")
+    spend(0, 2875, atlas, "Eating out", "Chipotle")
     return True
 
 

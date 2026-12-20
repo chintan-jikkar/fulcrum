@@ -12,13 +12,15 @@ def _row(me: Caller, txn_id: str) -> dict[str, Any]:
 
 def test_s10_linked_refund_over_http(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=150000)
-    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Food"], memo="Groceries")
+    spend = me.txn(
+        "spend", 4000, funding_id=chase, category_id=me.cat["Groceries"], memo="Groceries"
+    )
     assert _row(me, spend["id"])["refundable"] == {"minor": 4000, "display": "$40.00"}
 
     refund = me.txn("refund", 1000, funding_id=chase, refund_of_id=spend["id"])
 
     assert refund["refund_of_id"] == spend["id"]
-    assert refund["category_id"] == me.cat["Food"]  # follows the spend, none was sent
+    assert refund["category_id"] == me.cat["Groceries"]  # follows the spend, none was sent
     assert _row(me, spend["id"])["refundable"]["minor"] == 3000
     assert _row(me, refund["id"])["refundable"] is None  # only spends can be refunded
     assert me.get("/summary")["net_worth"]["minor"] == 147000
@@ -26,7 +28,7 @@ def test_s10_linked_refund_over_http(me: Caller) -> None:
 
 def test_r08_refunds_may_not_exceed_the_spend(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=10000)
-    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Food"])
+    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Groceries"])
     me.txn("refund", 3000, funding_id=chase, refund_of_id=spend["id"])
 
     r = me.post_raw(
@@ -44,7 +46,7 @@ def test_r08_refunds_may_not_exceed_the_spend(me: Caller) -> None:
 
 def test_voided_refunds_free_the_amount_and_a_void_spend_has_none_left(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=10000)
-    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Food"])
+    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Groceries"])
     refund = me.txn("refund", 4000, funding_id=chase, refund_of_id=spend["id"])
     assert _row(me, spend["id"])["refundable"]["minor"] == 0
     assert me.post_raw(f"/transactions/{spend['id']}/void").status_code == 422  # R-10
@@ -57,8 +59,8 @@ def test_voided_refunds_free_the_amount_and_a_void_spend_has_none_left(me: Calle
 
 def test_r09_a_linked_refund_may_not_pick_another_category(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=10000)
-    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Food"])
-    other = next(name for name in me.cat if name != "Food")
+    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Groceries"])
+    other = next(name for name in me.cat if name != "Groceries")
 
     r = me.post_raw(
         "/transactions/refund",

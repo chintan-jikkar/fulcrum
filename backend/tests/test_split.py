@@ -58,7 +58,7 @@ def _setup(me: Caller) -> tuple[str, str, str, str]:
     card = me.account("Card", "credit_card", limit_minor=500000)
     t = me.post("/counterparties", name="Tara")["id"]
     a = me.post("/counterparties", name="Avi")["id"]
-    return card, t, a, me.cat["Food"]
+    return card, t, a, me.cat["Groceries"]
 
 
 def _body(me: Caller, card: str, t: str, a: str, food: str, **extra: object) -> dict[str, object]:

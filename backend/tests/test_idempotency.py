@@ -69,7 +69,7 @@ def make_tenant(engine: Engine) -> Tenant:
         spare = ledger.create_account(s, uid, name="Spare", subtype=bank, meta={}).id
         ledger.opening(s, uid, account_id=chase, amount_minor=150000, occurred_on=date(2026, 2, 28))
         food = s.scalars(
-            select(Category.id).where(Category.user_id == uid, Category.name == "Food")
+            select(Category.id).where(Category.user_id == uid, Category.name == "Groceries")
         ).one()
         s.commit()
         return Tenant(uid, chase, spare, food)

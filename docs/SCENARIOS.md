@@ -22,8 +22,8 @@ Net worth = 190000 ($1,900.00).
 
 | ID | Scenario | Postings | Category | Expected after |
 |---|---|---|---|---|
-| S-01 | Spend $40 groceries on debit | `world +4000, chase -4000` | Food | Chase 146000 · NW 186000 · Food +4000 |
-| S-02 | Spend $40 groceries on Amex | `world +4000, amex -4000` | Food | Amex owed 4000 · Chase unchanged · NW 186000 · Food +4000 |
+| S-01 | Spend $40 groceries on debit | `world +4000, chase -4000` | Groceries | Chase 146000 · NW 186000 · Groceries +4000 |
+| S-02 | Spend $40 groceries on Amex | `world +4000, amex -4000` | Groceries | Amex owed 4000 · Chase unchanged · NW 186000 · Groceries +4000 |
 | S-03 | Pay $200 toward Amex from Chase (card owes $200 before) | `amex +20000, chase -20000` | none | Amex owed drops by 20000 · Chase 130000 · **NW unchanged · every category total unchanged** |
 | S-04 | Lend Raj $50 cash | `recv:Raj +5000, wallet -5000` | none | Wallet 35000 · Raj position +5000 · NW 190000 unchanged · no category total changes |
 | S-05 | After S-04, Raj repays $50 by Zelle | `chase +5000, recv:Raj -5000` | none | Chase 155000 · Raj position 0 · NW 190000 |
@@ -31,9 +31,9 @@ Net worth = 190000 ($1,900.00).
 | S-07 | Deposit $300 cash into Chase | `chase +30000, wallet -30000` | none | Chase 180000 · Wallet 10000 · NW 190000 |
 | S-08 | Borrow $25 from Mia by Zelle | `chase +2500, pay:Mia -2500` | none | Chase 152500 · Mia position −2500 · NW 190000 (asset +2500, owed +2500) |
 | S-09 | After S-08, repay Mia $25 | `pay:Mia +2500, chase -2500` | none | Chase 150000 · Mia position 0 |
-| S-10 | After S-01, refund $10 of the $40 | `chase +1000, world -1000` (`refund_of` = S-01) | Food | Chase 147000 · Food net +3000 · NW 187000 |
+| S-10 | After S-01, refund $10 of the $40 | `chase +1000, world -1000` (`refund_of` = S-01) | Groceries | Chase 147000 · Groceries net +3000 · NW 187000 |
 | S-11 | Opening balance: Amex already owes $200 | `opening +20000, amex -20000` | none | Amex owed 20000 · NW 170000 · no category total changes, no income recorded |
-| S-12 | Dinner $60 on Amex, Mia's share is $20: record own share as a spend, then lend the rest on the card | `world +4000, amex -4000` (Food) and `recv:Mia +2000, amex -2000` | Food / none | Amex owed 6000 · Mia position +2000 · NW 186000 · Food +4000 only |
+| S-12 | Dinner $60 on Amex, Mia's share is $20: record own share as a spend, then lend the rest on the card | `world +4000, amex -4000` (Eating out) and `recv:Mia +2000, amex -2000` | Eating out / none | Amex owed 6000 · Mia position +2000 · NW 186000 · Eating out +4000 only |
 
 ---
 
@@ -100,9 +100,9 @@ A fictional person, March 2026, timezone `America/New_York`.
 | G-02 | 02-28 | opening | Wallet starts at $120.00 | `wallet +12000, opening -12000` | none |
 | G-03 | 02-28 | opening | Amex already owes $200.00 | `opening +20000, amex -20000` | none |
 | G-04 | 02-28 | opening | Tom already owes $30.00 | `recv:Tom +3000, opening -3000` | none |
-| G-05 | 03-03 | spend | Groceries $42.50, Chase debit | `world +4250, chase -4250` | Food |
-| G-06 | 03-04 | spend | Coffee $6.00, cash | `world +600, wallet -600` | Food |
-| G-07 | 03-05 | spend | Dinner, own share $40.00, Amex | `world +4000, amex -4000` | Food |
+| G-05 | 03-03 | spend | Groceries $42.50, Chase debit | `world +4250, chase -4250` | Groceries |
+| G-06 | 03-04 | spend | Coffee $6.00, cash | `world +600, wallet -600` | Eating out |
+| G-07 | 03-05 | spend | Dinner, own share $40.00, Amex | `world +4000, amex -4000` | Eating out |
 | G-08 | 03-05 | lend | Mia's $20.00 share of that dinner, on Amex | `recv:Mia +2000, amex -2000` | none |
 | G-09 | 03-06 | lend | Lend Raj $50.00 cash | `recv:Raj +5000, wallet -5000` | none |
 | G-10 | 03-07 | spend | Gas $35.00, Visa | `world +3500, visa -3500` | Transport |
@@ -111,11 +111,11 @@ A fictional person, March 2026, timezone `America/New_York`.
 | G-13 | 03-12 | transfer | Deposit $50.00 cash into Chase | `chase +5000, wallet -5000` | none |
 | G-14 | 03-14 | borrow | Borrow $25.00 from Mia by Zelle | `chase +2500, pay:Mia -2500` | none |
 | G-15 | 03-15 | income | Paycheck $900.00 | `chase +90000, world -90000` | Salary |
-| G-16 | 03-16 | spend | Groceries $58.20, Chase debit | `world +5820, chase -5820` | Food |
-| G-17 | 03-18 | refund | Refund $5.00 on G-16 | `chase +500, world -500` (`refund_of` = G-16) | Food |
+| G-16 | 03-16 | spend | Groceries $58.20, Chase debit | `world +5820, chase -5820` | Groceries |
+| G-17 | 03-18 | refund | Refund $5.00 on G-16 | `chase +500, world -500` (`refund_of` = G-16) | Groceries |
 | G-18 | 03-20 | friend_repay | Raj repays $30.00 cash | `wallet +3000, recv:Raj -3000` | none |
 | G-19 | 03-22 | card_payment | Pay Amex $150.00 from Chase | `amex +15000, chase -15000` | none |
-| G-20 | 03-26 | spend | Dining out $27.00, cash | `world +2700, wallet -2700` | Food |
+| G-20 | 03-26 | spend | Dining out $27.00, cash | `world +2700, wallet -2700` | Eating out |
 | G-21 | 03-28 | repay_friend | Repay Mia $5.00 by Zelle | `pay:Mia +500, chase -500` | none |
 | G-22 | 03-30 | card_payment | Pay Visa $50.00 from Chase | `visa +5000, chase -5000` | none |
 
@@ -146,7 +146,8 @@ A fictional person, March 2026, timezone `America/New_York`.
 
 | Category | Calculation | Total |
 |---|---|---|
-| Food | 4250 + 600 + 4000 + 5820 + 2700 − 500 | **16870** ($168.70) |
+| Groceries | 4250 + 5820 − 500 | **9570** ($95.70) |
+| Eating out | 600 + 4000 + 2700 | **7300** ($73.00) |
 | Transport | 3500 | **3500** ($35.00) |
 | Subscriptions | 1599 | **1599** ($15.99) |
 | Total expense | | **21969** ($219.69) |
@@ -156,7 +157,7 @@ Card payments total 20000 (G-19 + G-22). They appear in **no** category. If the 
 
 Also absent by construction: the openings, both lends, the borrow, all friend repayments, and the cash deposit.
 
-Food only, 2026-03-01 to 2026-03-15: **8850**. All categories for that range: Food 8850, Transport 3500, Subscriptions 1599.
+Groceries and Eating out only, 2026-03-01 to 2026-03-15: **4250** and **4600** (8850 together). All categories for that range: Groceries 4250, Eating out 4600, Transport 3500, Subscriptions 1599.
 
 ### D.4 Credit
 
@@ -195,7 +196,7 @@ Starting from the full month: voiding G-16 while G-17 is live is rejected (R-10)
 |---|---|
 | Chase | 225750 |
 | Net worth | 218351 |
-| Food, March | 11550 (4250 + 600 + 4000 + 2700) |
+| Groceries, March | 4250 · Eating out, March 7300 (11550 together) |
 
 ---
 

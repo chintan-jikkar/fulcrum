@@ -40,17 +40,20 @@ def test_spending_in_a_subcategory_rolls_up_to_its_parent(me: Caller) -> None:
 
 def test_rename_keeps_the_transactions_on_it(me: Caller) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"])
+    me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"])
 
-    r = me.post_raw(f"/categories/{me.cat['Food']}", name="Groceries")
+    r = me.post_raw(f"/categories/{me.cat['Groceries']}", name="Food shop")
 
     assert r.status_code == 200, r.text
-    assert me.get("/transactions")[0]["category"] == {"id": me.cat["Food"], "name": "Groceries"}
+    assert me.get("/transactions")[0]["category"] == {
+        "id": me.cat["Groceries"],
+        "name": "Food shop",
+    }
 
 
 def test_move_under_a_parent_and_back_to_the_top(me: Caller) -> None:
     pets = me.post("/categories", name="Pets", kind="expense")
-    food = me.cat["Food"]
+    food = me.cat["Groceries"]
 
     moved = me.post_raw(f"/categories/{food}", parent_id=pets["id"]).json()
     assert moved["parent_id"] == pets["id"]
@@ -61,22 +64,22 @@ def test_move_under_a_parent_and_back_to_the_top(me: Caller) -> None:
 
 def test_archive_stops_new_use_but_keeps_history(me: Caller) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"])
+    me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"])
 
-    archived = me.post_raw(f"/categories/{me.cat['Food']}/archive")
+    archived = me.post_raw(f"/categories/{me.cat['Groceries']}/archive")
     assert archived.json()["is_archived"] is True
 
     refused = me.post_raw(
         "/transactions/spend",
         amount_minor=100,
         funding_id=wallet,
-        category_id=me.cat["Food"],
+        category_id=me.cat["Groceries"],
         occurred_on=me.today.isoformat(),
     )
     assert (refused.status_code, refused.json()["code"]) == (422, "I8")
-    assert me.get("/transactions")[0]["category"]["name"] == "Food"  # history stays
+    assert me.get("/transactions")[0]["category"]["name"] == "Groceries"  # history stays
 
-    back = me.post_raw(f"/categories/{me.cat['Food']}/unarchive")
+    back = me.post_raw(f"/categories/{me.cat['Groceries']}/unarchive")
     assert back.json()["is_archived"] is False
 
 
@@ -122,21 +125,21 @@ def test_bad_category_changes_are_refused(me: Caller, case: str) -> None:
         case "empty name":
             r = me.post_raw("/categories", name="  ", kind="expense")
         case "same name same kind":
-            r = me.post_raw("/categories", name="food", kind="expense")  # Food exists
+            r = me.post_raw("/categories", name="groceries", kind="expense")  # Groceries exists
         case "parent of other kind":
             r = me.post_raw("/categories", name="Tips", kind="income", parent_id=pets["id"])
         case "grandchild":
             r = me.post_raw("/categories", name="Shots", kind="expense", parent_id=vet["id"])
         case "parent with children moved under another":
-            r = me.post_raw(f"/categories/{pets['id']}", parent_id=me.cat["Food"])
+            r = me.post_raw(f"/categories/{pets['id']}", parent_id=me.cat["Groceries"])
         case "own parent":
-            r = me.post_raw(f"/categories/{me.cat['Food']}", parent_id=me.cat["Food"])
+            r = me.post_raw(f"/categories/{me.cat['Groceries']}", parent_id=me.cat["Groceries"])
         case "archived parent":
             me.post_raw(f"/categories/{me.cat['Health']}/archive")
             before = me.get("/categories")
             r = me.post_raw("/categories", name="Gym", kind="expense", parent_id=me.cat["Health"])
         case "kind change":
-            r = me.post_raw(f"/categories/{me.cat['Food']}", kind="income")
+            r = me.post_raw(f"/categories/{me.cat['Groceries']}", kind="income")
         case "bad kind":
             r = me.post_raw("/categories", name="X", kind="transfer")
 
@@ -154,10 +157,10 @@ def test_the_same_name_is_fine_for_the_other_kind(me: Caller) -> None:
 
 def test_another_tenants_category_is_404(me: Caller, api: TestClient, engine: Engine) -> None:
     them = Caller(api, engine)
-    theirs = them.cat["Food"]
+    theirs = them.cat["Groceries"]
 
     assert me.post_raw(f"/categories/{theirs}", name="Mine now").status_code == 404
     assert me.post_raw(f"/categories/{theirs}/archive").status_code == 404
     as_parent = me.post_raw("/categories", name="X", kind="expense", parent_id=theirs)
     assert as_parent.status_code == 404
-    assert _cat(them, "Food")["is_archived"] is False
+    assert _cat(them, "Groceries")["is_archived"] is False

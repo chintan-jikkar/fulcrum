@@ -16,7 +16,7 @@ def _row(me: Caller, txn_id: str) -> dict[str, Any]:
 
 def test_edit_memo_method_and_category(me: Caller) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"], memo="Bagels")
+    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"], memo="Bagels")
 
     r = me.post_raw(
         f"/transactions/{spend['id']}",
@@ -37,7 +37,7 @@ def test_edit_memo_method_and_category(me: Caller) -> None:
 
 def test_recategorising_moves_the_month_totals(me: Caller) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"])
+    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"])
 
     me.post_raw(f"/transactions/{spend['id']}", category_id=me.cat["Shopping"])
 
@@ -59,7 +59,7 @@ def test_only_the_fields_sent_change_and_null_clears_the_method(me: Caller) -> N
 @pytest.mark.parametrize("field", ["amount_minor", "occurred_on", "funding_id", "template"])
 def test_facts_cannot_be_edited(me: Caller, field: str) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"])
+    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"])
     value = {"amount_minor": 1, "occurred_on": "2020-01-01", "funding_id": wallet}.get(
         field, "income"
     )
@@ -75,14 +75,14 @@ def test_a_transfer_cannot_get_a_category(me: Caller) -> None:
     bank = me.account("Bank", "bank")
     move = me.txn("transfer", 500, from_id=wallet, to_id=bank)
 
-    r = me.post_raw(f"/transactions/{move['id']}", category_id=me.cat["Food"])
+    r = me.post_raw(f"/transactions/{move['id']}", category_id=me.cat["Groceries"])
 
     assert (r.status_code, r.json()["code"]) == (422, "I5")
 
 
 def test_a_spend_needs_an_expense_category(me: Caller) -> None:
     wallet = me.account("Wallet", "cash", opening=10000)
-    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Food"])
+    spend = me.txn("spend", 1200, funding_id=wallet, category_id=me.cat["Groceries"])
 
     r = me.post_raw(f"/transactions/{spend['id']}", category_id=me.cat["Salary"])
 
@@ -92,7 +92,7 @@ def test_a_spend_needs_an_expense_category(me: Caller) -> None:
 def test_another_tenants_transaction_is_404(me: Caller, api: TestClient, engine: Engine) -> None:
     them = Caller(api, engine)
     wallet = them.account("Wallet", "cash", opening=10000)
-    theirs = them.txn("spend", 1200, funding_id=wallet, category_id=them.cat["Food"], memo="x")
+    theirs = them.txn("spend", 1200, funding_id=wallet, category_id=them.cat["Groceries"], memo="x")
 
     r = me.post_raw(f"/transactions/{theirs['id']}", memo="mine now")
 

@@ -73,7 +73,7 @@ class Book:
         return count
 
     # Shorthands for the common calls; everything else passes straight through.
-    def spend(self, funding: uuid.UUID, amount: int, category: str = "Food") -> Transaction:
+    def spend(self, funding: uuid.UUID, amount: int, category: str = "Groceries") -> Transaction:
         return ledger.spend(
             self.s,
             self.uid,
@@ -163,7 +163,7 @@ def test_s01_spend_on_debit(book: Book) -> None:
     txn = b.spend(b.chase, 4000)
     b.s.commit()
     assert b.legs(txn) == {(b.world, 4000), (b.chase, -4000)}
-    assert txn.category_id == b.category("Food")
+    assert txn.category_id == b.category("Groceries")
     assert b.balance(b.chase) == 146000
 
 
@@ -267,7 +267,7 @@ def test_s10_partial_refund_takes_the_spends_category(book: Book) -> None:
     txn = b.refund(b.chase, 1000, of=sp)
     b.s.commit()
     assert b.legs(txn) == {(b.chase, 1000), (b.world, -1000)}
-    assert (txn.category_id, txn.refund_of_id) == (b.category("Food"), sp.id)
+    assert (txn.category_id, txn.refund_of_id) == (b.category("Groceries"), sp.id)
     assert b.balance(b.chase) == 147000
 
 
@@ -357,7 +357,7 @@ def test_r01_category_on_a_card_payment(book: Book) -> None:
         b.s, b.uid, card_id=b.amex, funding_id=b.chase, amount_minor=100, occurred_on=DAY
     )
     b.s.commit()
-    rejected(b, "I5", lambda: ledger.set_category(b.s, b.uid, txn.id, b.category("Food")))
+    rejected(b, "I5", lambda: ledger.set_category(b.s, b.uid, txn.id, b.category("Groceries")))
 
 
 def test_r02_spend_without_a_category(book: Book) -> None:
@@ -387,7 +387,7 @@ def test_r03_category_kind_must_match_the_template(book: Book) -> None:
             b.uid,
             dest_id=b.chase,
             amount_minor=100,
-            category_id=b.category("Food"),
+            category_id=b.category("Groceries"),
             occurred_on=DAY,
         ),
     )
@@ -395,7 +395,7 @@ def test_r03_category_kind_must_match_the_template(book: Book) -> None:
 
 def test_i8_archived_category_is_rejected(book: Book) -> None:
     b = book
-    food = b.s.get_one(Category, b.category("Food"))
+    food = b.s.get_one(Category, b.category("Groceries"))
     food.is_archived = True
     b.s.commit()
     rejected(b, "I8", lambda: b.spend(b.chase, 100))
@@ -505,7 +505,7 @@ def test_accounts_outside_a_templates_allowed_set_are_rejected(
     b.s.commit()
     args: dict[str, Any] = {k: ids[v] for k, v in kwargs.items()}
     if call in (ledger.spend, ledger.income):
-        args["category_id"] = b.category("Food" if call is ledger.spend else "Salary")
+        args["category_id"] = b.category("Groceries" if call is ledger.spend else "Salary")
     if call in (ledger.friend_repay, ledger.borrow, ledger.repay_friend):
         args["counterparty_id"] = b.raj
     rejected(b, "template", lambda: call(b.s, b.uid, amount_minor=100, occurred_on=DAY, **args))
@@ -564,9 +564,9 @@ def test_r09_refund_category_must_match_the_original(book: Book) -> None:
     sp = b.spend(b.chase, 4000)
     b.s.commit()
     rejected(b, "refund", lambda: b.refund(b.chase, 100, of=sp, category_id=b.category("Health")))
-    same = b.refund(b.chase, 100, of=sp, category_id=b.category("Food"))
+    same = b.refund(b.chase, 100, of=sp, category_id=b.category("Groceries"))
     b.s.commit()
-    assert same.category_id == b.category("Food")
+    assert same.category_id == b.category("Groceries")
 
 
 def test_racing_refunds_cannot_exceed_the_original(engine: Engine, book: Book) -> None:
@@ -804,7 +804,7 @@ def test_t02_other_tenants_ids_are_not_found(book: Book, other: Book) -> None:
             b.uid,
             funding_id=b.chase,
             amount_minor=100,
-            category_id=o.category("Food"),
+            category_id=o.category("Groceries"),
             occurred_on=DAY,
         ),
         lambda: ledger.lend(

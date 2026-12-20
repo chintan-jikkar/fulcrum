@@ -73,7 +73,7 @@ def build_month(engine: Engine) -> Generator[Month]:
             "03-03",
             funding_id=a["chase"],
             amount_minor=4250,
-            category_id=cat["Food"],
+            category_id=cat["Groceries"],
         )
         op(
             6,
@@ -81,7 +81,7 @@ def build_month(engine: Engine) -> Generator[Month]:
             "03-04",
             funding_id=a["wallet"],
             amount_minor=600,
-            category_id=cat["Food"],
+            category_id=cat["Eating out"],
         )
         op(
             7,
@@ -89,7 +89,7 @@ def build_month(engine: Engine) -> Generator[Month]:
             "03-05",
             funding_id=a["amex"],
             amount_minor=4000,
-            category_id=cat["Food"],
+            category_id=cat["Eating out"],
         )
         op(
             8,
@@ -154,7 +154,7 @@ def build_month(engine: Engine) -> Generator[Month]:
             "03-16",
             funding_id=a["chase"],
             amount_minor=5820,
-            category_id=cat["Food"],
+            category_id=cat["Groceries"],
         )
         op(
             17,
@@ -186,7 +186,7 @@ def build_month(engine: Engine) -> Generator[Month]:
             "03-26",
             funding_id=a["wallet"],
             amount_minor=2700,
-            category_id=cat["Food"],
+            category_id=cat["Eating out"],
         )
         op(
             21,
@@ -282,7 +282,8 @@ def test_d3_category_totals_for_march(month: Month) -> None:
     c = month.cat
     totals = figures.category_totals(month.s, month.uid, start=d("03-01"), end=END)
     assert totals.by_category == {
-        c["Food"]: 16870,
+        c["Groceries"]: 9570,  # 4250 + 5820 - 500 refund
+        c["Eating out"]: 7300,  # 600 + 4000 + 2700
         c["Transport"]: 3500,
         c["Subscriptions"]: 1599,
         c["Salary"]: 90000,
@@ -305,7 +306,8 @@ def test_d3_first_half_of_march(month: Month) -> None:
     c = month.cat
     totals = figures.category_totals(month.s, month.uid, start=d("03-01"), end=d("03-15"))
     assert totals.by_category == {
-        c["Food"]: 8850,
+        c["Groceries"]: 4250,
+        c["Eating out"]: 4600,
         c["Transport"]: 3500,
         c["Subscriptions"]: 1599,
         c["Salary"]: 90000,
@@ -314,7 +316,7 @@ def test_d3_first_half_of_march(month: Month) -> None:
 
 
 def test_d3_range_is_inclusive_at_both_ends(month: Month) -> None:
-    food = month.cat["Food"]
+    food = month.cat["Groceries"]
     one_day = figures.category_totals(month.s, month.uid, start=d("03-03"), end=d("03-03"))
     assert one_day.by_category == {food: 4250}
     assert figures.category_totals(
@@ -388,7 +390,7 @@ def test_d7_void_check(month: Month) -> None:
     assert figures.net_worth(m.s, m.uid, END) == 218351
     assert figures.net_worth_outside(m.s, m.uid, END) == 218351
     food = figures.category_totals(m.s, m.uid, start=d("03-01"), end=END).by_category
-    assert food[m.cat["Food"]] == 11550
+    assert (food[m.cat["Groceries"]], food[m.cat["Eating out"]]) == (4250, 7300)  # 11550 together
 
 
 # --- §5 rules the month does not exercise ----------------------------------------------------
@@ -415,7 +417,7 @@ def test_card_without_limit_has_no_utilization_and_is_left_out_of_the_aggregate(
         m.uid,
         funding_id=store,
         amount_minor=1234,
-        category_id=m.cat["Food"],
+        category_id=m.cat["Groceries"],
         occurred_on=d("03-02"),
     )
     m.s.commit()
@@ -460,8 +462,8 @@ def test_archived_card_is_left_out_of_credit(month: Month) -> None:
 
 def test_child_category_rolls_up_into_its_parent(month: Month) -> None:
     m = month
-    food = m.cat["Food"]
-    groceries = Category(user_id=m.uid, name="Groceries", kind=CategoryKind.expense, parent_id=food)
+    food = m.cat["Eating out"]
+    groceries = Category(user_id=m.uid, name="Coffee", kind=CategoryKind.expense, parent_id=food)
     m.s.add(groceries)
     m.s.flush()
     ledger.spend(
@@ -530,7 +532,7 @@ def test_figures_default_to_today_and_exclude_future_dates(month: Month) -> None
         m.uid,
         funding_id=m.acct["chase"],
         amount_minor=777,
-        category_id=m.cat["Food"],
+        category_id=m.cat["Groceries"],
         occurred_on=tomorrow,
     )
     m.s.commit()

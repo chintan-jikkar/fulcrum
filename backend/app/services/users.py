@@ -20,10 +20,12 @@ from app.models.ledger import (
 )
 from app.services.ledger import RuleViolation
 
-# Copied to every new user, then theirs to edit. Food, Transport, Subscriptions and Salary are
-# the ones SCENARIOS.md §D uses.
+# Copied to every new user, then theirs to edit. Groceries, Eating out, Transport, Subscriptions
+# and Salary are the ones SCENARIOS.md §D uses. Groceries and Eating out are separate top-level
+# categories rather than one "Food" (owner request, 2026-12-20).
 DEFAULT_CATEGORIES: list[tuple[str, CategoryKind]] = [
-    ("Food", CategoryKind.expense),
+    ("Groceries", CategoryKind.expense),
+    ("Eating out", CategoryKind.expense),
     ("Transport", CategoryKind.expense),
     ("Housing", CategoryKind.expense),
     ("Utilities", CategoryKind.expense),

@@ -31,7 +31,7 @@ FUNDING = ("chase", "wallet", "amex", "visa", "store")  # store is a card with n
 CARDS = ("amex", "visa", "store")
 OPENABLE = FUNDING + ("recv:Ann", "pay:Ann", "recv:Ben", "pay:Ben")
 PEOPLE = ("Ann", "Ben")
-EXPENSE = ("Food", "Transport", "Groceries")  # Groceries is a child of Food
+EXPENSE = ("Eating out", "Transport", "Coffee")  # Coffee is a child of Eating out
 INCOME = ("Salary", "Other income")
 NO_CATEGORY = {
     "transfer",
@@ -93,8 +93,8 @@ def make_user(s: Session) -> User:
         for sub, prefix in ((Sub.receivable, "recv"), (Sub.payable, "pay")):
             u.acct[f"{prefix}:{name}"] = ledger.person_account(s, u.uid, u.person[name], sub).id
     q2 = select(Category).where(Category.user_id == u.uid)
-    food = next(c for c in s.scalars(q2) if c.name == "Food")
-    s.add(Category(user_id=u.uid, name="Groceries", kind=CategoryKind.expense, parent_id=food.id))
+    out = next(c for c in s.scalars(q2) if c.name == "Eating out")
+    s.add(Category(user_id=u.uid, name="Coffee", kind=CategoryKind.expense, parent_id=out.id))
     s.flush()
     for c in s.scalars(q2):
         u.cat[c.name], u.parent[c.id], u.kind[c.id] = c.id, c.parent_id, c.kind

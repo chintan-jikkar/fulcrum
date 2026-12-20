@@ -55,7 +55,7 @@ def test_first_request_creates_user_world_opening_and_default_categories(engine:
 
 def test_defaults_cover_the_golden_month_categories() -> None:
     names = {name for name, _ in DEFAULT_CATEGORIES}
-    assert {"Food", "Transport", "Subscriptions", "Salary"} <= names
+    assert {"Groceries", "Eating out", "Transport", "Subscriptions", "Salary"} <= names
     assert ("Salary", CategoryKind.income) in DEFAULT_CATEGORIES
 
 

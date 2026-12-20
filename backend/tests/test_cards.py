@@ -102,7 +102,7 @@ def test_the_api_has_no_field_for_a_full_number_or_security_code(me: Caller) -> 
 
 def test_transaction_rows_show_which_card_design_paid(me: Caller) -> None:
     card = me.post("/accounts", name="Card", subtype="credit_card", card_design="sunset")
-    me.txn("spend", 1200, funding_id=card["id"], category_id=me.cat["Food"])
+    me.txn("spend", 1200, funding_id=card["id"], category_id=me.cat["Groceries"])
 
     legs = me.get("/transactions")[0]["legs"]
 

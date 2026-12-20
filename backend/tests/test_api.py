@@ -90,7 +90,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     wallet = me.account("Wallet", "cash", opening=40000)
     amex = me.account("Amex", "credit_card", limit_minor=500000)
     raj = me.post("/counterparties", name="Raj")["id"]
-    food, salary = me.cat["Food"], me.cat["Salary"]
+    food, salary = me.cat["Groceries"], me.cat["Salary"]
 
     me.txn("spend", 4000, funding_id=chase, category_id=food)
     me.txn("spend", 4000, funding_id=amex, category_id=food)
@@ -146,7 +146,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     # share_bps is the share of that kind's month total: 7000/8000, 1000/8000, 60000/60000.
     assert [(c["name"], c["total"]["minor"], c["share_bps"]) for c in s["month"]["categories"]] == [
         ("Salary", 60000, 10000),
-        ("Food", 7000, 8750),
+        ("Groceries", 7000, 8750),
         ("Transport", 1000, 1250),
     ]
     ten = {"minor": 1000, "display": "$10.00"}
@@ -167,7 +167,9 @@ def test_what_you_owe_a_friend_is_negative_with_a_positive_amount(me: Caller) ->
 def test_transaction_list_shows_amount_effect_and_void(me: Caller) -> None:
     chase = me.account("Chase", "bank", opening=150000)
     wallet = me.account("Wallet", "cash")
-    spend = me.txn("spend", 4000, funding_id=chase, category_id=me.cat["Food"], memo="Groceries")
+    spend = me.txn(
+        "spend", 4000, funding_id=chase, category_id=me.cat["Groceries"], memo="Groceries"
+    )
     me.txn("transfer", 2500, from_id=chase, to_id=wallet)
     r = me.post_raw(f"/transactions/{spend['id']}/void")
     assert r.status_code == 200
@@ -180,7 +182,7 @@ def test_transaction_list_shows_amount_effect_and_void(me: Caller) -> None:
     assert spent["memo"] == "Groceries"
     assert spent["amount"] == {"minor": 4000, "display": "$40.00"}
     assert spent["net"] == {"minor": -4000, "display": "-$40.00"}  # effect on net worth
-    assert spent["category"] == {"id": me.cat["Food"], "name": "Food"}
+    assert spent["category"] == {"id": me.cat["Groceries"], "name": "Groceries"}
     assert spent["voided_at"] is not None
     assert {(leg["account_name"], leg["amount"]["minor"]) for leg in spent["legs"]} == {
         ("World", 4000),
@@ -203,7 +205,7 @@ def test_t02_another_tenants_ids_are_404_and_lists_are_private(
         "/transactions/spend",
         funding_id=theirs,
         amount_minor=4000,
-        category_id=a.cat["Food"],
+        category_id=a.cat["Groceries"],
         occurred_on=a.today.isoformat(),
     )
 
@@ -252,7 +254,7 @@ def test_a_float_amount_is_rejected(me: Caller) -> None:
         "/transactions/spend",
         funding_id=chase,
         amount_minor=40.0,
-        category_id=me.cat["Food"],
+        category_id=me.cat["Groceries"],
         occurred_on=me.today.isoformat(),
     )
 
@@ -275,7 +277,7 @@ def test_dev_sign_in_provisions_one_user(engine: Engine, monkeypatch: pytest.Mon
         second = real.get("/categories")
 
     assert first.status_code == 200
-    assert "Food" in {c["name"] for c in first.json()}
+    assert "Groceries" in {c["name"] for c in first.json()}
     assert second.json() == first.json()
     with engine.connect() as c:
         count = c.execute(text("SELECT count(*) FROM users WHERE auth_sub = :s"), {"s": sub})
@@ -293,7 +295,7 @@ def test_month_bounds() -> None:
 def test_brands_on_accounts_rows_and_the_month(me: Caller) -> None:
     chase = me.account("Chase Checking", "bank", opening=100000)
     me.account("Harbor Savings", "bank")
-    food, subs = me.cat["Food"], me.cat["Subscriptions"]
+    food, subs = me.cat["Groceries"], me.cat["Subscriptions"]
     me.txn("spend", 4000, funding_id=chase, category_id=food, memo="Trader Joe's")
     me.txn("spend", 2500, funding_id=chase, category_id=food, memo="TRADER JOES #552")
     me.txn("refund", 500, funding_id=chase, category_id=food, memo="Trader Joe's return")
