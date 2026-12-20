@@ -1,6 +1,6 @@
 # Checkpoint
 
-Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-11-21.
+Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-20.
 
 ## Where we are
 
@@ -17,6 +17,7 @@ Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffo
 - Category management (D-080): Settings › Categories adds, renames, nests one level, archives and restores categories; pickers show "Food › Groceries". 350 backend tests pass; type-check passes. Checked by hand in the browser: a subcategory added under Food, a duplicate name refused, archiving Food archived its subcategory, which came back only after Food did. Commit `f9e7cef`, pushed.
 - Editing transactions (D-081): Edit on every row opens a sheet for memo, method and category; amount, date and accounts stay fixed, with Void and "Void and enter again" (the add sheet opens filled in). Activity's filters fold to the top six by this month's spend, with "+N more"; the tab bar has matching line icons (D-082). 360 backend tests pass; type-check passes. Checked by hand in the browser at desktop and phone widths: a future-dated test charge voided and entered again on today's date, a memo and method edited, the chips folded and opened.
 - Linked refunds (2026-11-21, D-083): "Refund…" on a spend's edit sheet opens a refund linked to it; rows carry `refundable` from the server. `tests/test_refund_api.py` covers S-10, R-08 to R-10 over HTTP. 364 backend tests pass; mypy, ruff and `npm run build` pass. Checked by hand in the browser: a $20 refund of a $71.73 spend left $51.73, a $60 refund was refused with that amount shown, and voiding the refund put $71.73 back.
+- **Direction change, 2026-12-20 (D-084):** the iPhone app is the main product and is built now; the desktop site comes after it; `web/` is frozen. `mobile/` is an Expo (SDK 58, Expo Router) app with four tabs. Overview is built (net worth, this month's in and out, cash and bank, cards with what's left and when the payment is due, pull to refresh, light and dark); Activity, Friends and Settings are placeholders. Checked by hand on the iPhone 18 Pro simulator in light and dark mode. Expo needs Node 22: it is at `~/.local/node/node-v22.24.0-darwin-arm64/bin` (Anaconda's Node 20 is first on PATH).
 - **The P1 exit criteria hold:** the golden month is exact, card payments provably stay out of every category total (D.3 test, P-5), and the two-tenant tests pass (T-01, P-6).
 - `tests/test_ledger_service.py` covers SCENARIOS S-01 to S-12 and R-01 to R-10, R-13 to R-16, R-21, T-02, plus a refund-cap race. 123 tests pass locally. Hand mutation check: 15 removed or weakened rules (locks, I4, I8 kind and archive, I9, I10, refund cap and category, R-10, cascade, void into archived, input types, tenancy) each fail a test.
 
@@ -65,7 +66,7 @@ P1 is done. Use the table for what comes next.
 ## Resume prompt
 
 ```
-FULCRUM. Read docs/CLAUDE.md and docs/CHECKPOINT.md. Phase: P2/P3. Today: <the owner's list from using the local app, or O-1 and O-2>. Tests first for anything touching money.
+FULCRUM. Read docs/CLAUDE.md and docs/CHECKPOINT.md. Phase: P6 (app first, D-084). Today: <the next app screen: add a transaction, then Activity, Friends, Settings; or O-1 and O-2>. Tests first for anything touching money.
 ```
 
 ## Still open

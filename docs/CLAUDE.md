@@ -36,7 +36,7 @@ It tracks:
 - Net worth, computed rather than typed in
 - Recurring expenses with due-date reminders
 
-**Surfaces, in order:** a web app first (static single-page app on GitHub Pages talking to a hosted Python API), a native mobile app later (Expo, iOS first). Both use the same API. Bulk statement import (PDF or image) lands on the web app.
+**Surfaces (D-084):** the native mobile app (Expo, iOS first) is the main product and is built next. A desktop website comes after it, for in-depth analysis and a more detailed view (trends, budgets, statement import). Both use the same hosted Python API. The existing web app (`web/`) is frozen: kept running as a reference while the app catches up, no new features. Bulk statement import (PDF or image) lands on the desktop site.
 
 ---
 
@@ -280,7 +280,7 @@ GitHub Pages serves static files only. It hosts the web UI and nothing else; the
 | UI | Glassmorphism, light + dark by system preference. Inter + Roboto Mono. | |
 | CI | GitHub Actions: ruff, mypy, pytest, client-staleness check, Pages deploy | |
 
-Two frontends at once, in a language the owner cannot yet debug alone, is how solo projects die. Web ships first; mobile waits until P6.
+Two frontends at once, in a language the owner cannot yet debug alone, is how solo projects die. So only one is built at a time: the mobile app now, the desktop site after it (D-084).
 
 ---
 
@@ -315,6 +315,8 @@ fulcrum/
 ---
 
 ## 10. Phases  [DEFAULT — phase order and exit criteria change only via DECISIONS.md]
+
+> **Order changed by D-084 (2026-12-20):** after P3, P6 (mobile) comes next, with P2's auth and deploy done alongside it because a phone needs a hosted API. Then the friend gate, P4 and P5 follow in the app, and the desktop site is built last.
 
 Each phase has an exit criterion. Do not start the next phase until it is met. One phase per session block; one task per session.
 

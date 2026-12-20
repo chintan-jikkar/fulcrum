@@ -38,6 +38,19 @@ export LOGO_DEV_SECRET_KEY=sk_your_key_here
 The API downloads each logo once into `backend/.logos/` (git-ignored) and serves it itself, so
 browsers never contact Logo.dev. Delete that folder to fetch fresh copies (D-067).
 
+## Try the iPhone app locally
+
+The app (`mobile/`, Expo) is the main product (D-084). It needs Node.js 22 or newer and Xcode with an
+iOS simulator. With the database and API running as above:
+
+```bash
+cd mobile && npm install && npx expo start --ios
+```
+
+The simulator reaches the API at `http://localhost:8000`. A real phone needs the deployed API, set
+with `EXPO_PUBLIC_API_URL`. After `npm install`, move `node_modules` back to `node_modules.nosync`
+and re-link it (D-063).
+
 ## Backend development
 
 ```bash
