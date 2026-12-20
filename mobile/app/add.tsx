@@ -3,7 +3,7 @@
 // checks every rule; this screen only shows its message when it says no.
 // Text fields use defaultValue (the phone owns the text while typing) so fast typing never drops
 // letters; onChangeText still keeps a copy in state for saving.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useMemo, useState } from "react";
 import {
@@ -20,6 +20,7 @@ import { Chip, ChipRow, ChipWrap, Group, Mark, SectionTitle, accountFallback } f
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
+import type { Preset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 
@@ -35,20 +36,29 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 export default function AddScreen() {
   const c = useColors();
   const { book } = useBook();
-  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
-  const [amount, setAmount] = useState("");
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
-  const [category, setCategory] = useState("");
-  const [person, setPerson] = useState("");
+  // Opened from "Refund…" or "Void and enter again": start filled in (lib/preset.ts).
+  const params = useLocalSearchParams<{ preset?: string }>();
+  const [p] = useState<Preset>(() => (params.preset ? (JSON.parse(params.preset) as Preset) : {}));
+  const [templateId, setTemplateId] = useState(
+    TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
+  );
+  const [amount, setAmount] = useState(p.amount ?? "");
+  const [a, setA] = useState(p.a ?? "");
+  const [b, setB] = useState(p.b ?? "");
+  const [category, setCategory] = useState(p.category ?? "");
+  const [person, setPerson] = useState(p.person ?? "");
   const [newPerson, setNewPerson] = useState("");
-  const [memo, setMemo] = useState("");
-  const [method, setMethod] = useState("");
-  const [date, setDate] = useState<string | null>(null); // null = today
+  const [memo, setMemo] = useState(p.memo ?? "");
+  const [method, setMethod] = useState(p.method ?? "");
+  const [date, setDate] = useState<string | null>(p.date ?? null); // null = today
+  // A refund linked to its spend takes the spend's category (D-010), so no picker.
+  const [refundOf, setRefundOf] = useState(p.refundOf);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const spec = TEMPLATES.find((t) => t.id === templateId)!;
+  const linked = spec.id === "refund" ? refundOf : undefined;
+  const pickCategory = spec.category && !linked;
   const categories = useMemo(
     () => (book && spec.category ? pickable(book.categories, spec.category) : []),
     [book, spec.category],
@@ -73,6 +83,7 @@ export default function AddScreen() {
     setA("");
     setB("");
     setCategory("");
+    setRefundOf(undefined); // another type unlinks the refund
     setError(null);
   };
 
@@ -96,7 +107,7 @@ export default function AddScreen() {
             ? `Choose ${spec.a.label.toLowerCase()}`
             : spec.b && !b
               ? `Choose ${spec.b.label.toLowerCase()}`
-              : spec.category && !category
+              : pickCategory && !category
                 ? "Choose a category"
                 : !ISO_DAY.test(day)
                   ? "Date must look like 2026-12-20"
@@ -119,7 +130,8 @@ export default function AddScreen() {
         memo: memo.trim(),
         [spec.a.key]: a,
         ...(spec.b && { [spec.b.key]: b }),
-        ...(spec.category && { category_id: category }),
+        ...(pickCategory && { category_id: category }),
+        ...(linked && { refund_of_id: linked.id }),
         ...(spec.person && { counterparty_id: personId }),
         ...(method && { method }),
       });
@@ -227,7 +239,19 @@ export default function AddScreen() {
           </>
         )}
 
-        {spec.category && (
+        {linked && (
+          <>
+            <SectionTitle>Refund of</SectionTitle>
+            <Group style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={{ color: c.text, flex: 1, fontSize: 15 }}>{linked.label}</Text>
+              <Pressable onPress={() => setRefundOf(undefined)} hitSlop={10}>
+                <Text style={{ color: c.a, fontSize: 15, fontWeight: "600" }}>Unlink</Text>
+              </Pressable>
+            </Group>
+          </>
+        )}
+
+        {pickCategory && (
           <>
             <SectionTitle>Category</SectionTitle>
             <ChipWrap>

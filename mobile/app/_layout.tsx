@@ -54,6 +54,7 @@ function RootLayoutNav() {
           // covered the first row of the form.
           options={{ presentation: 'modal', headerShown: false }}
         />
+        <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

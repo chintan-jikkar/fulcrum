@@ -1,0 +1,47 @@
+// How a transaction is described on screen. Text only: every amount is the API's display string.
+import type { Txn } from "./api";
+import { TEMPLATES } from "./templates";
+
+const LABEL: Record<string, string> = {
+  ...Object.fromEntries(TEMPLATES.map((t) => [t.id, t.label])),
+  opening: "Opening balance",
+};
+const ICON: Record<string, string> = {
+  ...Object.fromEntries(TEMPLATES.map((t) => [t.id, t.icon])),
+  opening: "flag",
+};
+
+export const templateLabel = (t: Txn["template"]) => LABEL[t] ?? t;
+export const templateIcon = (t: Txn["template"]) => ICON[t] ?? "circle";
+
+/** "Harbor Checking → Wallet", leaving out the two outside accounts the user never sees. */
+export function route(txn: Txn): string {
+  const shown = txn.legs.filter((l) => l.subtype !== "world" && l.subtype !== "opening");
+  const from = shown.find((l) => l.amount.minor < 0);
+  const to = shown.find((l) => l.amount.minor > 0);
+  return [from?.account_name, to?.account_name].filter(Boolean).join(" → ");
+}
+
+/** The figure shown on the row: the change in net worth, signed; or the amount moved when
+ *  money only went between your own accounts. `tone` picks the colour. */
+export function rowAmount(txn: Txn): { text: string; tone: "in" | "out" | "none" } {
+  if (txn.net.minor > 0) return { text: `+${txn.net.display}`, tone: "in" };
+  if (txn.net.minor < 0) return { text: txn.net.display, tone: "out" };
+  return { text: txn.amount.display, tone: "none" };
+}
+
+export const METHOD_LABEL: Record<string, string> = {
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+  card: "Card",
+  other: "Other",
+};
+
+/** "2026-11-14" → "Today", "Yesterday" or "Sat, Nov 14". Built from parts so no timezone shifts it. */
+export function dayLabel(iso: string, today: string): string {
+  if (iso === today) return "Today";
+  const [y, m, d] = iso.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  if (Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d) === 86_400_000) return "Yesterday";
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
