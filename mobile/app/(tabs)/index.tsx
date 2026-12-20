@@ -1,12 +1,14 @@
 // Overview: net worth, this month's in and out, and every account's balance.
 // Pull down to refresh. All figures are strings the API already formatted.
 import { useState } from "react";
+import { router } from "expo-router";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Mark as BrandMark, accountFallback } from "@/components/ui";
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
+import { dueText } from "@/lib/txn";
 
 const SECTIONS: { title: string; subtypes: Account["subtype"][] }[] = [
   { title: "Cash & bank", subtypes: ["cash", "bank"] },
@@ -19,14 +21,7 @@ function monthName(isoDate: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
-function dueText(days: number): string {
-  if (days < 0) return `${-days} day${days === -1 ? "" : "s"} overdue`;
-  if (days === 0) return "due today";
-  if (days === 1) return "due tomorrow";
-  return `due in ${days} days`;
-}
-
-function Mark({ account }: { account: Account; c?: unknown }) {
+function Mark({ account }: { account: Account }) {
   return <BrandMark brand={account.brand} fallback={accountFallback(account)} />;
 }
 
@@ -41,8 +36,15 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
       : "Bank";
   const due = credit?.days_until_due ?? null;
   return (
-    <View style={[styles.row, !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-      <Mark account={account} c={c} />
+    <Pressable
+      onPress={() => router.push({ pathname: "/account/[id]", params: { id: account.id } })}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? c.line : "transparent" },
+        !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
+      ]}
+    >
+      <Mark account={account} />
       <View style={styles.rowBody}>
         <Text style={[styles.rowName, { color: c.text }]} numberOfLines={1}>
           {account.name}
@@ -58,7 +60,7 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
         )}
       </View>
       <Text style={[styles.rowAmount, { color: c.text }]}>{account.balance.display}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -126,11 +128,19 @@ export default function OverviewScreen() {
           </View>
         );
       })}
+
+      <Pressable
+        onPress={() => router.push("/account-new")}
+        style={({ pressed }) => [styles.addAccount, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>+ Add account or card</Text>
+      </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   page: { padding: 16, paddingBottom: 40, gap: 8 },
   hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },

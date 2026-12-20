@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 
-import { Chip, ChipRow, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -176,7 +176,7 @@ export default function AddScreen() {
           <Text style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
           <View style={{ width: 56 }} />
         </View>
-        <ChipRow>
+        <ChipWrap>
           {TEMPLATES.map((t) => (
             <Chip
               key={t.id}
@@ -192,7 +192,7 @@ export default function AddScreen() {
               }
             />
           ))}
-        </ChipRow>
+        </ChipWrap>
         <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
 
         <View style={styles.amountRow}>

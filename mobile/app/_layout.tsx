@@ -57,6 +57,9 @@ function RootLayoutNav() {
         <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="split" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
+        <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

@@ -78,6 +78,7 @@ export default function TxnList({
   return (
     <SectionList
       style={{ backgroundColor: c.bg }}
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingBottom: 40 }}
       sections={sections}
       keyExtractor={(t) => t.id}

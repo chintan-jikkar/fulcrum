@@ -52,3 +52,11 @@ export function standing(minor: number, amount: string): string {
   if (minor < 0) return `you owe ${amount}`;
   return "settled up";
 }
+
+/** "due in 3 days", "due tomorrow", "2 days overdue". */
+export function dueText(days: number): string {
+  if (days < 0) return `${-days} day${days === -1 ? "" : "s"} overdue`;
+  if (days === 0) return "due today";
+  if (days === 1) return "due tomorrow";
+  return `due in ${days} days`;
+}

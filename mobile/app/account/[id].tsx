@@ -1,0 +1,125 @@
+// One account: its balance, card details if it's a card, and every transaction that touched it.
+// "Pay card" starts from the bank the card is tied to (D-075).
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+
+import TxnList from "@/components/TxnList";
+import { Mark, accountFallback } from "@/components/ui";
+import { post } from "@/lib/api";
+import { refreshBook, useBook } from "@/lib/book";
+import { openAdd } from "@/lib/preset";
+import { useColors } from "@/lib/theme";
+import { dueText } from "@/lib/txn";
+
+const KIND: Record<string, string> = { cash: "Cash", bank: "Bank account", credit_card: "Credit card" };
+
+export default function AccountScreen() {
+  const c = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { book } = useBook();
+  const account = book?.accounts.find((a) => a.id === id);
+  if (!book || !account) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+
+  const credit = account.credit;
+  const isCard = account.subtype === "credit_card";
+  const txns = book.transactions.filter((t) => t.legs.some((l) => l.account_id === id));
+
+  const archive = () =>
+    Alert.alert(
+      account.is_active ? `Archive ${account.name}?` : `Restore ${account.name}?`,
+      account.is_active
+        ? "It disappears from pickers and the Overview. Its history stays, and you can restore it from Settings."
+        : "It comes back to pickers and the Overview.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: account.is_active ? "Archive" : "Restore",
+          style: account.is_active ? "destructive" : "default",
+          onPress: async () => {
+            try {
+              await post(`/accounts/${id}/${account.is_active ? "archive" : "unarchive"}`);
+              await refreshBook();
+              if (account.is_active) router.back();
+            } catch (e) {
+              Alert.alert("Couldn't do that", e instanceof Error ? e.message : String(e));
+            }
+          },
+        },
+      ],
+    );
+
+  const facts: [string, string][] = credit
+    ? [
+        ["Limit", credit.limit?.display ?? "Not set"],
+        ...(credit.available ? ([["Available", credit.available.display]] as [string, string][]) : []),
+        ...(credit.utilization_display ? ([["Used", credit.utilization_display]] as [string, string][]) : []),
+        ...(credit.next_due_on
+          ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${credit.next_due_on}`]] as [string, string][])
+          : []),
+        ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
+        ...(credit.linked_bank_name ? ([["Paid from", credit.linked_bank_name]] as [string, string][]) : []),
+      ]
+    : [];
+
+  const header = (
+    <View style={{ padding: 16, paddingBottom: 0 }}>
+      <View style={[styles.hero, { backgroundColor: c.card }]}>
+        <Mark brand={account.brand} fallback={accountFallback(account)} size={48} />
+        <Text style={[styles.kind, { color: c.muted }]}>
+          {KIND[account.subtype] ?? account.subtype}
+          {account.last4 ? ` ••${account.last4}` : ""}
+          {account.is_active ? "" : " · archived"}
+        </Text>
+        <Text style={[styles.balance, { color: c.text }]}>{account.balance.display}</Text>
+        <Text style={{ color: c.muted, fontSize: 14 }}>{isCard ? "owed" : "balance"}</Text>
+      </View>
+
+      {facts.length > 0 && (
+        <View style={[styles.facts, { backgroundColor: c.card }]}>
+          {facts.map(([k, v], i) => (
+            <View key={k} style={[styles.fact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+              <Text style={{ color: c.muted, fontSize: 15 }}>{k}</Text>
+              <Text style={{ color: c.text, fontSize: 15 }}>{v}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.actions}>
+        {isCard && account.is_active && (
+          <Btn label="Pay card" filled c={c} onPress={() => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined })} />
+        )}
+        <Btn label="Edit" c={c} onPress={() => router.push({ pathname: "/account-edit", params: { id } })} />
+        <Btn label={account.is_active ? "Archive" : "Restore"} c={c} onPress={archive} />
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      <Stack.Screen options={{ title: account.name }} />
+      <TxnList txns={txns} today={book.summary.as_of} header={header} empty="Nothing on this account yet." />
+    </>
+  );
+}
+
+function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void; filled?: boolean; c: ReturnType<typeof useColors> }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.a : c.card, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { borderRadius: 18, padding: 20, alignItems: "center", gap: 4 },
+  kind: { fontSize: 14, marginTop: 8 },
+  balance: { fontSize: 38, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
+  fact: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
+  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
+  btn: { flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 12 },
+});
