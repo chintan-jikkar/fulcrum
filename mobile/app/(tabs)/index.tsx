@@ -1,4 +1,4 @@
-// Overview: net worth, this month's in and out, and every account's balance.
+// Overview: net worth, this month's in and out, what's due, where the money went, and every account.
 // Pull down to refresh. All figures are strings the API already formatted.
 import { useState } from "react";
 import { router } from "expo-router";
@@ -8,6 +8,7 @@ import { Mark as BrandMark, accountFallback } from "@/components/ui";
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
+import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
 
 const SECTIONS: { title: string; subtypes: Account["subtype"][] }[] = [
@@ -94,6 +95,10 @@ export default function OverviewScreen() {
 
   const { summary, accounts } = book;
   const active = accounts.filter((a) => a.is_active);
+  const due = book.rules.filter((r) => r.is_active && r.remind);
+  // Each row is its own total (subcategories aren't folded into parents); the server sorts biggest first.
+  const parentName = (id?: string | null) => book.categories.find((k) => k.id === id)?.name;
+  const spending = summary.month.categories.filter((k) => k.kind === "expense").slice(0, 6);
 
   return (
     <ScrollView
@@ -113,6 +118,54 @@ export default function OverviewScreen() {
           <Text style={styles.heroMonth}>{monthName(summary.month.start)}</Text>
         </View>
       </View>
+
+      {due.length > 0 && (
+        <View>
+          <Text style={[styles.sectionTitle, { color: c.muted }]}>DUE SOON</Text>
+          <View style={[styles.group, { backgroundColor: c.card }]}>
+            {due.map((r, i) => (
+              <Pressable
+                key={r.id}
+                onPress={() => ruleMenu(r)}
+                style={({ pressed }) => [
+                  styles.row,
+                  { backgroundColor: pressed ? c.line : "transparent" },
+                  i < due.length - 1 && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
+                ]}
+              >
+                <BrandMark brand={r.brand} fallback={r.name[0] ?? "?"} />
+                <View style={styles.rowBody}>
+                  <Text style={[styles.rowName, { color: c.text }]} numberOfLines={1}>{r.name}</Text>
+                  <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]} numberOfLines={1}>
+                    {`${dueText(r.days_until_due)} · tap for Paid or Skip`}
+                  </Text>
+                </View>
+                <Text style={[styles.rowAmount, { color: c.text }]}>{r.amount.display}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {spending.length > 0 && (
+        <View>
+          <Text style={[styles.sectionTitle, { color: c.muted }]}>SPENDING THIS MONTH</Text>
+          <View style={[styles.group, { backgroundColor: c.card, paddingVertical: 6 }]}>
+            {spending.map((k) => (
+              <View key={k.id} style={styles.spendRow}>
+                <View style={styles.spendTop}>
+                  <Text style={{ color: c.text, fontSize: 15 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
+                  <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"] }}>{k.total.display}</Text>
+                </View>
+                <View style={[styles.bar, { backgroundColor: c.line }]}>
+                  {/* share_bps comes from the server: a width, not money math */}
+                  <View style={{ width: `${k.share_bps / 100}%`, height: "100%", borderRadius: 3, backgroundColor: c.a }} />
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
 
       {SECTIONS.map(({ title, subtypes }) => {
         const list = active.filter((a) => subtypes.includes(a.subtype));
@@ -140,6 +193,9 @@ export default function OverviewScreen() {
 }
 
 const styles = StyleSheet.create({
+  spendRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
+  spendTop: { flexDirection: "row", justifyContent: "space-between" },
+  bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   page: { padding: 16, paddingBottom: 40, gap: 8 },
