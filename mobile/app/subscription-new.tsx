@@ -1,0 +1,168 @@
+// Track a new subscription or recurring charge (D-079). Nothing posts by itself; on the due
+// date it shows as a reminder with Paid / Skip.
+import { router } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { toMinor } from "@/lib/amount";
+import { post } from "@/lib/api";
+import { pickable, refreshBook, useBook } from "@/lib/book";
+import { useColors } from "@/lib/theme";
+
+const CADENCES: [string, string][] = [
+  ["monthly", "Monthly"],
+  ["yearly", "Yearly"],
+  ["weekly", "Weekly"],
+];
+const REMIND: [number, string][] = [
+  [0, "On the day"],
+  [1, "1 day before"],
+  [3, "3 days before"],
+  [7, "A week before"],
+];
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export default function NewSubscription() {
+  const c = useColors();
+  const { book } = useBook();
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [funding, setFunding] = useState("");
+  const [category, setCategory] = useState("");
+  const [cadence, setCadence] = useState("monthly");
+  const [next, setNext] = useState(book?.summary.as_of ?? "");
+  const [remind, setRemind] = useState(3);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!book) return null;
+
+  const accounts = book.accounts.filter((a) => a.is_active && ["cash", "bank", "credit_card"].includes(a.subtype));
+  const minor = toMinor(amount);
+  const missing = !name.trim()
+    ? "Give it a name"
+    : !minor
+      ? "Enter the amount"
+      : !funding
+        ? "Choose what pays it"
+        : !category
+          ? "Choose a category"
+          : !ISO_DAY.test(next)
+            ? "Next date must look like 2026-12-20"
+            : null;
+
+  const save = async () => {
+    if (missing) return setError(missing);
+    setBusy(true);
+    setError(null);
+    try {
+      await post("/recurring", {
+        name: name.trim(),
+        amount_minor: minor,
+        funding_id: funding,
+        category_id: category,
+        cadence,
+        next_due_on: next,
+        remind_days: remind,
+      });
+      await refreshBook();
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      <View style={styles.topBar}>
+        <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+        </Pressable>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>New subscription</Text>
+        <View style={{ width: 56 }} />
+      </View>
+
+      <Group style={{ marginTop: 12 }}>
+        <TextInput
+          style={[styles.input, { color: c.text }]}
+          defaultValue={name}
+          onChangeText={setName}
+          placeholder="Name (Netflix, rent, gym…)"
+          placeholderTextColor={c.muted}
+          autoFocus
+        />
+        <TextInput
+          style={[styles.input, { color: c.text, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
+          defaultValue={amount}
+          onChangeText={setAmount}
+          placeholder="Amount, e.g. 15.49"
+          placeholderTextColor={c.muted}
+          keyboardType="decimal-pad"
+        />
+      </Group>
+
+      <SectionTitle>How often</SectionTitle>
+      <ChipWrap>
+        {CADENCES.map(([v, l]) => (
+          <Chip key={v} label={l} on={cadence === v} onPress={() => setCadence(v)} />
+        ))}
+      </ChipWrap>
+
+      <SectionTitle>Next charge (YYYY-MM-DD)</SectionTitle>
+      <Group>
+        <TextInput
+          style={[styles.input, { color: c.text }]}
+          defaultValue={next}
+          onChangeText={setNext}
+          placeholder="2026-12-20"
+          placeholderTextColor={c.muted}
+          keyboardType="numbers-and-punctuation"
+        />
+      </Group>
+
+      <SectionTitle>Remind me</SectionTitle>
+      <ChipWrap>
+        {REMIND.map(([v, l]) => (
+          <Chip key={v} label={l} on={remind === v} onPress={() => setRemind(v)} />
+        ))}
+      </ChipWrap>
+
+      <SectionTitle>Paid from</SectionTitle>
+      <ChipWrap>
+        {accounts.map((a) => (
+          <Chip
+            key={a.id}
+            label={a.name}
+            on={funding === a.id}
+            onPress={() => setFunding(a.id)}
+            left={<Mark brand={a.brand} fallback={accountFallback(a)} size={20} />}
+          />
+        ))}
+      </ChipWrap>
+
+      <SectionTitle>Category</SectionTitle>
+      <ChipWrap>
+        {pickable(book.categories, "expense").map((k) => (
+          <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} />
+        ))}
+      </ChipWrap>
+
+      {error && <Text style={{ color: c.out, textAlign: "center", marginTop: 14 }}>{error}</Text>}
+      <Pressable
+        onPress={save}
+        disabled={busy}
+        style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.a, opacity: pressed || busy ? 0.7 : 1 }]}
+      >
+        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: missing ? c.muted : "#fff", fontSize: 17, fontWeight: "700" }}>{missing ?? "Start tracking"}</Text>}
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { padding: 16, paddingBottom: 60 },
+  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13 },
+  save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
+});
