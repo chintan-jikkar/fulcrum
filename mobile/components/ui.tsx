@@ -7,22 +7,46 @@ import { type Colors, useColors } from "@/lib/theme";
 
 export type C = Colors & { dark: boolean };
 
-/** A brand's logo on its colour, or a letter tile when the API knows no brand. */
+// Letter tiles for names with no known brand. The same letter always gets the same colour,
+// so "Harbor Checking" and "Harbor Savings" match.
+const TILE = ["#5b67e0", "#0f9d8a", "#e0793a", "#c2477d", "#7a5ae0", "#2f8fd6", "#5f8f3e", "#b5852b"];
+const tileColor = (s: string) => TILE[[...s].reduce((n, ch) => n + ch.charCodeAt(0), 0) % TILE.length];
+
+/**
+ * A brand's logo, or a coloured letter tile. Until the logo arrives (or if there is none) the
+ * tile shows the brand's colour and letter; once it loads, the tile turns neutral so a logo
+ * drawn in the brand's own colour (Netflix's red N) doesn't vanish into it.
+ */
 export function Mark({ brand, fallback, size = 36 }: { brand?: Brand | null; fallback: string; size?: number }) {
   const c = useColors();
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const showLogo = brand && loaded && !failed;
   return (
     <View
       style={[
         styles.mark,
-        { width: size, height: size, borderRadius: size / 4, backgroundColor: brand?.color ?? c.line },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 4,
+          backgroundColor: showLogo ? (c.dark ? c.line : c.bg) : (brand?.color ?? tileColor(fallback)),
+        },
       ]}
     >
-      <Text style={{ fontSize: size * 0.42, fontWeight: "700", color: brand ? "#fff" : c.muted }}>
-        {brand?.mark ?? fallback}
-      </Text>
+      {!showLogo && (
+        <Text style={{ fontSize: size * (fallback.length > 1 ? 0.34 : 0.44), fontWeight: "700", color: "#fff" }}>
+          {brand?.mark ?? fallback}
+        </Text>
+      )}
       {brand && !failed && (
-        <Image source={{ uri: logoUrl(brand, c.dark) }} style={StyleSheet.absoluteFill} onError={() => setFailed(true)} />
+        <Image
+          source={{ uri: logoUrl(brand, c.dark) }}
+          style={[StyleSheet.absoluteFill, { opacity: loaded ? 1 : 0 }]}
+          resizeMode="contain"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
       )}
     </View>
   );
