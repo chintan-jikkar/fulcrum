@@ -1,13 +1,15 @@
-// Settings: profile, accounts (including archived ones), categories, subscriptions, and which
-// server the app talks to. Colours follow the phone's light/dark setting.
+// Profile: who you are at the top, then everything you can set, in groups:
+// Account (name, timezone) · Money (accounts and cards, archived) · Spending (categories,
+// subscriptions) · App (appearance, server, version). Colours follow the phone.
+import Constants from "expo-constants";
 import { router } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { onScrollFab } from "@/components/Fab";
 import { Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
-import { onScrollFab } from "@/components/Fab";
 import { useColors } from "@/lib/theme";
 
 function Row({
@@ -15,6 +17,7 @@ function Row({
   detail,
   onPress,
   left,
+  icon,
   first,
   tint,
 }: {
@@ -22,6 +25,7 @@ function Row({
   detail?: string;
   onPress?: () => void;
   left?: React.ReactNode;
+  icon?: SymbolViewProps["name"];
   first?: boolean;
   tint?: string;
 }) {
@@ -36,6 +40,11 @@ function Row({
         !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
       ]}
     >
+      {icon && (
+        <View style={[styles.icon, { backgroundColor: c.a }]}>
+          <SymbolView name={icon} tintColor="#fff" size={16} />
+        </View>
+      )}
       {left}
       <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
         {label}
@@ -50,7 +59,7 @@ function Row({
   );
 }
 
-export default function SettingsScreen() {
+export default function ProfileScreen() {
   const c = useColors();
   const { book } = useBook();
   if (!book) {
@@ -85,20 +94,38 @@ export default function SettingsScreen() {
       ],
     );
 
-  const cashBank = book.accounts.filter((a) => ["cash", "bank", "credit_card"].includes(a.subtype));
-  const active = cashBank.filter((a) => a.is_active);
-  const archived = cashBank.filter((a) => !a.is_active);
+  const mine = book.accounts.filter((a) => ["cash", "bank", "credit_card"].includes(a.subtype));
+  const active = mine.filter((a) => a.is_active);
+  const archived = mine.filter((a) => !a.is_active);
   const openAccount = (id: string) => router.push({ pathname: "/account/[id]", params: { id } });
+  const people = book.people.length;
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} onScroll={onScrollFab} scrollEventThrottle={16}>
-      <SectionTitle>Profile</SectionTitle>
+      {/* Who you are */}
+      <Pressable onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
+        <View style={[styles.avatar, { backgroundColor: c.hero }]}>
+          <Text style={styles.avatarText}>{(profile.display_name.trim()[0] ?? "?").toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: c.text, fontSize: 21, fontWeight: "700" }} numberOfLines={1}>
+            {profile.display_name}
+          </Text>
+          <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>
+            {`${active.length} accounts · ${people} ${people === 1 ? "person" : "people"}`}
+          </Text>
+        </View>
+        <SymbolView name="pencil" size={16} tintColor={c.muted} />
+      </Pressable>
+
+      <SectionTitle>Account</SectionTitle>
       <Group>
-        <Row first label="Name" detail={profile.display_name} onPress={editName} />
-        <Row label="Timezone" detail={profile.timezone} onPress={editZone} />
+        <Row first icon="person.fill" label="Name" detail={profile.display_name} onPress={editName} />
+        <Row icon="globe" label="Timezone" detail={profile.timezone} onPress={editZone} />
+        <Row icon="lock.fill" label="Sign-in" detail="Not set up yet" />
       </Group>
 
-      <SectionTitle>Accounts</SectionTitle>
+      <SectionTitle>Money</SectionTitle>
       <Group>
         {active.map((a, i) => (
           <Row
@@ -114,7 +141,7 @@ export default function SettingsScreen() {
       </Group>
       {archived.length > 0 && (
         <>
-          <SectionTitle>Archived</SectionTitle>
+          <SectionTitle>Archived accounts</SectionTitle>
           <Group>
             {archived.map((a, i) => (
               <Row
@@ -132,14 +159,26 @@ export default function SettingsScreen() {
 
       <SectionTitle>Spending</SectionTitle>
       <Group>
-        <Row first label="Categories" detail={`${book.categories.filter((k) => !k.is_archived).length}`} onPress={() => router.push("/categories")} />
-        <Row label="Subscriptions" detail={`${book.rules.filter((r) => r.is_active).length} active`} onPress={() => router.push("/subscriptions")} />
+        <Row
+          first
+          icon="tag.fill"
+          label="Categories"
+          detail={`${book.categories.filter((k) => !k.is_archived).length}`}
+          onPress={() => router.push("/categories")}
+        />
+        <Row
+          icon="arrow.triangle.2.circlepath"
+          label="Subscriptions"
+          detail={`${book.rules.filter((r) => r.is_active).length} active`}
+          onPress={() => router.push("/subscriptions")}
+        />
       </Group>
 
-      <SectionTitle>About</SectionTitle>
+      <SectionTitle>App</SectionTitle>
       <Group>
-        <Row first label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
-        <Row label="Appearance" detail="Follows the phone" />
+        <Row first icon="circle.lefthalf.filled" label="Appearance" detail="Follows the phone" />
+        <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
+        <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>
       <Text style={[styles.foot, { color: c.muted }]}>Parity · every figure is worked out by the server, never on the phone.</Text>
     </ScrollView>
@@ -148,6 +187,10 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 100 },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
+  avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

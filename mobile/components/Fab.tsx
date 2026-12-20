@@ -1,4 +1,4 @@
-// The floating + in the bottom-left corner of the tabs: opens the add sheet. It slides away
+// The floating + in the bottom-right corner of the tabs: opens the add sheet. It slides away
 // while you scroll down and comes back when you scroll up (or reach the top, or switch tabs).
 // Each tab's list passes `onScroll={onScrollFab}` and `scrollEventThrottle={16}`.
 import { router } from "expo-router";
@@ -48,7 +48,7 @@ export default function Fab() {
         {
           bottom: insets.bottom + 49 + 16, // above the tab bar
           opacity: shown,
-          transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [-110, 0] }) }],
+          transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [110, 0] }) }],
         },
       ]}
     >
@@ -65,7 +65,7 @@ export default function Fab() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: "absolute", left: 20 },
+  wrap: { position: "absolute", right: 20 },
   btn: {
     width: 58,
     height: 58,

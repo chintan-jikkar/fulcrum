@@ -11,7 +11,7 @@ const TABS: { name: string; title: string; icon: SymbolViewProps["name"] }[] = [
   { name: "index", title: "Overview", icon: "square.grid.2x2" },
   { name: "activity", title: "Activity", icon: "list.bullet" },
   { name: "friends", title: "Friends", icon: "person.2" },
-  { name: "settings", title: "Settings", icon: "gearshape" },
+  { name: "profile", title: "Profile", icon: "person.crop.circle" },
 ];
 
 export default function TabLayout() {

@@ -28,7 +28,7 @@ export default function AccountScreen() {
     Alert.alert(
       account.is_active ? `Archive ${account.name}?` : `Restore ${account.name}?`,
       account.is_active
-        ? "It disappears from pickers and the Overview. Its history stays, and you can restore it from Settings."
+        ? "It disappears from pickers and the Overview. Its history stays, and you can restore it from Profile."
         : "It comes back to pickers and the Overview.",
       [
         { text: "Cancel", style: "cancel" },

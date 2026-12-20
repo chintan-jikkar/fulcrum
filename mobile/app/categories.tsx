@@ -1,4 +1,4 @@
-// Settings › Categories (D-080): add, rename, nest one level, archive and restore.
+// Profile › Categories (D-080): add, rename, nest one level, archive and restore.
 // The server enforces every rule (unique names per kind, one level, same kind as the parent);
 // this page only shows its message when it says no.
 import { Stack } from "expo-router";
