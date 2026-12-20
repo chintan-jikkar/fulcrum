@@ -2,7 +2,7 @@
 // Tapping a row opens its detail sheet (app/txn/[id].tsx).
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { type ReactElement, useMemo } from "react";
+import { type ComponentProps, type ReactElement, useMemo } from "react";
 import { Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 
 import { Mark } from "@/components/ui";
@@ -62,11 +62,13 @@ export default function TxnList({
   today,
   header,
   empty,
+  onScroll,
 }: {
   txns: Txn[];
   today: string;
   header?: ReactElement;
   empty?: string;
+  onScroll?: ComponentProps<typeof SectionList>["onScroll"];
 }) {
   const c = useColors();
   const sections = useMemo(() => {
@@ -79,7 +81,9 @@ export default function TxnList({
     <SectionList
       style={{ backgroundColor: c.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={{ paddingBottom: 100 }}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       sections={sections}
       keyExtractor={(t) => t.id}
       ListHeaderComponent={header}

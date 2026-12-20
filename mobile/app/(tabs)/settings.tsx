@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { onScrollFab } from "@/components/Fab";
 import { useColors } from "@/lib/theme";
 
 function Row({
@@ -90,7 +91,7 @@ export default function SettingsScreen() {
   const openAccount = (id: string) => router.push({ pathname: "/account/[id]", params: { id } });
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} onScroll={onScrollFab} scrollEventThrottle={16}>
       <SectionTitle>Profile</SectionTitle>
       <Group>
         <Row first label="Name" detail={profile.display_name} onPress={editName} />
@@ -146,7 +147,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40 },
+  page: { padding: 16, paddingBottom: 100 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

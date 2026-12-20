@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { Mark as BrandMark, accountFallback } from "@/components/ui";
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { onScrollFab } from "@/components/Fab";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
@@ -104,6 +105,8 @@ export default function OverviewScreen() {
     <ScrollView
       style={{ backgroundColor: c.bg }}
       contentInsetAdjustmentBehavior="automatic"
+      onScroll={onScrollFab}
+      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  page: { padding: 16, paddingBottom: 40, gap: 8 },
+  page: { padding: 16, paddingBottom: 100, gap: 8 },
   hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },
   heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", letterSpacing: 1 },
   heroValue: { color: "#fff", fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },

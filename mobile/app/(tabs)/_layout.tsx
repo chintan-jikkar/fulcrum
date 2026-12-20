@@ -1,7 +1,9 @@
 // The four tabs, with SF Symbols on iOS. Same order as the web app.
-import { router, Tabs } from "expo-router";
-import { Pressable } from "react-native";
+import { Tabs } from "expo-router";
+import { View } from "react-native";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
+
+import Fab, { showFab } from "@/components/Fab";
 
 import { useColors } from "@/lib/theme";
 
@@ -15,19 +17,15 @@ const TABS: { name: string; title: string; icon: SymbolViewProps["name"] }[] = [
 export default function TabLayout() {
   const c = useColors();
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
+      screenListeners={{ focus: showFab }}
       screenOptions={{
         tabBarActiveTintColor: c.a,
         headerStyle: { backgroundColor: c.bg },
         headerTitleStyle: { color: c.text },
         headerShadowVisible: false,
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
-        // The + in every tab's header opens the add sheet (app/add.tsx).
-        headerRight: () => (
-          <Pressable onPress={() => router.push("/add")} hitSlop={12} style={{ marginRight: 16 }} accessibilityLabel="Add transaction">
-            <SymbolView name="plus.circle.fill" tintColor={c.a} size={28} />
-          </Pressable>
-        ),
       }}
     >
       {TABS.map((t) => (
@@ -41,5 +39,7 @@ export default function TabLayout() {
         />
       ))}
     </Tabs>
+      <Fab />
+    </View>
   );
 }

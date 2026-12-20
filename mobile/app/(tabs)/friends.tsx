@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 import { Group, SectionTitle } from "@/components/ui";
 import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { onScrollFab } from "@/components/Fab";
 import { useColors } from "@/lib/theme";
 import { standing } from "@/lib/txn";
 
@@ -73,6 +74,8 @@ export default function FriendsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
+      onScroll={onScrollFab}
+      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={
         <RefreshControl
@@ -119,7 +122,7 @@ export default function FriendsScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  page: { padding: 16, paddingBottom: 40 },
+  page: { padding: 16, paddingBottom: 100 },
   actions: { flexDirection: "row", gap: 10, marginBottom: 6 },
   action: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
   actionText: { color: "#fff", fontSize: 16, fontWeight: "600" },
