@@ -9,26 +9,71 @@ export type Schemas = components["schemas"];
 export type Account = Schemas["AccountOut"];
 export type Summary = Schemas["Summary"];
 export type Brand = Schemas["BrandOut"];
+export type Txn = Schemas["TransactionRow"];
+export type Template = Txn["template"];
+export type Category = Schemas["CategoryOut"];
+export type Person = Schemas["CounterpartyOut"];
+export type Profile = Schemas["Profile"];
+export type Rule = Schemas["RuleOut"];
+export type FriendLedger = Schemas["FriendLedger"];
 
 // The simulator reaches the Mac's own API at localhost. A real phone needs the deployed API:
 // set EXPO_PUBLIC_API_URL when that exists (O-2).
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}.`);
-  return (await res.json()) as T;
+/** What the server said was wrong, in words fit to show next to the form. */
+function errorMessage(data: unknown, status: number): string {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
+  return `The server answered ${status}.`;
 }
 
-export type Overview = { summary: Summary; accounts: Account[] };
+export async function get<T>(path: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`);
+  } catch {
+    throw new Error("Can't reach the server.");
+  }
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorMessage(data, res.status));
+  return data as T;
+}
 
-/** What the Overview tab shows, fetched together so the figures agree with each other. */
-export async function loadOverview(): Promise<Overview> {
-  const [summary, accounts] = await Promise.all([
-    get<Summary>("/summary"),
-    get<Account[]>("/accounts"),
-  ]);
-  return { summary, accounts };
+/** A fresh idempotency key. ponytail: Math.random fallback if the runtime has no crypto.randomUUID;
+ *  a key only has to be unique per user, not secret. */
+function newKey(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const r = Math.floor(Math.random() * 16);
+    return (ch === "x" ? r : (r & 3) | 8).toString(16);
+  });
+}
+
+/**
+ * POST with an Idempotency-Key (CLAUDE.md §6). One key per call; if the network drops, the same
+ * request is sent again with the SAME key, so a retry can never write a second transaction.
+ */
+export async function post<T>(path: string, body?: object): Promise<T> {
+  const key = newKey();
+  for (let attempt = 1; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        method: "POST",
+        headers: { "Idempotency-Key": key, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      if (attempt < 3) continue;
+      throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
+    }
+    const data: unknown = await res.json().catch(() => null);
+    if (res.ok) return data as T;
+    throw new Error(errorMessage(data, res.status));
+  }
 }
 
 export const logoUrl = (brand: Brand, dark: boolean) =>

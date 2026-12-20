@@ -1,0 +1,309 @@
+// Add a transaction: a sheet that slides up from the + button.
+// Pick what happened (spend, income, ...), type the amount, tap the accounts. The Python service
+// checks every rule; this screen only shows its message when it says no.
+// Text fields use defaultValue (the phone owns the text while typing) so fast typing never drops
+// letters; onChangeText still keeps a copy in state for saving.
+import { router } from "expo-router";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { Chip, ChipRow, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { toMinor } from "@/lib/amount";
+import { type Person, post } from "@/lib/api";
+import { pickable, refreshBook, useBook } from "@/lib/book";
+import { METHODS, TEMPLATES } from "@/lib/templates";
+import { useColors } from "@/lib/theme";
+
+/** "2026-12-20" → the day before, as "2026-12-19". Calendar arithmetic, not money. */
+function dayBefore(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d - 1));
+  return t.toISOString().slice(0, 10);
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export default function AddScreen() {
+  const c = useColors();
+  const { book } = useBook();
+  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
+  const [amount, setAmount] = useState("");
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const [category, setCategory] = useState("");
+  const [person, setPerson] = useState("");
+  const [newPerson, setNewPerson] = useState("");
+  const [memo, setMemo] = useState("");
+  const [method, setMethod] = useState("");
+  const [date, setDate] = useState<string | null>(null); // null = today
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const spec = TEMPLATES.find((t) => t.id === templateId)!;
+  const categories = useMemo(
+    () => (book && spec.category ? pickable(book.categories, spec.category) : []),
+    [book, spec.category],
+  );
+
+  if (!book) {
+    return (
+      <View style={[styles.center, { backgroundColor: c.bg }]}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const today = book.summary.as_of;
+  const day = date ?? today;
+  const live = book.accounts.filter((x) => x.is_active);
+  const optionsFor = (subtypes: string[], except?: string) =>
+    live.filter((x) => subtypes.includes(x.subtype) && x.id !== except);
+
+  const choose = (id: typeof templateId) => {
+    setTemplateId(id);
+    setA("");
+    setB("");
+    setCategory("");
+    setError(null);
+  };
+
+  const pickA = (id: string) => {
+    setA(id);
+    // Paying a card starts from the bank it is tied to (D-075); it can still be changed.
+    const linked = book.accounts.find((x) => x.id === id)?.credit?.linked_bank_id;
+    if (templateId === "card_payment" && linked) setB(linked);
+  };
+
+  // What is still missing, in the order the screen asks for it.
+  const amountMinor = toMinor(amount);
+  const missing =
+    amountMinor === null || amountMinor === 0
+      ? "Enter an amount"
+      : spec.person && !person
+        ? "Choose a person"
+        : spec.person && person === "new" && !newPerson.trim()
+          ? "Type the new person's name"
+          : !a
+            ? `Choose ${spec.a.label.toLowerCase()}`
+            : spec.b && !b
+              ? `Choose ${spec.b.label.toLowerCase()}`
+              : spec.category && !category
+                ? "Choose a category"
+                : !ISO_DAY.test(day)
+                  ? "Date must look like 2026-12-20"
+                  : null;
+
+  const save = async () => {
+    if (missing || amountMinor === null) return setError(missing);
+    setSaving(true);
+    setError(null);
+    try {
+      let personId = person;
+      if (spec.person && person === "new") {
+        personId = (await post<Person>("/counterparties", { name: newPerson.trim() })).id;
+        setPerson(personId); // a retry after a later failure must not create them twice
+      }
+      // Field names match the Python request models; the server rejects anything extra.
+      await post(`/transactions/${spec.id}`, {
+        amount_minor: amountMinor,
+        occurred_on: day,
+        memo: memo.trim(),
+        [spec.a.key]: a,
+        ...(spec.b && { [spec.b.key]: b }),
+        ...(spec.category && { category_id: category }),
+        ...(spec.person && { counterparty_id: personId }),
+        ...(method && { method }),
+      });
+      await refreshBook();
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setSaving(false);
+    }
+  };
+
+  const accountChips = (subtypes: string[], value: string, onPick: (id: string) => void, except?: string) => {
+    const list = optionsFor(subtypes, except);
+    if (list.length === 0) return <Text style={{ color: c.muted }}>No matching accounts yet.</Text>;
+    return (
+      <ChipWrap>
+        {list.map((x) => (
+          <Chip
+            key={x.id}
+            label={x.last4 ? `${x.name} ••${x.last4}` : x.name}
+            on={value === x.id}
+            onPress={() => onPick(x.id)}
+            left={<Mark brand={x.brand} fallback={accountFallback(x)} size={20} />}
+          />
+        ))}
+      </ChipWrap>
+    );
+  };
+
+  return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.bg }}
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <View style={styles.topBar}>
+          <Pressable onPress={() => router.back()} hitSlop={12}>
+            <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+          </Pressable>
+          <Text style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
+          <View style={{ width: 56 }} />
+        </View>
+        <ChipRow>
+          {TEMPLATES.map((t) => (
+            <Chip
+              key={t.id}
+              label={t.label}
+              on={t.id === templateId}
+              onPress={() => choose(t.id)}
+              left={
+                <SymbolView
+                  name={t.icon as SymbolViewProps["name"]}
+                  size={15}
+                  tintColor={t.id === templateId ? "#fff" : c.a}
+                />
+              }
+            />
+          ))}
+        </ChipRow>
+        <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
+
+        <View style={styles.amountRow}>
+          <Text style={[styles.dollar, { color: c.muted }]}>$</Text>
+          <TextInput
+            style={[styles.amount, { color: c.text }]}
+            defaultValue={amount}
+            onChangeText={setAmount}
+            placeholder="0.00"
+            placeholderTextColor={c.muted}
+            keyboardType="decimal-pad"
+            autoFocus
+          />
+        </View>
+
+        {spec.person && (
+          <>
+            <SectionTitle>Person</SectionTitle>
+            <ChipWrap>
+              {book.people.map((p) => (
+                <Chip key={p.id} label={p.name} on={person === p.id} onPress={() => setPerson(p.id)} />
+              ))}
+              <Chip label="+ New" on={person === "new"} onPress={() => setPerson("new")} />
+            </ChipWrap>
+            {person === "new" && (
+              <TextInput
+                style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
+                defaultValue={newPerson}
+                onChangeText={setNewPerson}
+                placeholder="Their name"
+                placeholderTextColor={c.muted}
+              />
+            )}
+          </>
+        )}
+
+        <SectionTitle>{spec.a.label}</SectionTitle>
+        {accountChips(spec.a.subtypes, a, pickA)}
+
+        {spec.b && (
+          <>
+            <SectionTitle>{spec.b.label}</SectionTitle>
+            {accountChips(spec.b.subtypes, b, setB, a)}
+          </>
+        )}
+
+        {spec.category && (
+          <>
+            <SectionTitle>Category</SectionTitle>
+            <ChipWrap>
+              {categories.map((k) => (
+                <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} />
+              ))}
+            </ChipWrap>
+          </>
+        )}
+
+        <SectionTitle>Details</SectionTitle>
+        <Group>
+          <TextInput
+            style={[styles.input, { color: c.text }]}
+            defaultValue={memo}
+            onChangeText={setMemo}
+            placeholder="What was it? (optional)"
+            placeholderTextColor={c.muted}
+          />
+        </Group>
+
+        <SectionTitle>Date</SectionTitle>
+        <ChipWrap>
+          <Chip label="Today" on={day === today} onPress={() => setDate(null)} />
+          <Chip label="Yesterday" on={day === dayBefore(today)} onPress={() => setDate(dayBefore(today))} />
+          <Chip label="Other…" on={day !== today && day !== dayBefore(today)} onPress={() => setDate(day)} />
+        </ChipWrap>
+        {date !== null && date !== dayBefore(today) && (
+          <TextInput
+            style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
+            defaultValue={date}
+            onChangeText={setDate}
+            placeholder="2026-12-20"
+            placeholderTextColor={c.muted}
+            keyboardType="numbers-and-punctuation"
+          />
+        )}
+
+        <SectionTitle>How it was paid</SectionTitle>
+        <ChipWrap>
+          {METHODS.map(([value, label]) => (
+            <Chip key={value} label={label} on={method === value} onPress={() => setMethod(value)} />
+          ))}
+        </ChipWrap>
+
+        {error && <Text style={[styles.error, { color: c.out }]}>{error}</Text>}
+
+        <Pressable
+          onPress={save}
+          disabled={saving}
+          style={({ pressed }) => [
+            styles.save,
+            { backgroundColor: missing ? c.line : c.a, opacity: pressed || saving ? 0.7 : 1 },
+          ]}
+        >
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={[styles.saveText, { color: missing ? c.muted : "#fff" }]}>{missing ?? `Save ${spec.label.toLowerCase()}`}</Text>
+          )}
+        </Pressable>
+      </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  page: { padding: 16, paddingBottom: 60 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14, marginTop: 4 },
+  topTitle: { fontSize: 17, fontWeight: "700" },
+  blurb: { fontSize: 14, marginTop: 10, marginLeft: 4 },
+  amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18 },
+  dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },
+  amount: { fontSize: 52, fontWeight: "700", minWidth: 60, fontVariant: ["tabular-nums"] },
+  input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 12 },
+  error: { marginTop: 16, fontSize: 15, textAlign: "center" },
+  save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
+  saveText: { fontSize: 17, fontWeight: "700" },
+});

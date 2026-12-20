@@ -1,0 +1,70 @@
+// Everything the screens show, fetched together so the figures always agree with each other,
+// and shared by every tab. After any change (a saved transaction), call `refreshBook()` and
+// every screen updates.
+import { useEffect, useSyncExternalStore } from "react";
+
+import { type Account, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
+
+export type Book = {
+  accounts: Account[];
+  summary: Summary;
+  transactions: Txn[];
+  categories: Category[];
+  people: Person[];
+  profile: Profile;
+  rules: Rule[];
+};
+
+type State = { book: Book | null; error: string | null; loading: boolean };
+
+let state: State = { book: null, error: null, loading: false };
+const listeners = new Set<() => void>();
+const set = (next: Partial<State>) => {
+  state = { ...state, ...next };
+  listeners.forEach((l) => l());
+};
+
+export async function refreshBook(): Promise<void> {
+  set({ loading: true });
+  try {
+    const [accounts, summary, transactions, categories, people, profile, rules] = await Promise.all([
+      get<Account[]>("/accounts"),
+      get<Summary>("/summary"),
+      get<Txn[]>("/transactions"),
+      get<Category[]>("/categories"),
+      get<Person[]>("/counterparties"),
+      get<Profile>("/me"),
+      get<Rule[]>("/recurring"),
+    ]);
+    set({ book: { accounts, summary, transactions, categories, people, profile, rules }, error: null, loading: false });
+  } catch (e) {
+    set({ error: e instanceof Error ? e.message : String(e), loading: false });
+  }
+}
+
+/** The shared book. The first screen to mount loads it. */
+export function useBook(): State {
+  const s = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+  );
+  useEffect(() => {
+    if (!state.book && !state.loading) refreshBook();
+  }, []);
+  return s;
+}
+
+/** Categories a transaction of `kind` can take: each parent, then its subcategories as
+ *  "Food › Groceries". Archived ones are left out (I8). Same as web/src/Categories.tsx. */
+export function pickable(all: Category[], kind: Category["kind"]): { id: string; label: string }[] {
+  const live = all.filter((c) => c.kind === kind && !c.is_archived);
+  return live
+    .filter((c) => !c.parent_id)
+    .flatMap((p) => [
+      { id: p.id, label: p.name },
+      ...live.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, label: `${p.name} › ${c.name}` })),
+    ]);
+}

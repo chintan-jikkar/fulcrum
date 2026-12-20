@@ -1,17 +1,11 @@
 // Overview: net worth, this month's in and out, and every account's balance.
 // Pull down to refresh. All figures are strings the API already formatted.
-import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { type Account, loadOverview, logoUrl, type Overview } from "@/lib/api";
+import { Mark as BrandMark, accountFallback } from "@/components/ui";
+import type { Account } from "@/lib/api";
+import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 
 const SECTIONS: { title: string; subtypes: Account["subtype"][] }[] = [
@@ -32,24 +26,8 @@ function dueText(days: number): string {
   return `due in ${days} days`;
 }
 
-/** The brand's logo on its colour, or a letter tile when the API knows no brand. */
-function Mark({ account, c }: { account: Account; c: Colors & { dark: boolean } }) {
-  const [failed, setFailed] = useState(false);
-  const brand = account.brand;
-  return (
-    <View style={[styles.mark, { backgroundColor: brand?.color ?? c.line }]}>
-      <Text style={[styles.markText, { color: brand ? "#fff" : c.muted }]}>
-        {brand?.mark ?? (account.subtype === "cash" ? "$" : account.name[0])}
-      </Text>
-      {brand && !failed && (
-        <Image
-          source={{ uri: logoUrl(brand, c.dark) }}
-          style={StyleSheet.absoluteFill}
-          onError={() => setFailed(true)}
-        />
-      )}
-    </View>
-  );
+function Mark({ account }: { account: Account; c?: unknown }) {
+  return <BrandMark brand={account.brand} fallback={accountFallback(account)} />;
 }
 
 function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark: boolean }; last: boolean }) {
@@ -86,34 +64,25 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
 
 export default function OverviewScreen() {
   const c = useColors();
-  const [data, setData] = useState<Overview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { book, error } = useBook();
   const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setData(await loadOverview());
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const refresh = async () => {
     setRefreshing(true);
-    await load();
+    await refreshBook();
     setRefreshing(false);
   };
 
-  if (!data) {
+  if (!book) {
     return (
       <View style={[styles.center, { backgroundColor: c.bg }]}>
         {error ? (
-          <Text style={{ color: c.out, textAlign: "center" }}>{`Can't reach the API.\n${error}`}</Text>
+          <>
+            <Text style={{ color: c.out, textAlign: "center" }}>{`Can't load your accounts.\n${error}`}</Text>
+            <Pressable onPress={refreshBook} style={{ marginTop: 16, padding: 12 }}>
+              <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Try again</Text>
+            </Pressable>
+          </>
         ) : (
           <ActivityIndicator />
         )}
@@ -121,7 +90,7 @@ export default function OverviewScreen() {
     );
   }
 
-  const { summary, accounts } = data;
+  const { summary, accounts } = book;
   const active = accounts.filter((a) => a.is_active);
 
   return (
