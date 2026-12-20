@@ -2,15 +2,16 @@
 // Account (name, timezone) · Money (accounts and cards, archived) · Spending (categories,
 // subscriptions) · App (appearance, server, version). Colours follow the phone.
 import Constants from "expo-constants";
+import { useState } from "react";
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
 import { Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
-import { useColors } from "@/lib/theme";
+import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
 
 function Row({
   label,
@@ -62,6 +63,7 @@ function Row({
 export default function ProfileScreen() {
   const c = useColors();
   const { book } = useBook();
+  const [look, setLookState] = useState(getLook);
   if (!book) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
@@ -80,6 +82,26 @@ export default function ProfileScreen() {
       Alert.alert("Couldn't save", e instanceof Error ? e.message : String(e));
     }
   };
+
+
+  const pickLook = () =>
+
+    ActionSheetIOS.showActionSheetWithOptions(
+
+      { title: "Appearance", options: [...LOOKS.map(([, l]) => l), "Cancel"], cancelButtonIndex: LOOKS.length },
+
+      (i) => {
+
+        if (i >= LOOKS.length) return;
+
+        setLook(LOOKS[i][0]);
+
+        setLookState(LOOKS[i][0]);
+
+      },
+
+    );
+
 
   const editName = () =>
     Alert.prompt("Your name", undefined, (name) => name?.trim() && saveProfile({ display_name: name.trim() }), "plain-text", profile.display_name);
@@ -176,7 +198,13 @@ export default function ProfileScreen() {
 
       <SectionTitle>App</SectionTitle>
       <Group>
-        <Row first icon="circle.lefthalf.filled" label="Appearance" detail="Follows the phone" />
+        <Row
+          first
+          icon="circle.lefthalf.filled"
+          label="Appearance"
+          detail={LOOKS.find(([v]) => v === look)![1]}
+          onPress={pickLook}
+        />
         <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
         <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>

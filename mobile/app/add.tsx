@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -51,6 +51,7 @@ export default function AddScreen() {
   const [memo, setMemo] = useState(p.memo ?? "");
   const [method, setMethod] = useState(p.method ?? "");
   const [date, setDate] = useState<string | null>(p.date ?? null); // null = today
+  const [pickDay, setPickDay] = useState(false); // "Other…" tapped: show the calendar
   // A refund linked to its spend takes the spend's category (D-010), so no picker.
   const [refundOf, setRefundOf] = useState(p.refundOf);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +75,7 @@ export default function AddScreen() {
 
   const today = book.summary.as_of;
   const day = date ?? today;
+  const other = pickDay || (day !== today && day !== dayBefore(today));
   const live = book.accounts.filter((x) => x.is_active);
   const optionsFor = (subtypes: string[], except?: string) =>
     live.filter((x) => subtypes.includes(x.subtype) && x.id !== except);
@@ -275,20 +277,11 @@ export default function AddScreen() {
 
         <SectionTitle>Date</SectionTitle>
         <ChipWrap>
-          <Chip label="Today" on={day === today} onPress={() => setDate(null)} />
-          <Chip label="Yesterday" on={day === dayBefore(today)} onPress={() => setDate(dayBefore(today))} />
-          <Chip label="Other…" on={day !== today && day !== dayBefore(today)} onPress={() => setDate(day)} />
+          <Chip label="Today" on={!other && day === today} onPress={() => { setPickDay(false); setDate(null); }} />
+          <Chip label="Yesterday" on={!other && day === dayBefore(today)} onPress={() => { setPickDay(false); setDate(dayBefore(today)); }} />
+          <Chip label="Other…" on={other} onPress={() => setPickDay(true)} />
         </ChipWrap>
-        {date !== null && date !== dayBefore(today) && (
-          <TextInput
-            style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
-            defaultValue={date}
-            onChangeText={setDate}
-            placeholder="2026-12-20"
-            placeholderTextColor={c.muted}
-            keyboardType="numbers-and-punctuation"
-          />
-        )}
+        {other && <Calendar value={day} max={today} onChange={setDate} />}
 
         <SectionTitle>How it was paid</SectionTitle>
         <ChipWrap>

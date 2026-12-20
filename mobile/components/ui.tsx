@@ -1,4 +1,5 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
@@ -112,3 +113,30 @@ export const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2 },
 });
+
+/** "2026-12-20" ↔ a local Date at midnight. Local parts, so the day never shifts with the time zone. */
+const toDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const toIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The iPhone's month calendar, on a card. Takes and gives "YYYY-MM-DD". */
+export function Calendar({ value, onChange, min, max }: { value: string; onChange: (iso: string) => void; min?: string; max?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ backgroundColor: c.card, borderRadius: 14, marginTop: 8, paddingHorizontal: 8 }}>
+      <DateTimePicker
+        mode="date"
+        display="inline"
+        value={toDate(value)}
+        minimumDate={min ? toDate(min) : undefined}
+        maximumDate={max ? toDate(max) : undefined}
+        accentColor={c.a}
+        themeVariant={c.dark ? "dark" : "light"}
+        onValueChange={(_, d) => onChange(toIso(d))}
+      />
+    </View>
+  );
+}

@@ -1,6 +1,34 @@
-// Colours for light and dark mode, following the phone's setting.
+// Colours for light and dark mode: the phone's setting, or the one picked in Profile › Appearance.
 // Tints match the web app's default "Parity" theme (web/src/theme.ts).
-import { useColorScheme } from "react-native";
+import { File, Paths } from "expo-file-system";
+import { Appearance, useColorScheme } from "react-native";
+
+export type Look = "auto" | "light" | "dark";
+export const LOOKS: [Look, string][] = [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]];
+// The choice lives in a tiny file on the phone, so it survives restarts.
+const saved = new File(Paths.document, "appearance.txt");
+
+export function getLook(): Look {
+  try {
+    const v = saved.exists ? saved.textSync() : "";
+    return v === "light" || v === "dark" ? v : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function setLook(look: Look, save = true) {
+  Appearance.setColorScheme(look === "auto" ? "unspecified" : look);
+  if (!save) return;
+  try {
+    if (!saved.exists) saved.create();
+    saved.writeSync(look);
+  } catch {
+    // Not saved: the choice still applies until the app closes.
+  }
+}
+
+setLook(getLook(), false); // apply the saved choice as the app starts
 
 const tint = { a: "#6f7cf2", b: "#1dc4a0" };
 // The net worth card keeps one deep tint in both modes so its white text stays readable.

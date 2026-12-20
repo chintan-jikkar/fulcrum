@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -109,17 +109,8 @@ export default function NewSubscription() {
         ))}
       </ChipWrap>
 
-      <SectionTitle>Next charge (YYYY-MM-DD)</SectionTitle>
-      <Group>
-        <TextInput
-          style={[styles.input, { color: c.text }]}
-          defaultValue={next}
-          onChangeText={setNext}
-          placeholder="2026-12-20"
-          placeholderTextColor={c.muted}
-          keyboardType="numbers-and-punctuation"
-        />
-      </Group>
+      <SectionTitle>Next charge</SectionTitle>
+      {next !== "" && <Calendar value={next} min={book?.summary.as_of} onChange={setNext} />}
 
       <SectionTitle>Remind me</SectionTitle>
       <ChipWrap>
