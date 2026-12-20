@@ -1,0 +1,147 @@
+// One person: where you stand, quick actions, and every lend, repayment and borrow with the
+// running balance after each. All figures come from GET /counterparties/{id}/ledger.
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { Group, SectionTitle } from "@/components/ui";
+import { type FriendLedger, get } from "@/lib/api";
+import { useBook } from "@/lib/book";
+import { openAdd } from "@/lib/preset";
+import { useColors } from "@/lib/theme";
+import { dayLabel, METHOD_LABEL, templateIcon, templateLabel } from "@/lib/txn";
+
+const ACTIONS: { template: string; label: string; icon: string }[] = [
+  { template: "lend", label: "Lend", icon: "arrow.up.right" },
+  { template: "friend_repay", label: "They repaid", icon: "arrow.down.left.circle" },
+  { template: "borrow", label: "Borrow", icon: "hand.raised" },
+  { template: "repay_friend", label: "Repay", icon: "arrow.up.right.circle" },
+];
+
+export default function PersonScreen() {
+  const c = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { book } = useBook();
+  const [ledger, setLedger] = useState<FriendLedger | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setLedger(await get<FriendLedger>(`/counterparties/${id}/ledger`));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [id]);
+
+  // Reload whenever the shared book changes (a transaction was saved or voided).
+  useEffect(() => {
+    load();
+  }, [load, book]);
+
+  const name = ledger?.name ?? book?.people.find((p) => p.id === id)?.name ?? "";
+  const pos = book?.summary.friends.find((f) => f.counterparty_id === id);
+  const minor = ledger?.position.minor ?? 0;
+
+  return (
+    <>
+      <Stack.Screen options={{ title: name }} />
+      <ScrollView
+        style={{ backgroundColor: c.bg }}
+        contentContainerStyle={styles.page}
+        contentInsetAdjustmentBehavior="automatic"
+        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+      >
+        {!ledger ? (
+          error ? <Text style={{ color: c.out, textAlign: "center", marginTop: 40 }}>{error}</Text> : <ActivityIndicator style={{ marginTop: 40 }} />
+        ) : (
+          <>
+            <View style={[styles.hero, { backgroundColor: c.card }]}>
+              <Text style={[styles.standing, { color: minor > 0 ? c.in : minor < 0 ? c.out : c.muted }]}>
+                {minor === 0
+                  ? "Settled up"
+                  : minor > 0
+                    ? `${name} owes you ${pos?.amount.display ?? ""}`
+                    : `You owe ${name} ${pos?.amount.display ?? ""}`}
+              </Text>
+            </View>
+
+            <View style={styles.actions}>
+              {ACTIONS.map((a) => (
+                <Pressable
+                  key={a.template}
+                  onPress={() => openAdd({ template: a.template, person: id })}
+                  style={({ pressed }) => [styles.action, { backgroundColor: c.card, opacity: pressed ? 0.6 : 1 }]}
+                >
+                  <SymbolView name={a.icon as SymbolViewProps["name"]} size={20} tintColor={c.a} />
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: "600" }}>{a.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <SectionTitle>History</SectionTitle>
+            {ledger.rows.length === 0 ? (
+              <Text style={{ color: c.muted, textAlign: "center", marginTop: 12 }}>Nothing between you yet.</Text>
+            ) : (
+              <Group>
+                {/* newest first, as the server sends them */}
+                {ledger.rows.map((r, i) => {
+                  const up = r.change.minor > 0;
+                  return (
+                    <Pressable
+                      key={r.transaction_id}
+                      onPress={() => router.push({ pathname: "/txn/[id]", params: { id: r.transaction_id } })}
+                      style={({ pressed }) => [
+                        styles.row,
+                        { backgroundColor: pressed ? c.line : c.card },
+                        i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
+                      ]}
+                    >
+                      <View style={[styles.icon, { backgroundColor: c.bg }]}>
+                        <SymbolView name={templateIcon(r.template) as SymbolViewProps["name"]} size={16} tintColor={c.a} />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{ color: r.voided ? c.muted : c.text, fontSize: 16, fontWeight: "600", textDecorationLine: r.voided ? "line-through" : "none" }}
+                        >
+                          {r.memo || templateLabel(r.template)}
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>
+                          {[book ? dayLabel(r.occurred_on, book.summary.as_of) : r.occurred_on, r.memo ? templateLabel(r.template) : null, r.method ? METHOD_LABEL[r.method] : null, r.voided ? "Voided" : null]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: "flex-end", gap: 2 }}>
+                        <Text style={{ color: r.voided ? c.muted : up ? c.in : c.out, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+                          {up ? `+${r.change.display}` : r.change.display}
+                        </Text>
+                        <Text style={{ color: c.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{`after: ${r.position_after.display}`}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </Group>
+            )}
+            <Text style={[styles.note, { color: c.muted }]}>
+              + means they owe you more, − means you owe them more. A void stays listed but no longer counts.
+            </Text>
+          </>
+        )}
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { padding: 16, paddingBottom: 40 },
+  hero: { borderRadius: 18, padding: 20, alignItems: "center" },
+  standing: { fontSize: 22, fontWeight: "700", textAlign: "center" },
+  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
+  action: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  note: { fontSize: 13, marginTop: 14, marginHorizontal: 4, lineHeight: 18 },
+});

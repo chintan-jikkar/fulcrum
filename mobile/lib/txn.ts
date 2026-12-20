@@ -45,3 +45,10 @@ export function dayLabel(iso: string, today: string): string {
   if (Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d) === 86_400_000) return "Yesterday";
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
+
+/** "owes you $40.00", "you owe $12.00", "settled up". `amount` is the server's absolute figure. */
+export function standing(minor: number, amount: string): string {
+  if (minor > 0) return `owes you ${amount}`;
+  if (minor < 0) return `you owe ${amount}`;
+  return "settled up";
+}
