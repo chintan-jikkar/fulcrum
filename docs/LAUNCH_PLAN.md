@@ -13,6 +13,19 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - Two agents never edit the same directory at the same time.
 - A thing is `[x]` only when its checks were run and passed. Write what was not checked.
 
+## Next step (2026-12-23, 08:00)
+
+The Mac's lid was closed overnight, so it slept and agents were cut off. The compose Postgres accepts connections
+but does not answer. OrbStack was running before this work: restart it only with the owner's yes.
+
+1. A1 to A3 are saved as two WIP commits (`ae0ca1b`, `b0b3e89`). The code was read and looks right, but **no
+   database test has run on it**. Once Postgres answers: `backend/ptest.sh`, then fix what fails.
+2. Still to write for A2 and A3: `tests/test_account.py` (deletion and export touch only the caller, every table with
+   a `user_id` is covered, rollback, provider failure and retry, CSV formulas), tests for the `parity_api` role,
+   the Dockerfile and healthcheck, `docs/RUNBOOK.md` with a rehearsed restore, and the regenerated API client.
+3. B4: edits under `mobile/` are uncommitted and unreviewed; the simulator pass is not confirmed. B5 is committed
+   (`f1c8e80`) but not reviewed.
+
 ## Queue
 
 ### A. Backend (one agent at a time)
@@ -28,8 +41,8 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
 - [ ] B2 Sign-in, sign-out, session storage, export and delete account in Profile, privacy and support links (needs A1, A2)
 - [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
-- [ ] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
-- [ ] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
+- [~] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
+- [~] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
 
 ### C. Store and legal
 - [x] C1 App Review rules checked against Apple's current pages, mapped to this app
