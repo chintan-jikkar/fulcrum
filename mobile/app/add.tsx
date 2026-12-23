@@ -20,6 +20,7 @@ import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } 
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
+import { pickContactName } from "@/lib/contacts";
 import type { Preset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
@@ -48,6 +49,7 @@ export default function AddScreen() {
   const [category, setCategory] = useState(p.category ?? "");
   const [person, setPerson] = useState(p.person ?? "");
   const [newPerson, setNewPerson] = useState("");
+  const [picks, setPicks] = useState(0); // counts contact picks, to refresh the name field
   const [memo, setMemo] = useState(p.memo ?? "");
   const [method, setMethod] = useState(p.method ?? "");
   const [date, setDate] = useState<string | null>(p.date ?? null); // null = today
@@ -114,6 +116,17 @@ export default function AddScreen() {
                 : !ISO_DAY.test(day)
                   ? "Date must look like 2026-12-20"
                   : null;
+
+  const fromContacts = async () => {
+    try {
+      const name = await pickContactName();
+      if (!name) return;
+      setNewPerson(name);
+      setPicks((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const save = async () => {
     if (missing || amountMinor === null) return setError(missing);
@@ -221,12 +234,19 @@ export default function AddScreen() {
             </ChipWrap>
             {person === "new" && (
               <TextInput
+                key={picks} // the field keeps its own text, so remount it after a contact is picked
+                accessibilityLabel="Their name"
                 style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
                 defaultValue={newPerson}
                 onChangeText={setNewPerson}
                 placeholder="Their name"
                 placeholderTextColor={c.muted}
               />
+            )}
+            {person === "new" && (
+              <Pressable onPress={fromContacts} accessibilityRole="button" accessibilityLabel="Choose from contacts" style={styles.contacts}>
+                <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>Choose from contacts</Text>
+              </Pressable>
             )}
           </>
         )}
@@ -320,6 +340,7 @@ const styles = StyleSheet.create({
   dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },
   amount: { fontSize: 52, fontWeight: "700", minWidth: 60, fontVariant: ["tabular-nums"] },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 12 },
+  contacts: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   error: { marginTop: 16, fontSize: 15, textAlign: "center" },
   save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
   saveText: { fontSize: 17, fontWeight: "700" },
