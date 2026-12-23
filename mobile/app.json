@@ -43,7 +43,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Parity uses only the one contact you pick, to fill in a person's name. It never reads or uploads your address book."
+          "contactsPermission": "Parity opens your contacts so you can pick a person you lend to or borrow from. Only the person you pick is used, to fill in their name. The rest of your contacts are never read or uploaded."
         }
       ],
       [

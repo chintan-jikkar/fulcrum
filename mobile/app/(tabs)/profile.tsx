@@ -166,7 +166,6 @@ export default function ProfileScreen() {
       <Group>
         <Row first icon="person.fill" label="Name" detail={profile.display_name} onPress={editName} />
         <Row icon="globe" label="Timezone" detail={profile.timezone} onPress={editZone} />
-        <Row icon="lock.fill" label="Sign-in" detail="Not set up yet" />
       </Group>
 
       <SectionTitle>Money</SectionTitle>
