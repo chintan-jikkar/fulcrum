@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { type Account, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
@@ -22,7 +22,7 @@ const plain = (display?: string | null) => (display ? display.replace(/[^0-9.]/g
 
 export default function AccountForm({ editing }: { editing?: Account }) {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const credit = editing?.credit;
   const [kind, setKind] = useState<Kind>((editing?.subtype as Kind) ?? "bank");
   const [name, setName] = useState(editing?.name ?? "");
@@ -36,7 +36,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!book) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!book) return <Loading error={loadError} />;
   const isCard = kind === "credit_card";
   const banks = book.accounts.filter((a) => a.is_active && a.subtype === "bank");
 
@@ -99,6 +99,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
       <Text style={{ color: c.text, fontSize: 16, width: 130 }}>{label}</Text>
       <TextInput
         style={{ flex: 1, color: c.text, fontSize: 16, textAlign: "right" }}
+        accessibilityLabel={label}
         defaultValue={value}
         onChangeText={set}
         placeholderTextColor={c.muted}
@@ -110,11 +111,11 @@ export default function AccountForm({ editing }: { editing?: Account }) {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
         <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{editing ? "Edit account" : "Add account"}</Text>
-        <Pressable onPress={save} hitSlop={12} disabled={busy}>
+        <Pressable accessibilityRole="button" onPress={save} hitSlop={12} disabled={busy}>
           {busy ? <ActivityIndicator /> : <Text style={{ color: c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>}
         </Pressable>
       </View>
@@ -136,6 +137,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
           <Text style={{ color: c.text, fontSize: 16, width: 130 }}>Name</Text>
           <TextInput
             style={{ flex: 1, color: c.text, fontSize: 16, textAlign: "right" }}
+            accessibilityLabel="Name"
             defaultValue={name}
             onChangeText={setName}
             placeholder={isCard ? "Chase Sapphire" : kind === "cash" ? "Wallet" : "Chase Checking"}
@@ -176,7 +178,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
         </>
       )}
 
-      {error && <Text style={{ color: c.out, textAlign: "center", marginTop: 16, fontSize: 15 }}>{error}</Text>}
+      {error && <ErrorText>{error}</ErrorText>}
     </ScrollView>
   );
 }

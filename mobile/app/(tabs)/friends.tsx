@@ -3,9 +3,9 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Group, SectionTitle } from "@/components/ui";
+import { Group, SectionTitle, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { pickContactName } from "@/lib/contacts";
@@ -15,16 +15,10 @@ import { standing } from "@/lib/txn";
 
 export default function FriendsScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [refreshing, setRefreshing] = useState(false);
 
-  if (!book) {
-    return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
 
   const positions = new Map(book.summary.friends.map((f) => [f.counterparty_id, f]));
   const people = book.people.map((p) => ({ person: p, pos: positions.get(p.id) }));
@@ -63,6 +57,7 @@ export default function FriendsScreen() {
         const minor = pos?.position.minor ?? 0;
         return (
           <Pressable
+            accessibilityRole="button"
             key={person.id}
             onPress={() => router.push({ pathname: "/person/[id]", params: { id: person.id } })}
             style={({ pressed }) => [
@@ -105,7 +100,7 @@ export default function FriendsScreen() {
       }
     >
       <View style={styles.actions}>
-        <Pressable onPress={() => router.push("/split")} style={[styles.action, { backgroundColor: c.a }]}>
+        <Pressable onPress={() => router.push("/split")} style={[styles.action, { backgroundColor: c.hero }]}>
           <SymbolView name="divide.circle" size={18} tintColor="#fff" />
           <Text style={styles.actionText}>Split a bill</Text>
         </Pressable>
@@ -137,7 +132,6 @@ export default function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   page: { padding: 16, paddingBottom: 100 },
   actions: { flexDirection: "row", gap: 10, marginBottom: 6 },
   action: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },

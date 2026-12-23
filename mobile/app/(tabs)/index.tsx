@@ -2,9 +2,9 @@
 // Pull down to refresh. All figures are strings the API already formatted.
 import { useState } from "react";
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Mark as BrandMark, accountFallback } from "@/components/ui";
+import { Mark as BrandMark, accountFallback, ErrorText, Loading } from "@/components/ui";
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
@@ -39,6 +39,7 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
   const due = credit?.days_until_due ?? null;
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => router.push({ pathname: "/account/[id]", params: { id: account.id } })}
       style={({ pressed }) => [
         styles.row,
@@ -77,22 +78,7 @@ export default function OverviewScreen() {
     setRefreshing(false);
   };
 
-  if (!book) {
-    return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        {error ? (
-          <>
-            <Text style={{ color: c.out, textAlign: "center" }}>{`Can't load your accounts.\n${error}`}</Text>
-            <Pressable onPress={refreshBook} style={{ marginTop: 16, padding: 12 }}>
-              <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Try again</Text>
-            </Pressable>
-          </>
-        ) : (
-          <ActivityIndicator />
-        )}
-      </View>
-    );
-  }
+  if (!book) return <Loading error={error} />;
 
   const { summary, accounts } = book;
   const active = accounts.filter((a) => a.is_active);
@@ -110,6 +96,8 @@ export default function OverviewScreen() {
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
+      {error && <ErrorText style={{ marginTop: 0 }}>{`${error} Showing what was last loaded. Pull down to try again.`}</ErrorText>}
+
       <View style={[styles.hero, { backgroundColor: c.hero }]}>
         <Text style={styles.heroLabel}>NET WORTH</Text>
         <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={1}>
@@ -128,6 +116,7 @@ export default function OverviewScreen() {
           <View style={[styles.group, { backgroundColor: c.card }]}>
             {due.map((r, i) => (
               <Pressable
+                accessibilityRole="button"
                 key={r.id}
                 onPress={() => ruleMenu(r)}
                 style={({ pressed }) => [
@@ -186,6 +175,7 @@ export default function OverviewScreen() {
       })}
 
       <Pressable
+        accessibilityRole="button"
         onPress={() => router.push("/account-new")}
         style={({ pressed }) => [styles.addAccount, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}
       >
@@ -200,7 +190,6 @@ const styles = StyleSheet.create({
   spendTop: { flexDirection: "row", justifyContent: "space-between" },
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   page: { padding: 16, paddingBottom: 100, gap: 8 },
   hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },
   heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", letterSpacing: 1 },

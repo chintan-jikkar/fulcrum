@@ -5,7 +5,7 @@ import { Stack } from "expo-router";
 import { useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Chip, ChipWrap, Group, SectionTitle } from "@/components/ui";
+import { Chip, ChipWrap, Group, SectionTitle, Loading } from "@/components/ui";
 import { type Category, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -26,9 +26,9 @@ const ask = (title: string, onName: (name: string) => void, start = "") =>
 
 export default function CategoriesScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [kind, setKind] = useState<Kind>("expense");
-  if (!book) return null;
+  if (!book) return <Loading error={loadError} />;
 
   const all = book.categories.filter((k) => k.kind === kind);
   const parents = all.filter((k) => !k.parent_id);
@@ -59,6 +59,7 @@ export default function CategoriesScreen() {
 
   const row = (k: Category, sub: boolean, first: boolean) => (
     <Pressable
+      accessibilityRole="button"
       key={k.id}
       onPress={() => options(k)}
       style={({ pressed }) => [
@@ -84,7 +85,7 @@ export default function CategoriesScreen() {
         options={{
           title: "Categories",
           headerRight: () => (
-            <Pressable onPress={() => ask(`New ${kind} category`, (name) => act("/categories", { name, kind }))} hitSlop={12}>
+            <Pressable accessibilityRole="button" onPress={() => ask(`New ${kind} category`, (name) => act("/categories", { name, kind }))} hitSlop={12}>
               <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
             </Pressable>
           ),

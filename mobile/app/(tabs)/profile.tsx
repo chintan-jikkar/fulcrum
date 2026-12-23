@@ -5,10 +5,10 @@ import Constants from "expo-constants";
 import { useState } from "react";
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { ActionSheetIOS, ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
-import { Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Group, Mark, SectionTitle, accountFallback, Loading } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { remindersOn, setReminders } from "@/lib/reminders";
@@ -36,6 +36,7 @@ function Row({
   const c = useColors();
   return (
     <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
       onPress={onPress}
       disabled={!onPress}
       accessible={!right} // let VoiceOver reach the control itself
@@ -46,7 +47,7 @@ function Row({
       ]}
     >
       {icon && (
-        <View style={[styles.icon, { backgroundColor: c.a }]}>
+        <View style={[styles.icon, { backgroundColor: c.hero }]}>
           <SymbolView name={icon} tintColor="#fff" size={16} />
         </View>
       )}
@@ -67,16 +68,10 @@ function Row({
 
 export default function ProfileScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [look, setLookState] = useState(getLook);
   const [reminders, setRemindersState] = useState(remindersOn);
-  if (!book) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
   const { profile } = book;
   const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -147,7 +142,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} onScroll={onScrollFab} scrollEventThrottle={16}>
       {/* Who you are */}
-      <Pressable onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
+      <Pressable accessibilityRole="button" onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
         <View style={[styles.avatar, { backgroundColor: c.hero }]}>
           <Text style={styles.avatarText}>{(profile.display_name.trim()[0] ?? "?").toUpperCase()}</Text>
         </View>

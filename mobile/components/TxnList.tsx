@@ -21,6 +21,7 @@ function Row({ txn }: { txn: Txn }) {
     .join(" · ");
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => router.push({ pathname: "/txn/[id]", params: { id: txn.id } })}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.line : c.card }]}
     >

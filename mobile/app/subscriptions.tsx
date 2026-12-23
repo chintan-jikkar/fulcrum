@@ -3,7 +3,7 @@
 import { router, Stack } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Group, Mark, SectionTitle } from "@/components/ui";
+import { Group, Mark, SectionTitle, Loading } from "@/components/ui";
 import type { Rule } from "@/lib/api";
 import { useBook } from "@/lib/book";
 import { CADENCE, ruleMenu } from "@/lib/rules";
@@ -12,13 +12,14 @@ import { dueText } from "@/lib/txn";
 
 export default function SubscriptionsScreen() {
   const c = useColors();
-  const { book } = useBook();
-  if (!book) return null;
+  const { book, error: loadError } = useBook();
+  if (!book) return <Loading error={loadError} />;
   const active = book.rules.filter((r) => r.is_active);
   const stopped = book.rules.filter((r) => !r.is_active);
 
   const row = (r: Rule, first: boolean) => (
     <Pressable
+      accessibilityRole="button"
       key={r.id}
       onPress={() => ruleMenu(r)}
       style={({ pressed }) => [
@@ -47,7 +48,7 @@ export default function SubscriptionsScreen() {
         options={{
           title: "Subscriptions",
           headerRight: () => (
-            <Pressable onPress={() => router.push("/subscription-new")} hitSlop={12}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/subscription-new")} hitSlop={12}>
               <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
             </Pressable>
           ),

@@ -55,13 +55,18 @@ function newKey(): string {
   });
 }
 
+// Keys of requests that got no answer. The server may have saved them, so sending the same thing
+// again (the user tapping Save once more) has to carry the same key.
+const unanswered = new Map<string, string>();
+
 /**
  * POST with an Idempotency-Key (CLAUDE.md §6). One key per call; if the network drops, the same
  * request is sent again with the SAME key, so a retry can never write a second transaction.
  */
 export async function post<T>(path: string, body?: object): Promise<T> {
   if (server.problem) throw new Error(server.problem);
-  const key = newKey();
+  const request = `${path} ${body ? JSON.stringify(body) : ""}`;
+  const key = unanswered.get(request) ?? newKey();
   for (let attempt = 1; ; attempt++) {
     let res: Response;
     try {
@@ -72,9 +77,11 @@ export async function post<T>(path: string, body?: object): Promise<T> {
       });
     } catch {
       if (attempt < 3) continue;
+      unanswered.set(request, key);
       throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
     }
     const data: unknown = await res.json().catch(() => null);
+    unanswered.delete(request);
     if (res.ok) return data as T;
     throw new Error(errorMessage(data, res.status));
   }

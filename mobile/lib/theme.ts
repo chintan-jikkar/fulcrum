@@ -1,5 +1,5 @@
 // Colours for light and dark mode: the phone's setting, or the one picked in Profile › Appearance.
-// Tints match the web app's default "Parity" theme (web/src/theme.ts).
+// Based on the web app's default "Parity" theme (web/src/theme.ts), darkened where text needs it.
 import { File, Paths } from "expo-file-system";
 import { Appearance, useColorScheme } from "react-native";
 
@@ -31,20 +31,22 @@ export function setLook(look: Look, save = true) {
 setLook(getLook(), false); // apply the saved choice as the app starts
 
 const tint = { a: "#6f7cf2", b: "#1dc4a0" };
-// The net worth card keeps one deep tint in both modes so its white text stays readable.
+// `hero` is one deep tint for both modes, used behind white text (net worth card, filled
+// buttons, picked chips). `a` is for accent-coloured text and icons.
 const hero = "#5b67e0";
 
 const light = {
   bg: "#f2f3f8",
   card: "#ffffff",
   text: "#0b1020",
-  muted: "#6b7185",
+  muted: "#5f6578",
   line: "#e4e6ee",
-  in: "#12895f",
-  out: "#d4412f",
-  warn: "#e0782f",
+  in: "#0f7551",
+  out: "#c0392b",
+  warn: "#a85410",
   hero,
   ...tint,
+  a: "#4f5ad1", // darker than the dark-mode accent so link text is readable on white
 };
 
 const dark: typeof light = {

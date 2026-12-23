@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post, type Schemas } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -15,14 +15,14 @@ import { useColors } from "@/lib/theme";
 
 type SplitOut = Schemas["SplitOut"];
 
-function Stepper({ value, onChange, color }: { value: number; onChange: (n: number) => void; color: string }) {
+function Stepper({ who, value, onChange, color }: { who: string; value: number; onChange: (n: number) => void; color: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-      <Pressable onPress={() => onChange(Math.max(0, value - 1))} hitSlop={8}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - 1))} accessibilityLabel={`One share fewer for ${who}`} style={styles.step}>
         <Text style={{ color, fontSize: 24, fontWeight: "600" }}>−</Text>
       </Pressable>
-      <Text style={{ color, fontSize: 17, fontWeight: "700", minWidth: 20, textAlign: "center" }}>{value}</Text>
-      <Pressable onPress={() => onChange(Math.min(99, value + 1))} hitSlop={8}>
+      <Text accessibilityLabel={`${value} shares for ${who}`} style={{ color, fontSize: 17, fontWeight: "700", minWidth: 20, textAlign: "center" }}>{value}</Text>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(99, value + 1))} accessibilityLabel={`One share more for ${who}`} style={styles.step}>
         <Text style={{ color, fontSize: 24, fontWeight: "600" }}>+</Text>
       </Pressable>
     </View>
@@ -31,7 +31,7 @@ function Stepper({ value, onChange, color }: { value: number; onChange: (n: numb
 
 export default function SplitScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [total, setTotal] = useState("");
   const [memo, setMemo] = useState("");
   const [funding, setFunding] = useState("");
@@ -42,13 +42,7 @@ export default function SplitScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!book) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
 
   // Any change after a review makes it stale.
   const stale = <T,>(set: (v: T) => void) => (v: T) => {
@@ -108,7 +102,7 @@ export default function SplitScreen() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
         <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>Split a bill</Text>
@@ -119,6 +113,8 @@ export default function SplitScreen() {
         <Text style={[styles.dollar, { color: c.muted }]}>$</Text>
         <TextInput
           style={[styles.amount, { color: c.text }]}
+            accessibilityLabel="Bill total in dollars"
+            maxFontSizeMultiplier={1.3}
           defaultValue={total}
           onChangeText={stale(setTotal)}
           placeholder="0.00"
@@ -141,12 +137,12 @@ export default function SplitScreen() {
       <Group>
         <View style={styles.shareRow}>
           <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", flex: 1 }}>Me</Text>
-          <Stepper value={mine} onChange={stale(setMine)} color={c.a} />
+          <Stepper who="me" value={mine} onChange={stale(setMine)} color={c.a} />
         </View>
         {friends.map(([id, n]) => (
           <View key={id} style={[styles.shareRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
             <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", flex: 1 }}>{book.people.find((p) => p.id === id)?.name}</Text>
-            <Stepper value={n} onChange={(v) => stale(setUnits)({ ...units, [id]: v })} color={c.a} />
+            <Stepper who={book.people.find((p) => p.id === id)?.name ?? "them"} value={n} onChange={(v) => stale(setUnits)({ ...units, [id]: v })} color={c.a} />
           </View>
         ))}
       </Group>
@@ -201,12 +197,13 @@ export default function SplitScreen() {
         </>
       )}
 
-      {error && <Text style={{ color: c.out, textAlign: "center", marginTop: 14, fontSize: 15 }}>{error}</Text>}
+      {error && <ErrorText>{error}</ErrorText>}
 
       <Pressable
+        accessibilityRole="button"
         onPress={go}
         disabled={busy}
-        style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.a, opacity: pressed || busy ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.hero, opacity: pressed || busy ? 0.7 : 1 }]}
       >
         {busy ? (
           <ActivityIndicator color="#fff" />
@@ -225,8 +222,10 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18 },
   dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },
-  amount: { fontSize: 52, fontWeight: "700", minWidth: 60, fontVariant: ["tabular-nums"] },
+  // A fixed minimum width: iOS keeps the empty field's width, which cut "12.50" off to "12…".
+  amount: { fontSize: 52, fontWeight: "700", minWidth: 240, textAlign: "center", fontVariant: ["tabular-nums"] },
   shareRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 12 },
+  step: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   note: { fontSize: 13, marginTop: 8, marginHorizontal: 4 },
   save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
 });

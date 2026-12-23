@@ -70,6 +70,7 @@ export default function PersonScreen() {
             <View style={styles.actions}>
               {ACTIONS.map((a) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={a.template}
                   onPress={() => openAdd({ template: a.template, person: id })}
                   style={({ pressed }) => [styles.action, { backgroundColor: c.card, opacity: pressed ? 0.6 : 1 }]}
@@ -90,6 +91,7 @@ export default function PersonScreen() {
                   const up = r.change.minor > 0;
                   return (
                     <Pressable
+                      accessibilityRole="button"
                       key={r.transaction_id}
                       onPress={() => router.push({ pathname: "/txn/[id]", params: { id: r.transaction_id } })}
                       style={({ pressed }) => [

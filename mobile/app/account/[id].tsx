@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import TxnList from "@/components/TxnList";
-import { Mark, accountFallback } from "@/components/ui";
+import { Mark, accountFallback, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
@@ -16,9 +16,10 @@ const KIND: Record<string, string> = { cash: "Cash", bank: "Bank account", credi
 export default function AccountScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const account = book?.accounts.find((a) => a.id === id);
-  if (!book || !account) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!book) return <Loading error={loadError} />;
+  if (!account) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   const credit = account.credit;
   const isCard = account.subtype === "credit_card";
@@ -115,7 +116,7 @@ function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.a : c.card, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.hero : c.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
     </Pressable>

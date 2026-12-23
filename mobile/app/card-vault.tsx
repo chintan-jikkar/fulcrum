@@ -4,7 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ScreenCapture from "expo-screen-capture";
 import { useEffect, useState } from "react";
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Group, SectionTitle } from "@/components/ui";
 import { useBook } from "@/lib/book";
@@ -29,6 +29,9 @@ export default function CardVaultScreen() {
   const [busy, setBusy] = useState(false);
 
   ScreenCapture.usePreventScreenCapture("vault");
+  useEffect(() => {
+    if (note) AccessibilityInfo.announceForAccessibility(note); // VoiceOver reads "copied", typos, errors
+  }, [note]);
 
   const load = async () => {
     try {
@@ -111,7 +114,7 @@ export default function CardVaultScreen() {
       disabled={busy}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.button, { backgroundColor: filled ? c.a : c.card, opacity: pressed || busy ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.button, { backgroundColor: filled ? c.hero : c.card, opacity: pressed || busy ? 0.7 : 1 }]}
     >
       <Text style={{ color: filled ? "#fff" : (color ?? c.a), fontSize: 16, fontWeight: "600" }}>{label}</Text>
     </Pressable>

@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, SectionTitle } from "@/components/ui";
+import { Chip, ChipWrap, Group, SectionTitle, ErrorText } from "@/components/ui";
 import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
 import { openAdd, presetFrom, refundOfPreset, refundPreset } from "@/lib/preset";
@@ -100,13 +100,13 @@ export default function TxnScreen() {
   ];
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ color: c.a, fontSize: 17 }}>Close</Text>
         </Pressable>
         {!voided && changed ? (
-          <Pressable onPress={save} hitSlop={12} disabled={busy}>
+          <Pressable accessibilityRole="button" onPress={save} hitSlop={12} disabled={busy}>
             <Text style={{ color: c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>
           </Pressable>
         ) : (
@@ -164,7 +164,7 @@ export default function TxnScreen() {
             The amount, date and accounts are fixed once saved. To change them, void it and enter it again.
           </Text>
 
-          {error && <Text style={[styles.error, { color: c.out }]}>{error}</Text>}
+          {error && <ErrorText>{error}</ErrorText>}
 
           <Group style={{ marginTop: 14 }}>
             {txn.refundable && txn.template === "spend" && (
@@ -183,6 +183,7 @@ export default function TxnScreen() {
 function Action({ label, color, line, onPress, last }: { label: string; color: string; line: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.action, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: line }, { opacity: pressed ? 0.6 : 1 }]}
     >

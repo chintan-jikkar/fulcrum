@@ -1,9 +1,10 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, type TextStyle, View, type ViewStyle } from "react-native";
 
 import { type Account, type Brand, logoUrl } from "@/lib/api";
+import { refreshBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 
 export type C = Colors & { dark: boolean };
@@ -36,7 +37,7 @@ export function Mark({ brand, fallback, size = 36 }: { brand?: Brand | null; fal
       ]}
     >
       {!showLogo && (
-        <Text style={{ fontSize: size * (fallback.length > 1 ? 0.34 : 0.44), fontWeight: "700", color: "#fff" }}>
+        <Text allowFontScaling={false} style={{ fontSize: size * (fallback.length > 1 ? 0.34 : 0.44), fontWeight: "700", color: "#fff" }}>
           {brand?.mark ?? fallback}
         </Text>
       )}
@@ -58,7 +59,7 @@ export const accountFallback = (a: Account) => (a.subtype === "cash" ? "$" : a.n
 /** Uppercase grey heading above a group, iOS Settings style. */
 export function SectionTitle({ children }: { children: string }) {
   const c = useColors();
-  return <Text style={[styles.sectionTitle, { color: c.muted }]}>{children.toUpperCase()}</Text>;
+  return <Text accessibilityRole="header" style={[styles.sectionTitle, { color: c.muted }]}>{children.toUpperCase()}</Text>;
 }
 
 /** A rounded white (or dark) card holding rows. */
@@ -72,16 +73,46 @@ export function Chip({ label, on, onPress, left }: { label: string; on?: boolean
   const c = useColors();
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
+      accessibilityState={{ selected: !!on }}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: on ? c.a : c.card, borderColor: on ? c.a : c.line, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: on ? c.hero : c.card, borderColor: on ? c.hero : c.line, opacity: pressed ? 0.7 : 1 },
       ]}
     >
       {left}
       <Text style={{ color: on ? "#fff" : c.text, fontSize: 15, fontWeight: on ? "600" : "500" }}>{label}</Text>
     </Pressable>
   );
+}
+
+/** What a screen shows before there is any data: a spinner, or what went wrong and a way to retry. */
+export function Loading({ error }: { error: string | null }) {
+  const c = useColors();
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: c.bg }}>
+      {error ? (
+        <>
+          <ErrorText>{`Can't load your accounts.\n${error}`}</ErrorText>
+          <Pressable onPress={refreshBook} accessibilityRole="button" style={{ marginTop: 8, padding: 12 }}>
+            <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Try again</Text>
+          </Pressable>
+        </>
+      ) : (
+        <ActivityIndicator accessibilityLabel="Loading" />
+      )}
+    </View>
+  );
+}
+
+/** A red message that VoiceOver also reads out when it appears. */
+export function ErrorText({ children, style }: { children: string; style?: TextStyle }) {
+  const c = useColors();
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(children);
+  }, [children]);
+  return <Text style={[{ color: c.out, textAlign: "center", fontSize: 15, marginTop: 14 }, style]}>{children}</Text>;
 }
 
 /** A row of chips that scrolls sideways when it does not fit. */
@@ -108,6 +139,7 @@ export const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
+    minHeight: 44,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },

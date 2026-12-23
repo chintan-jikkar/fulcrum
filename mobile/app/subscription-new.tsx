@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -25,17 +25,18 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function NewSubscription() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [funding, setFunding] = useState("");
   const [category, setCategory] = useState("");
   const [cadence, setCadence] = useState("monthly");
-  const [next, setNext] = useState(book?.summary.as_of ?? "");
+  const [picked, setNext] = useState("");
+  const next = picked || (book?.summary.as_of ?? ""); // today until another day is picked
   const [remind, setRemind] = useState(3);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!book) return null;
+  if (!book) return <Loading error={loadError} />;
 
   const accounts = book.accounts.filter((a) => a.is_active && ["cash", "bank", "credit_card"].includes(a.subtype));
   const minor = toMinor(amount);
@@ -76,7 +77,7 @@ export default function NewSubscription() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
         <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>New subscription</Text>
@@ -139,11 +140,12 @@ export default function NewSubscription() {
         ))}
       </ChipWrap>
 
-      {error && <Text style={{ color: c.out, textAlign: "center", marginTop: 14 }}>{error}</Text>}
+      {error && <ErrorText>{error}</ErrorText>}
       <Pressable
+        accessibilityRole="button"
         onPress={save}
         disabled={busy}
-        style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.a, opacity: pressed || busy ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.hero, opacity: pressed || busy ? 0.7 : 1 }]}
       >
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: missing ? c.muted : "#fff", fontSize: 17, fontWeight: "700" }}>{missing ?? "Start tracking"}</Text>}
       </Pressable>
