@@ -5,6 +5,8 @@
 // Every money figure arrives already formatted (`Money.display`): the app never does money math.
 import type { components } from "../../packages/api-client/schema";
 
+import { apiUrl } from "./apiUrl";
+
 export type Schemas = components["schemas"];
 export type Account = Schemas["AccountOut"];
 export type Summary = Schemas["Summary"];
@@ -17,9 +19,9 @@ export type Profile = Schemas["Profile"];
 export type Rule = Schemas["RuleOut"];
 export type FriendLedger = Schemas["FriendLedger"];
 
-// The simulator reaches the Mac's own API at localhost. A real phone needs the deployed API:
-// set EXPO_PUBLIC_API_URL when that exists (O-2).
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+// A real phone needs the deployed API: set EXPO_PUBLIC_API_URL when that exists (O-2).
+const server = apiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
+export const API_URL = server.url;
 
 /** What the server said was wrong, in words fit to show next to the form. */
 function errorMessage(data: unknown, status: number): string {
@@ -30,6 +32,7 @@ function errorMessage(data: unknown, status: number): string {
 }
 
 export async function get<T>(path: string): Promise<T> {
+  if (server.problem) throw new Error(server.problem);
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`);
@@ -57,6 +60,7 @@ function newKey(): string {
  * request is sent again with the SAME key, so a retry can never write a second transaction.
  */
 export async function post<T>(path: string, body?: object): Promise<T> {
+  if (server.problem) throw new Error(server.problem);
   const key = newKey();
   for (let attempt = 1; ; attempt++) {
     let res: Response;
