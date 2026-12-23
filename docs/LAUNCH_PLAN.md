@@ -22,6 +22,7 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - [ ] A4 Budgets per category (sec. 12)
 - [ ] A5 Net worth trend figure
 - [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
+- [ ] A7 Edit a person: rename, and erase their name and contact while the ledger stays (`APP_STORE.md` R7)
 
 ### B. App (one agent at a time)
 - [~] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions
@@ -31,15 +32,21 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - [ ] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
 
 ### C. Store and legal
-- [~] C1 App Review rules checked against Apple's current pages, mapped to this app
-- [~] C2 Privacy policy, support page, privacy label answers, listing text, review notes
+- [x] C1 App Review rules checked against Apple's current pages, mapped to this app
+- [x] C2 Privacy policy, support page, privacy label answers, listing text, review notes
 
 ### D. Finish
 - [ ] D1 Full test run, security review, code review of the branch
 - [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
 
 ## Only the owner can do
-Collected here as they come up.
+Details and sources: `docs/APP_STORE.md` section 6.
+
+1. Name: two Finance apps already use "Parity" (R1). Choose before the bundle id is registered.
+2. Individual or organisation enrolment in the Apple Developer Program, US$99 a year (R2).
+3. Distribution: TestFlight then unlisted is recommended; open public sign-up would supersede the LOCKED sec. 7 rule (R3).
+4. Real logos or lettered tiles (R4), and whether the card vault is in the first submission (R5).
+5. Accounts for sign-in, database and API hosting (O-1, O-2); then fill the `[OWNER: ...]` marks in `docs/legal/` and host the pages.
 
 ## How to check
 
