@@ -1,14 +1,28 @@
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.config import settings
 from app.idempotency import _ledger_error
 from app.logos import logo_file
 from app.routers import book, recurring, transactions
 from app.services.ledger import LedgerError
 
-app = FastAPI(title="Parity API")
+# The schema is for development and the generated client; production does not publish it.
+app = FastAPI(
+    title="Parity API",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
+)
+# §7: exact origins only, and no credentials, because tokens travel in a header, never a cookie.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+)
 app.include_router(transactions.router)
 app.include_router(book.router)
 app.include_router(recurring.router)
