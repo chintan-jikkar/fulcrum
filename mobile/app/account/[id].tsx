@@ -85,6 +85,12 @@ export default function AccountScreen() {
         </View>
       )}
 
+      {isCard && account.is_active && (
+        <View style={styles.actions}>
+          <Btn label="Card details (on this iPhone)" c={c} onPress={() => router.push({ pathname: "/card-vault", params: { id } })} />
+        </View>
+      )}
+
       <View style={styles.actions}>
         {isCard && account.is_active && (
           <Btn label="Pay card" filled c={c} onPress={() => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined })} />
@@ -107,6 +113,8 @@ function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.a : c.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
@@ -121,5 +129,5 @@ const styles = StyleSheet.create({
   facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
   fact: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  btn: { flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 12 },
+  btn: { flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
 });

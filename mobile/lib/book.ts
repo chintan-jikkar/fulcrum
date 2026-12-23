@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { type Account, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
 import { syncReminders } from "./reminders";
+import { removeCard } from "./vault";
 
 export type Book = {
   accounts: Account[];
@@ -40,6 +41,10 @@ export async function refreshBook(): Promise<void> {
     const book = { accounts, summary, transactions, categories, people, profile, rules };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
+    // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.
+    for (const a of accounts) {
+      if (a.subtype === "credit_card" && !a.is_active) removeCard(a.id).catch(() => {});
+    }
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e), loading: false });
   }

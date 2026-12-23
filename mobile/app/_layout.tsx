@@ -79,6 +79,7 @@ function RootLayoutNav() {
         <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
         <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
         <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
         <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
