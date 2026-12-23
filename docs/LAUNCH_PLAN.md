@@ -25,7 +25,7 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - [ ] A7 Edit a person: rename, and erase their name and contact while the ledger stays (`APP_STORE.md` R7)
 
 ### B. App (one agent at a time)
-- [~] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions
+- [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
 - [ ] B2 Sign-in, sign-out, session storage, export and delete account in Profile, privacy and support links (needs A1, A2)
 - [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
 - [ ] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
