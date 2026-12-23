@@ -81,7 +81,9 @@ export async function post<T>(path: string, body?: object): Promise<T> {
       throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
     }
     const data: unknown = await res.json().catch(() => null);
-    unanswered.delete(request);
+    // A 5xx can come from the host in front of the API after the write went through, so keep the key.
+    if (res.status < 500) unanswered.delete(request);
+    else unanswered.set(request, key);
     if (res.ok) return data as T;
     throw new Error(errorMessage(data, res.status));
   }

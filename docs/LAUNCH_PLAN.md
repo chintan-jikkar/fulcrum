@@ -26,9 +26,10 @@ work: restart it only with the owner's yes.
 2. `tests/test_account.py` covers export, deletion (two tenants, rollback, provider failure and retry) and the
    `parity_api` role. Still to write: a deletion racing a write in progress; the Dockerfile's separate migration step
    and healthcheck; `docs/RUNBOOK.md` with a rehearsed restore; the regenerated API client.
-3. B4: edits under `mobile/` are uncommitted and unreviewed; the simulator pass is not confirmed. The session "App
-   vision and App Store launch" stopped on a simulator approval in the middle of it, so check that it is not
-   running before editing `mobile/`. B5 is committed (`f1c8e80`) but not reviewed.
+3. B4 (`73e4901`) and B5 (`f1c8e80`): config and network code reviewed; screen edits only skimmed. Types and 7 tests pass.
+   Seen on the simulator against a stub API only: the load-failure screen, Overview in light mode, the add-spend
+   sheet. Not seen: every other screen, saving, dark mode, large text, iPad. The simulator is shut down.
+   Free disk was 3.3 to 4.5 GB on 2026-12-23: free some space before running the simulator again.
 
 ## Queue
 
