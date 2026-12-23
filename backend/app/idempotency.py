@@ -12,11 +12,11 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi.responses import JSONResponse
-from sqlalchemy import Engine, delete, func, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models.ledger import IdempotencyKey
+from app.models.ledger import IdempotencyKey, User
 from app.services.ledger import Conflict, LedgerError, NotFound, RuleViolation
 
 RETENTION = timedelta(days=7)
@@ -39,6 +39,17 @@ def _ledger_error(e: LedgerError) -> tuple[int, dict[str, str]]:
     raise e
 
 
+def _user_exists(s: Session, user_id: uuid.UUID) -> bool:
+    """Taken first in every write, so account deletion waits for writes in progress and a write
+    that comes after it sees the user is gone, rather than the two deadlocking."""
+    lock = select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True)
+    return s.scalar(lock) is not None
+
+
+def _gone() -> JSONResponse:
+    return JSONResponse(_error("account_deleted", "this account was deleted"), 410)
+
+
 def idempotent(
     engine: Engine, user_id: uuid.UUID, key: str, request: str, work: Work
 ) -> JSONResponse:
@@ -52,6 +63,8 @@ def idempotent(
     request_hash = hashlib.sha256(request.encode()).hexdigest()
 
     with Session(engine) as s:
+        if not _user_exists(s, user_id):
+            return _gone()
         # Expired keys go first, so a key older than the retention window is new again.
         s.execute(
             delete(IdempotencyKey).where(
@@ -81,6 +94,8 @@ def idempotent(
             return JSONResponse(row.response_body, row.response_status)
 
     with Session(engine) as s:
+        if not _user_exists(s, user_id):
+            return _gone()
         try:
             try:
                 status, body = work(s)

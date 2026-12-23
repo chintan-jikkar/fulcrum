@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     auth_issuer: str | None = None
     auth_audience: str | None = None
     auth_jwks_url: str | None = None
+
+    # Deletes a user's login when they delete their account (app/identity.py). Full admin rights
+    # over the provider project: server only, never in the app or the repo.
+    supabase_secret_key: SecretStr | None = None
 
     # Browser origins allowed to call the API (§7), comma separated. Native apps need none.
     cors_origins: Annotated[list[str], NoDecode] = []
@@ -65,6 +69,8 @@ class Settings(BaseSettings):
             raise ValueError("DEV_AUTH_SUB must not be set in production")
         if not (self.auth_issuer and self.auth_audience and self.auth_jwks_url):
             raise ValueError("production needs AUTH_ISSUER, AUTH_AUDIENCE and AUTH_JWKS_URL")
+        if not (self.supabase_secret_key and self.supabase_secret_key.get_secret_value()):
+            raise ValueError("production needs SUPABASE_SECRET_KEY, or logins cannot be deleted")
         for url in (self.auth_issuer, self.auth_jwks_url, *self.cors_origins):
             if not url.startswith("https://"):
                 raise ValueError("production needs https:// auth URLs and CORS origins")

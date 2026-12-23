@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -43,6 +44,12 @@ def engine() -> Iterator[Engine]:
     eng = create_engine(url)
     yield eng
     eng.dispose()
+
+
+@cache
+def as_api_role(url: str) -> Engine:
+    """Connections with the deployed API's rights (migration 0006), not the owner's."""
+    return create_engine(url, connect_args={"options": "-c role=parity_api"})
 
 
 @pytest.fixture

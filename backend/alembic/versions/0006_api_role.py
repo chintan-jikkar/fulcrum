@@ -1,0 +1,64 @@
+"""The role the deployed API connects as (D-036): parity_api, which owns nothing.
+
+Triggers stop application bugs, but a table's owner can drop them. This role can read and write
+rows and nothing else: no ALTER, DROP or TRUNCATE, and no UPDATE or DELETE on postings. The one
+way it removes ledger rows is delete_account() (0005).
+
+The role has no login or password here (the repo is public). docs/RUNBOOK.md has the one command
+that gives it one. Migrations keep running as the owner. A migration that adds a table must grant
+on it: the HTTP tests connect as this role, so a missing grant fails them.
+
+Roles belong to the whole server, so the role may already exist, and downgrade only removes its
+rights in this database.
+
+Revision ID: 0006
+Revises: 0005
+Create Date: 2026-12-23
+"""
+
+from collections.abc import Sequence
+
+from alembic import op
+
+revision: str = "0006"
+down_revision: str | None = "0005"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    op.execute("""
+        DO $$ BEGIN
+            CREATE ROLE parity_api NOLOGIN;
+        EXCEPTION WHEN duplicate_object OR unique_violation THEN
+            NULL;
+        END $$;
+
+        -- A temporary table named like a real one would be read in its place by the checks.
+        DO $$ BEGIN
+            EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
+        END $$;
+        REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+        GRANT USAGE ON SCHEMA public TO parity_api;
+
+        GRANT SELECT, INSERT ON
+            users, counterparties, accounts, categories, transactions, postings,
+            recurring_rules, idempotency_keys TO parity_api;
+        GRANT UPDATE ON
+            counterparties, accounts, categories, transactions, recurring_rules,
+            idempotency_keys TO parity_api;
+        GRANT UPDATE (display_name, timezone) ON users TO parity_api;
+        GRANT DELETE ON idempotency_keys TO parity_api;
+        GRANT SELECT, UPDATE (identity_deleted_at) ON account_deletions TO parity_api;
+        GRANT EXECUTE ON FUNCTION delete_account(text) TO parity_api;
+    """)
+
+
+def downgrade() -> None:
+    # In this database only; the role itself may be in use by others on the server.
+    op.execute("""
+        DROP OWNED BY parity_api;
+        DO $$ BEGIN
+            EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO PUBLIC', current_database());
+        END $$;
+    """)

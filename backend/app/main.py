@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.config import settings
 from app.idempotency import _ledger_error
 from app.logos import logo_file
-from app.routers import book, recurring, transactions
+from app.routers import account, book, recurring, transactions
 from app.services.ledger import LedgerError
 
 # The schema is for development and the generated client; production does not publish it.
@@ -26,6 +26,7 @@ app.add_middleware(
 app.include_router(transactions.router)
 app.include_router(book.router)
 app.include_router(recurring.router)
+app.include_router(account.router)
 
 
 @app.exception_handler(LedgerError)

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_engine
+from app.models.ledger import AccountDeletion
 from app.services.users import provision_user
 
 # Asymmetric only. HS256 would let anyone holding the public key sign tokens; "none" needs no key.
@@ -141,8 +142,13 @@ def current_user_id(
     """The caller's user id. Every route that touches a tenant's data depends on this.
 
     The name is a placeholder the user edits (POST /me): nothing else in the token is trusted.
+
+    A deleted account answers 410 while its old token lasts, instead of quietly starting an empty
+    one. The check comes after provisioning, whose insert waits for a deletion in progress.
     """
     with Session(engine) as s:
         user_id = provision_user(s, sub, "You", "America/New_York").id
+        if s.get(AccountDeletion, sub) is not None:
+            raise HTTPException(410, "this account was deleted")
         s.commit()
         return user_id

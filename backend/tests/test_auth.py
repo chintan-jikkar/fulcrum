@@ -208,6 +208,7 @@ PROD = {
     "AUTH_ISSUER": ISSUER,
     "AUTH_AUDIENCE": AUDIENCE,
     "AUTH_JWKS_URL": "https://auth.example/jwks.json",
+    "SUPABASE_SECRET_KEY": "sb_secret_hunter2",
 }
 PROBE = """
 from fastapi.testclient import TestClient
@@ -247,6 +248,7 @@ def test_production_hides_the_docs_and_allows_only_listed_origins() -> None:
     [
         ({"DEV_AUTH_SUB": "dev-owner"}, "DEV_AUTH_SUB"),
         ({"AUTH_ISSUER": ""}, "AUTH_ISSUER"),
+        ({"SUPABASE_SECRET_KEY": ""}, "SUPABASE_SECRET_KEY"),
         ({"AUTH_JWKS_URL": "http://auth.example/jwks.json"}, "https"),
         ({"CORS_ORIGINS": "*"}, "CORS_ORIGINS"),
         ({"ENVIRONMENT": "prod"}, "environment"),

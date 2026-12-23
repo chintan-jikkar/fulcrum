@@ -168,6 +168,16 @@ class IdempotencyKey(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class AccountDeletion(Base):
+    """A login whose account was deleted (migration 0005). Written only by delete_account()."""
+
+    __tablename__ = "account_deletions"
+
+    auth_sub: Mapped[str] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime] = _created_at()
+    identity_deleted_at: Mapped[datetime | None]  # null: the login may still exist
+
+
 class RecurringRule(Base):
     """A subscription or other repeating charge (§12, migration 0004). Proposes; never posts."""
 

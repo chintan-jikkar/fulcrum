@@ -28,6 +28,7 @@ from app.main import app
 from app.models.ledger import AccountSubtype, Category
 from app.services import ledger
 from app.services.users import provision_user
+from tests.conftest import as_api_role
 
 SPEND = "/transactions/spend"
 
@@ -38,7 +39,9 @@ def _header_user(x_test_user: Annotated[uuid.UUID, Header()]) -> uuid.UUID:
 
 @contextmanager
 def client_for(engine: Engine, *, fake_auth: bool = True, **kw: Any) -> Iterator[TestClient]:
-    app.dependency_overrides[get_engine] = lambda: engine
+    # Every HTTP test runs with the deployed API's database rights (D-036).
+    api_engine = as_api_role(engine.url.render_as_string(hide_password=False))
+    app.dependency_overrides[get_engine] = lambda: api_engine
     if fake_auth:
         app.dependency_overrides[current_user_id] = _header_user
     try:
