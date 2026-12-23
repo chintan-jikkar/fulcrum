@@ -1,0 +1,42 @@
+# Launch plan
+
+Work queue for getting Parity from "screens built" to "ready to submit to the App Store". Started 2026-12-23
+on branch `launch-prep`. A session resuming this work reads this file, then `git log` and `git status`.
+Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[x]` done and committed.
+
+## Rules for every session and agent
+
+- Read `docs/CLAUDE.md` first. LOCKED sections stay as they are. No money math in TypeScript.
+- Commit to `launch-prep` after each finished piece, naming only your own paths. Do not push, merge, deploy,
+  create accounts, spend money or submit anything: those are the owner's.
+- No secrets, real names or real balances in the repo (it is public). Leave `screenshots/` untracked.
+- Two agents never edit the same directory at the same time.
+- A thing is `[x]` only when its checks were run and passed. Write what was not checked.
+
+## Queue
+
+### A. Backend (one agent at a time)
+- [ ] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
+- [ ] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
+- [ ] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
+- [ ] A4 Budgets per category (sec. 12)
+- [ ] A5 Net worth trend figure
+- [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
+
+### B. App (one agent at a time)
+- [ ] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions
+- [ ] B2 Sign-in, sign-out, session storage, export and delete account in Profile, privacy and support links (needs A1, A2)
+- [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
+- [ ] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
+- [ ] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
+
+### C. Store and legal
+- [ ] C1 App Review rules checked against Apple's current pages, mapped to this app
+- [ ] C2 Privacy policy, support page, privacy label answers, listing text, review notes
+
+### D. Finish
+- [ ] D1 Full test run, security review, code review of the branch
+- [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
+
+## Only the owner can do
+Collected here as they come up.
