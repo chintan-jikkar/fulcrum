@@ -13,18 +13,22 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - Two agents never edit the same directory at the same time.
 - A thing is `[x]` only when its checks were run and passed. Write what was not checked.
 
-## Next step (2026-12-23, 08:00)
+## Next step (2026-12-23, 13:40)
 
-The Mac's lid was closed overnight, so it slept and agents were cut off. The compose Postgres accepts connections
-but does not answer. OrbStack was running before this work: restart it only with the owner's yes.
+**Blocked on the Mac, not the code.** The compose Postgres answers one query, then freezes when the tests connect.
+Seen today: running on battery and going to sleep every few minutes, load average over 140, swap nearly full, disk
+98% full, and a simulator booted since about 05:45 whose processes keep restarting. OrbStack was running before this
+work: restart it only with the owner's yes.
 
-1. A1 to A3 are saved as two WIP commits (`ae0ca1b`, `b0b3e89`). The code was read and looks right, but **no
-   database test has run on it**. Once Postgres answers: `backend/ptest.sh`, then fix what fails.
-2. Still to write for A2 and A3: `tests/test_account.py` (deletion and export touch only the caller, every table with
-   a `user_id` is covered, rollback, provider failure and retry, CSV formulas), tests for the `parity_api` role,
-   the Dockerfile and healthcheck, `docs/RUNBOOK.md` with a rehearsed restore, and the regenerated API client.
-3. B4: edits under `mobile/` are uncommitted and unreviewed; the simulator pass is not confirmed. B5 is committed
-   (`f1c8e80`) but not reviewed.
+1. A1 to A3 (`ae0ca1b`, `b0b3e89`) and `tests/test_account.py`: **no database test has run on any of it**. Once
+   Postgres answers: `backend/ptest.sh`, then fix what fails. Run so far without a database: ruff, mypy, the CSV
+   formula tests and the production start-up tests, all passing.
+2. `tests/test_account.py` covers export, deletion (two tenants, rollback, provider failure and retry) and the
+   `parity_api` role. Still to write: a deletion racing a write in progress; the Dockerfile's separate migration step
+   and healthcheck; `docs/RUNBOOK.md` with a rehearsed restore; the regenerated API client.
+3. B4: edits under `mobile/` are uncommitted and unreviewed; the simulator pass is not confirmed. The session "App
+   vision and App Store launch" stopped on a simulator approval in the middle of it, so check that it is not
+   running before editing `mobile/`. B5 is committed (`f1c8e80`) but not reviewed.
 
 ## Queue
 
@@ -53,6 +57,10 @@ but does not answer. OrbStack was running before this work: restart it only with
 - [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
 
 ## Only the owner can do
+
+**Now, to unblock the tests:** plug the Mac in and keep it awake, shut down the iOS simulator, free some disk space,
+and restart OrbStack (or tell a session it may).
+
 Details and sources: `docs/APP_STORE.md` section 6.
 
 1. Name: two Finance apps already use "Parity" (R1). Choose before the bundle id is registered.
