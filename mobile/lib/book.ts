@@ -4,6 +4,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { type Account, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
+import { syncReminders } from "./reminders";
 
 export type Book = {
   accounts: Account[];
@@ -36,7 +37,9 @@ export async function refreshBook(): Promise<void> {
       get<Profile>("/me"),
       get<Rule[]>("/recurring"),
     ]);
-    set({ book: { accounts, summary, transactions, categories, people, profile, rules }, error: null, loading: false });
+    const book = { accounts, summary, transactions, categories, people, profile, rules };
+    set({ book, error: null, loading: false });
+    syncReminders(book); // keep the phone's reminders in step with the data
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e), loading: false });
   }

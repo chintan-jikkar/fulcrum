@@ -1,7 +1,9 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, DefaultTheme, type Href, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
@@ -38,7 +40,24 @@ export default function RootLayout() {
     return null;
   }
 
-  return <RootLayoutNav />;
+  return (
+    <>
+      <RootLayoutNav />
+      {Platform.OS !== 'web' && <ReminderTaps />}
+    </>
+  );
+}
+
+/** Tapping a reminder opens the card or the subscriptions list, even if the app was closed. */
+function ReminderTaps() {
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    const url = response?.notification.request.content.data?.url;
+    if (typeof url !== 'string') return;
+    router.push(url as Href);
+    Notifications.clearLastNotificationResponse(); // don't open it again on the next launch
+  }, [response]);
+  return null;
 }
 
 function RootLayoutNav() {

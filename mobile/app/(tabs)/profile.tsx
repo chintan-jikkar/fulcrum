@@ -5,12 +5,13 @@ import Constants from "expo-constants";
 import { useState } from "react";
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
 import { Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { remindersOn, setReminders } from "@/lib/reminders";
 import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
 
 function Row({
@@ -21,6 +22,7 @@ function Row({
   icon,
   first,
   tint,
+  right,
 }: {
   label: string;
   detail?: string;
@@ -29,12 +31,14 @@ function Row({
   icon?: SymbolViewProps["name"];
   first?: boolean;
   tint?: string;
+  right?: React.ReactNode; // a control on the right, such as a switch
 }) {
   const c = useColors();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      accessible={!right} // let VoiceOver reach the control itself
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: pressed ? c.line : c.card },
@@ -55,6 +59,7 @@ function Row({
           {detail}
         </Text>
       ) : null}
+      {right}
       {onPress && !tint && <SymbolView name="chevron.right" size={13} tintColor={c.muted} />}
     </Pressable>
   );
@@ -64,6 +69,7 @@ export default function ProfileScreen() {
   const c = useColors();
   const { book } = useBook();
   const [look, setLookState] = useState(getLook);
+  const [reminders, setRemindersState] = useState(remindersOn);
   if (!book) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
@@ -102,6 +108,22 @@ export default function ProfileScreen() {
 
     );
 
+
+  const toggleReminders = async (on: boolean) => {
+    setRemindersState(on);
+    try {
+      if (!(await setReminders(on, book))) {
+        setRemindersState(false);
+        Alert.alert("Notifications are off", "Allow notifications for Parity in Settings, then turn reminders on.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Open Settings", onPress: () => Linking.openSettings() },
+        ]);
+      }
+    } catch (e) {
+      setRemindersState(remindersOn());
+      Alert.alert("Couldn't change reminders", e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const editName = () =>
     Alert.prompt("Your name", undefined, (name) => name?.trim() && saveProfile({ display_name: name.trim() }), "plain-text", profile.display_name);
@@ -205,6 +227,17 @@ export default function ProfileScreen() {
           detail={LOOKS.find(([v]) => v === look)![1]}
           onPress={pickLook}
         />
+        <Row
+          icon="bell.fill"
+          label="Reminders"
+          right={
+            <Switch
+              value={reminders}
+              onValueChange={toggleReminders}
+              accessibilityLabel="Reminders for card payments and subscriptions"
+            />
+          }
+        />
         <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
         <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>
@@ -218,7 +251,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
   icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

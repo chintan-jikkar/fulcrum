@@ -33,6 +33,30 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Parity uses only the one contact you pick, to fill in a person's name. It never reads or uploads your address book."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Parity uses Face ID to show a card you saved on this iPhone."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Parity uses Face ID to show a card you saved on this iPhone."
+        }
       ]
     ],
     "experiments": {
