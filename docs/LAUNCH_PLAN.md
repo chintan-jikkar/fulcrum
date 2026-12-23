@@ -16,23 +16,23 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 ## Queue
 
 ### A. Backend (one agent at a time)
-- [ ] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
-- [ ] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
-- [ ] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
+- [~] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
+- [~] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
+- [~] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
 - [ ] A4 Budgets per category (sec. 12)
 - [ ] A5 Net worth trend figure
 - [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
 
 ### B. App (one agent at a time)
-- [ ] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions
+- [~] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions
 - [ ] B2 Sign-in, sign-out, session storage, export and delete account in Profile, privacy and support links (needs A1, A2)
 - [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
 - [ ] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
 - [ ] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
 
 ### C. Store and legal
-- [ ] C1 App Review rules checked against Apple's current pages, mapped to this app
-- [ ] C2 Privacy policy, support page, privacy label answers, listing text, review notes
+- [~] C1 App Review rules checked against Apple's current pages, mapped to this app
+- [~] C2 Privacy policy, support page, privacy label answers, listing text, review notes
 
 ### D. Finish
 - [ ] D1 Full test run, security review, code review of the branch
@@ -40,3 +40,9 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 
 ## Only the owner can do
 Collected here as they come up.
+
+## How to check
+
+- Backend: `backend/ptest.sh` runs every test in 4 parallel parts, each with its own database (about 11 s). Then ruff, `ruff format --check` and mypy (`--cache-dir` outside iCloud).
+- App: `npx tsc --noEmit` in `mobile/` with Node 22 first on PATH.
+- After an API change: `npm run gen:api` in `web/`, then type-check both `web/` and `mobile/`.
