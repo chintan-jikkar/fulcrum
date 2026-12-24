@@ -3,7 +3,7 @@
 // every screen updates.
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type Account, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
+import { type Account, type Budget, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
 import { syncReminders } from "./reminders";
 import { removeCard } from "./vault";
 
@@ -15,6 +15,7 @@ export type Book = {
   people: Person[];
   profile: Profile;
   rules: Rule[];
+  budgets: Budget[]; // this month's
 };
 
 type State = { book: Book | null; error: string | null; loading: boolean };
@@ -38,7 +39,7 @@ export async function refreshBook(): Promise<void> {
   const mine = run;
   set({ loading: true });
   try {
-    const [accounts, summary, transactions, categories, people, profile, rules] = await Promise.all([
+    const [accounts, summary, transactions, categories, people, profile, rules, budgets] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
       get<Txn[]>("/transactions"),
@@ -46,9 +47,10 @@ export async function refreshBook(): Promise<void> {
       get<Person[]>("/counterparties"),
       get<Profile>("/me"),
       get<Rule[]>("/recurring"),
+      get<Budget[]>("/budgets"),
     ]);
     if (mine !== run) return;
-    const book = { accounts, summary, transactions, categories, people, profile, rules };
+    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
     // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.

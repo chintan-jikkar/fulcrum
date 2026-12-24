@@ -8,6 +8,7 @@ import { Mark as BrandMark, accountFallback, ErrorText, Loading } from "@/compon
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
+import { BudgetSummary } from "@/components/BudgetSummary";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
@@ -158,6 +159,8 @@ export default function OverviewScreen() {
           </View>
         </View>
       )}
+
+      <BudgetSummary budgets={book.budgets} />
 
       {SECTIONS.map(({ title, subtypes }) => {
         const list = active.filter((a) => subtypes.includes(a.subtype));

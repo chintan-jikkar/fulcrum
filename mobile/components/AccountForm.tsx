@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
-import { toMinor } from "@/lib/amount";
+import { plain, toMinor } from "@/lib/amount";
 import { type Account, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -17,8 +17,6 @@ const KINDS: [Kind, string][] = [
   ["credit_card", "Credit card"],
   ["cash", "Cash"],
 ];
-
-const plain = (display?: string | null) => (display ? display.replace(/[^0-9.]/g, "") : ""); // "$1,500.00" → "1500.00", text only
 
 export default function AccountForm({ editing }: { editing?: Account }) {
   const c = useColors();

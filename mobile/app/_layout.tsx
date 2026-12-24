@@ -80,6 +80,8 @@ function RootLayoutNav() {
           <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
           <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="budgets" options={{ title: 'Budgets', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="budget-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="delete-account" options={{ title: 'Delete account', headerBackTitle: 'Profile' }} />
         </Stack.Protected>
         <Stack.Protected guard={phase === 'out'}>
