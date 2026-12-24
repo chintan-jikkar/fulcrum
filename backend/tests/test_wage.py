@@ -427,3 +427,21 @@ def test_migration_0008_goes_down_and_up() -> None:
     migrate(url, "downgrade", "0007")
     assert purge_function() == before
     migrate(url, "upgrade", "head")
+
+
+def test_a_null_that_clears_is_not_the_same_request_as_leaving_the_field_out(me: Caller) -> None:
+    pid, _ = job(me)
+    a = shift(me, pid, "2026-01-06", "7", rate_override_minor=2000)
+    headers = {"X-Test-User": str(me.uid), "Idempotency-Key": "same"}
+    url = f"/wage/shifts/{a}"
+    assert me.api.post(url, json={"hours": "6"}, headers=headers).status_code == 200
+    r = me.api.post(url, json={"hours": "6", "rate_override_minor": None}, headers=headers)
+    assert (r.status_code, r.json()["code"]) == (409, "idempotency_key_reused")
+
+
+def test_nul_in_text_is_refused_and_a_typed_escape_is_not(me: Caller) -> None:
+    pid, _ = job(me)
+    body = {"profile_id": pid, "worked_on": "2026-01-06", "hours": "1"}
+    assert me.post_raw("/wage/shifts", **body, note="a\0b").status_code == 422
+    assert me.post_raw("/counterparties", name="a\0b").status_code == 422
+    assert me.post_raw("/wage/shifts", **body, note="a\\u0000b").json()["note"] == "a\\u0000b"

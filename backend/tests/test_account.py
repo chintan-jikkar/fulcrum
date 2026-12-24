@@ -5,6 +5,7 @@ out identical. HTTP requests connect as parity_api, the deployed API's role.
 """
 
 import csv
+import http.client
 import io
 import uuid
 from collections.abc import Iterator
@@ -67,12 +68,15 @@ class Provider:
     status: int = 200
     body: bytes = b"{}"
     down: bool = False
+    garbage: bool = False
     calls: list[str] = field(default_factory=list)
 
     def send(self, url: str, headers: dict[str, str]) -> tuple[int, bytes]:
         self.calls.append(url)
         if self.down:
             raise OSError("unreachable")
+        if self.garbage:
+            raise http.client.BadStatusLine("x")
         return self.status, self.body
 
 
@@ -302,6 +306,7 @@ def test_deletion_needs_the_exact_confirmation(engine: Engine, a: Login) -> None
     "failure",
     [
         {"down": True},
+        {"garbage": True},
         {"status": 500},
         {"status": 401},
         {"status": 404},  # could be a wrong URL
@@ -319,7 +324,8 @@ def test_a_provider_failure_is_reported_and_a_retry_finishes(
     assert rows(engine, a.uid)["users"] == []  # the data is gone either way
     assert marker(engine, a.sub).identity_deleted_at is None
 
-    provider.down, provider.status, provider.body = False, 200, b"{}"
+    provider.down = provider.garbage = False
+    provider.status, provider.body = 200, b"{}"
     assert a.delete().status_code == 200
     assert marker(engine, a.sub).identity_deleted_at is not None
     assert a.delete().status_code == 200  # finished: nothing more to ask the provider

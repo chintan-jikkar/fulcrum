@@ -13,7 +13,9 @@ if config.config_file_name is not None:
 
 # Tests point alembic at a throwaway database by setting sqlalchemy.url; otherwise use DATABASE_URL.
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", settings.database_url)
+    # % starts an interpolation here, and a URL-encoded password has them. Unescaped, the error
+    # would print the password into the deploy log.
+    config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 # Models register themselves on Base.metadata when imported (above). Migrations are written
 # and reviewed by hand; never trust autogenerate blindly.

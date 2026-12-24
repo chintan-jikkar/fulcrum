@@ -41,6 +41,19 @@ def upgrade() -> None:
         REVOKE CREATE ON SCHEMA public FROM PUBLIC;
         GRANT USAGE ON SCHEMA public TO parity_api;
 
+        -- Supabase grants these roles everything in public by default, and its Data API serves
+        -- them to anyone holding the app's publishable key. Now, and for later migrations' tables.
+        DO $$ DECLARE r text; kind text; BEGIN
+            FOR r IN SELECT rolname FROM pg_roles
+                      WHERE rolname IN ('anon', 'authenticated', 'service_role') LOOP
+                FOREACH kind IN ARRAY ARRAY['TABLES', 'SEQUENCES', 'FUNCTIONS'] LOOP
+                    EXECUTE format('REVOKE ALL ON ALL %s IN SCHEMA public FROM %I', kind, r);
+                    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public'
+                                   ' REVOKE ALL ON %s FROM %I', kind, r);
+                END LOOP;
+            END LOOP;
+        END $$;
+
         GRANT SELECT, INSERT ON
             users, counterparties, accounts, categories, transactions, postings,
             recurring_rules, idempotency_keys TO parity_api;

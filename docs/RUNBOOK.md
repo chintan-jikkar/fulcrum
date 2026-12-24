@@ -28,7 +28,17 @@ The app's `DATABASE_URL` starts `postgresql+psycopg://`. `psql` and `pg_dump` wa
    psql "$OWNER_URL" -c "ALTER ROLE parity_api LOGIN"
    psql "$OWNER_URL" -c "\password parity_api"
    ```
-4. Start the API with the image's default command and `DATABASE_URL` for `parity_api`
+4. On Supabase, also turn the Data API off in the project settings: the app does not use it.
+   On any host, check who can reach the data. This must return no rows:
+   ```sql
+   SELECT grantee, table_name AS object, privilege_type FROM information_schema.role_table_grants
+   WHERE table_schema = 'public' AND grantee NOT IN ('parity_api', current_user)
+   UNION ALL
+   SELECT grantee, routine_name, privilege_type FROM information_schema.role_routine_grants
+   WHERE routine_schema = 'public' AND routine_name = 'delete_account'
+     AND grantee NOT IN ('parity_api', current_user);
+   ```
+5. Start the API with the image's default command and `DATABASE_URL` for `parity_api`
    (URL-encode the password). `GET /health` shows the process is up; it does not touch the database,
    so also make one signed-in request (`GET /accounts`).
 
@@ -46,7 +56,7 @@ The app's `DATABASE_URL` starts `postgresql+psycopg://`. `psql` and `pg_dump` wa
 | `LOGO_DEV_SECRET_KEY` | optional; brand logos |
 | `LOGO_DIR` | optional; logo cache, must be writable by the image's `app` user |
 
-`DEV_AUTH_SUB` must not be set. The API refuses to start if it is, or if a required value is missing.
+`DEV_AUTH_SUB` must not be set. The API refuses to start if it is (with any database not on localhost, whatever `ENVIRONMENT` says), or if a required value is missing.
 
 ## Back up
 

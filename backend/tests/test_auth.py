@@ -5,6 +5,7 @@ Tokens are signed here with throwaway keys; only the JWKS download is faked.
 
 import base64
 import hmac
+import http.client
 import json
 import os
 import subprocess
@@ -268,3 +269,39 @@ def test_an_unsafe_configuration_refuses_to_start(change: dict[str, str], messag
     assert r.returncode != 0
     assert message in r.stderr
     assert "hunter2" not in r.stderr
+
+
+@pytest.mark.parametrize(
+    ("url", "ok"),
+    [
+        ("postgresql+psycopg://u:p@localhost/x", True),
+        ("postgresql+psycopg://u:p@db.example.com/x", False),
+        ("postgresql+psycopg://u:p@localhost/x?host=db.example.com", False),
+    ],
+)
+def test_the_dev_user_needs_a_local_database_even_outside_production(url: str, ok: bool) -> None:
+    r = start(DEV_AUTH_SUB="dev-owner", DATABASE_URL=url)
+    assert ("DEV_AUTH_SUB works only" not in r.stderr) is ok, r.stderr
+
+
+def test_a_malformed_provider_reply_is_an_outage(
+    provider: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def garbage(*_: object) -> bytes:
+        raise http.client.BadStatusLine("x")
+
+    monkeypatch.setattr(auth.SigningKeys, "_download", garbage)
+    with pytest.raises(auth.ProviderDown):
+        auth.SigningKeys("https://auth.example").get("es")
+
+
+def test_migrations_take_a_url_encoded_password_and_never_print_it() -> None:
+    r = subprocess.run(
+        [sys.executable, "-m", "alembic", "current"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=os.environ | {"DATABASE_URL": "postgresql+psycopg://u:hunter2%40x@127.0.0.1:1/x"},
+        capture_output=True,
+        text=True,
+    )
+    assert "OperationalError" in r.stderr  # got as far as connecting
+    assert "hunter2" not in r.stderr + r.stdout

@@ -5,6 +5,7 @@ JWKS works. A token that fails any check is 401 with one fixed message. When the
 cannot be fetched the answer is 503: an outage never lets anyone in.
 """
 
+import http.client
 import json
 import threading
 import time
@@ -67,7 +68,14 @@ class SigningKeys:
                     continue  # a key type this API does not use
                 if key.key_id and key.algorithm_name in ALGORITHMS:
                     keys[key.key_id] = key
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        except (
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+        ) as e:
             raise ProviderDown from e
         self._keys, self._fetched = keys, self._tried
 

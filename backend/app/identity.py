@@ -4,6 +4,7 @@ This is the one provider-specific piece: Supabase's admin API. Another provider 
 `delete_identity` and its secret, nothing else.
 """
 
+import http.client
 import json
 import logging
 import urllib.error
@@ -46,7 +47,7 @@ def delete_identity(sub: str) -> None:
     url = f"{settings.auth_issuer.rstrip('/')}/admin/users/{urllib.parse.quote(sub, safe='')}"
     try:
         status, body = _send(url, headers)
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:
         log.error("login not deleted: provider unreachable (%s)", type(e).__name__)
         raise IdentityNotDeleted from e
     if status in (200, 204):

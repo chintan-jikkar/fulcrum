@@ -17,8 +17,11 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 
 A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
 fictional data (`docs/RUNBOOK.md`). Postgres works again.
-A4 to A7 are done too (D-086 to D-090): 484 backend tests pass. Left in the backend: D1. The dev database is still
-at migration 0004. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
+A4 to A7 are done too (D-086 to D-091): 492 backend tests pass. The backend half of D1 is done: an independent security
+review found no tenant leak or sign-in bypass; its six findings are fixed and tested. Not checked: a real Supabase
+project, a restore onto a brand-new server, known vulnerabilities in dependencies. Next: B3, then the app half of D1,
+then D2. The dev database was
+at migration 0004 when last checked; the new routes need `alembic upgrade head`. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
 
 B4 and B5: config and network code reviewed; screen edits only skimmed. Types and 7 tests pass. Seen on the simulator
@@ -48,7 +51,7 @@ screen, saving, dark mode, large text, iPad.
 - [x] C2 Privacy policy, support page, privacy label answers, listing text, review notes
 
 ### D. Finish
-- [ ] D1 Full test run, security review, code review of the branch
+- [~] D1 Full test run, security review, code review of the branch (backend done; app to do)
 - [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
 
 ## Only the owner can do

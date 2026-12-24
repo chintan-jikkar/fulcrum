@@ -3,6 +3,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy import make_url
 
 
 class Settings(BaseSettings):
@@ -63,6 +64,12 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _safe_for_production(self) -> Self:
         """A production process that could serve data without real sign-in must not start."""
+        if self.dev_auth_sub is not None:
+            # Whatever ENVIRONMENT says, or forgets to say: no sign-in only on this machine's data.
+            db = make_url(self.database_url)
+            hosts = {db.host, db.query.get("host")} - {None}
+            if not hosts <= {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError("DEV_AUTH_SUB works only with a database on localhost")
         if self.environment != "production":
             return self
         if self.dev_auth_sub is not None:
