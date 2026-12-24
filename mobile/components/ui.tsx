@@ -84,7 +84,7 @@ export function Chip({ label, on, onPress, left }: { label: string; on?: boolean
       ]}
     >
       {left}
-      <Text style={{ color: on ? "#fff" : c.text, fontSize: 15, fontWeight: on ? "600" : "500" }}>{label}</Text>
+      <Text style={{ color: on ? "#fff" : c.text, fontSize: 15, fontWeight: on ? "600" : "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -197,6 +197,7 @@ export const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
+    maxWidth: "100%", // a long name wraps inside its pill at large text sizes
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
