@@ -119,6 +119,12 @@ test("no stored session finishes any half-done cleanup; no sign-in configured er
   assert.equal((await dev.s.request(async (t) => ({ status: 200, t }))).t, null);
 });
 
+test("with no sign-in configured, deleting the account shows the deleted screen", async () => {
+  const { s, log } = await make({ stored: null, open: true });
+  await s.end("deleted");
+  assert.deepEqual([s.state().phase, log.wiped], ["gone", 1]);
+});
+
 // The provider's answers, without a network.
 const answers = (status, body, seen = []) =>
   provider("https://p.example/auth/v1", "sb_publishable_x", async (url, init) => {

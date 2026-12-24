@@ -150,7 +150,9 @@ export function createSession(deps: Deps) {
     epoch++;
     tokens = null;
     inflight = null;
-    set(deps.open ? "in" : "out", why);
+    // With no sign-in there is no sign-in screen to go to, and the account's data is gone:
+    // show the account-deleted screen.
+    set(!deps.open ? "out" : why === "deleted" ? "gone" : "in", why);
     await Promise.all([write(deps.clear).catch(() => {}), wipe()]);
   }
 

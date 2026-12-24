@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorText, LegalLinks } from "@/components/ui";
 import { post } from "@/lib/api";
-import { session, signOut } from "@/lib/auth";
+import { authOff, session, signOut } from "@/lib/auth";
 import { useColors } from "@/lib/theme";
 
 export default function AccountDeletedScreen() {
@@ -37,12 +37,17 @@ export default function AccountDeletedScreen() {
         This account was deleted
       </Text>
       <Text style={[styles.text, { color: c.text }]}>
-        Its data has been removed from Parity's server, and saved card details have been erased from this iPhone. Your sign-in
-        may not be removed yet. Finish deleting it below.
+        {`Its data has been removed from Parity's server, and saved card details have been erased from this iPhone. ${
+          authOff ? "This development build has no sign-in, so there is nothing else to remove." : "Your sign-in may not be removed yet. Finish deleting it below."
+        }`}
       </Text>
       {error && <ErrorText>{error}</ErrorText>}
-      <Button label={busy ? "Please wait…" : "Finish deleting"} onPress={finish} filled disabled={busy} />
-      <Button label="Sign out" onPress={signOut} disabled={busy} />
+      {!authOff && (
+        <>
+          <Button label={busy ? "Please wait…" : "Finish deleting"} onPress={finish} filled disabled={busy} />
+          <Button label="Sign out" onPress={signOut} disabled={busy} />
+        </>
+      )}
       <LegalLinks />
     </ScrollView>
   );
