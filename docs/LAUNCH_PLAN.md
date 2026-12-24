@@ -19,7 +19,9 @@ A1 to A3 are done: 422 backend tests pass, the containers were built and run, an
 fictional data (`docs/RUNBOOK.md`). Postgres works again.
 A4 to A7 are done too (D-086 to D-091): 492 backend tests pass. The backend half of D1 is done: an independent security
 review found no tenant leak or sign-in bypass; its six findings are fixed and tested. Not checked: a real Supabase
-project, a restore onto a brand-new server, known vulnerabilities in dependencies. Next: B3, then the app half of D1,
+project, a restore onto a brand-new server. Dependencies audited 2026-12-23: two backend packages updated; left are Pillow's
+ImageMath bug (no fix out, not used here) and minimatch in Expo's build tools (not shipped; do not run `npm audit fix
+--force`, it downgrades Expo). Next: B3, then the app half of D1,
 then D2. The dev database was
 at migration 0004 when last checked; the new routes need `alembic upgrade head`. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
