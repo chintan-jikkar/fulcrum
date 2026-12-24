@@ -49,7 +49,7 @@ export default function SubscriptionsScreen() {
           title: "Subscriptions",
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={() => router.push("/subscription-new")} hitSlop={12}>
-              <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
             </Pressable>
           ),
         }}

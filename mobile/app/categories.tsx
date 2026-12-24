@@ -86,7 +86,7 @@ export default function CategoriesScreen() {
           title: "Categories",
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={() => ask(`New ${kind} category`, (name) => act("/categories", { name, kind }))} hitSlop={12}>
-              <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
             </Pressable>
           ),
         }}
