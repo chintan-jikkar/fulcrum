@@ -1,7 +1,7 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { type Account, type Brand, logoUrl } from "@/lib/api";
 import { authOff, signOut } from "@/lib/auth";
@@ -221,8 +221,11 @@ const toIso = (d: Date) =>
 /** The iPhone's month calendar, on a card. Takes and gives "YYYY-MM-DD". */
 export function Calendar({ value, onChange, min, max }: { value: string; onChange: (iso: string) => void; min?: string; max?: string }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={{ backgroundColor: c.card, borderRadius: 14, marginTop: 8, paddingHorizontal: 8 }}>
+      {/* At large text sizes iOS draws the month wider than the card and ignores a set width. */}
+      <View style={fontScale > 1.3 && { transform: [{ scale: 0.87 }], transformOrigin: "top left" }}>
       <DateTimePicker
         mode="date"
         display="inline"
@@ -233,6 +236,7 @@ export function Calendar({ value, onChange, min, max }: { value: string; onChang
         themeVariant={c.dark ? "dark" : "light"}
         onValueChange={(_, d) => onChange(toIso(d))}
       />
+      </View>
     </View>
   );
 }

@@ -32,16 +32,21 @@ function dayBefore(iso: string): string {
   return t.toISOString().slice(0, 10);
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** A link from outside can carry anything here, so what cannot be read is ignored. */
 function readPreset(text?: string): Preset {
   try {
-    return (JSON.parse(text ?? "{}") as Preset | null) ?? {};
+    const kept = Object.entries(JSON.parse(text ?? "{}") ?? {}).filter(([k, v]) => {
+      if (k !== "refundOf") return typeof v === "string" && (k !== "date" || ISO_DAY.test(v));
+      const spend = v as Preset["refundOf"];
+      return typeof spend?.id === "string" && typeof spend.label === "string";
+    });
+    return Object.fromEntries(kept) as Preset;
   } catch {
     return {};
   }
 }
-
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function AddScreen() {
   const c = useColors();
