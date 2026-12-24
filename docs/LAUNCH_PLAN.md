@@ -17,7 +17,7 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 
 A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
 fictional data (`docs/RUNBOOK.md`). Postgres works again.
-A4 to A7 are done too (D-086 to D-091): 492 backend tests pass. The backend half of D1 is done: an independent security
+A4 to A7 are done too (D-086 to D-091): 494 backend tests pass. The backend half of D1 is done: an independent security
 review found no tenant leak or sign-in bypass; its six findings are fixed and tested. Not checked: a real Supabase
 project, a restore onto a brand-new server. Dependencies audited 2026-12-23: two backend packages updated; left are Pillow's
 ImageMath bug (no fix out, not used here) and minimatch in Expo's build tools (not shipped; do not run `npm audit fix
@@ -50,7 +50,7 @@ B4 and B5: see their lines in the queue.
 - [x] C2 Privacy policy, support page, privacy label answers, listing text, review notes
 
 ### D. Finish
-- [~] D1 Full test run, security review, code review of the branch (backend done; app to do)
+- [~] D1 Full test run, security review, code review: backend and app done, findings fixed (`6f31e24`, `133b374`, and the null/no-store fix after it); 494 backend and 23 app tests pass. Left: see the app fixes working on the simulator
 - [~] D2 `CHECKPOINT.md` refreshed, decisions logged (D-092 to D-099), legal drafts updated for pay and budgets; finish after the app half of D1
 
 ## Only the owner can do

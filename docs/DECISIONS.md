@@ -120,6 +120,7 @@ Status: **LOCKED** (ledger core; see CLAUDE.md §0 for the change protocol) · *
 - **D-097 · 2026-12-23 · DEFAULT** — Contacts: the system picker, one person at a time, name only, no address book permission.
 - **D-098 · 2026-12-23 · DEFAULT** — A release build needs https addresses for the API and sign-in and says plainly when one is missing; a secret key in the app's settings is refused. Bundle id `com.example.parity` and the icon are stand-ins until the owner picks a name.
 - **D-099 · 2026-12-23 · DEFAULT** — Pay and budgets open from Overview and the tab bar stays at four. The trend is drawn with plain views (no chart library) and lists the server's figures as text. An ended pay period can be confirmed before its payday, for pay that arrives early.
+- **D-100 · 2026-12-23 · DEFAULT** — From the app review: a retry key is dropped only after the API's own final answer (a 401, 429, 5xx or "still running" keeps it); on an edit, null clears a card detail and a missing field leaves it; every API answer is `no-store` except logos; a typed "12,50" means 12.50. The frozen web app still reads "12,50" as 1250.00: fix it when `web/` is picked up again.
 
 ---
 
