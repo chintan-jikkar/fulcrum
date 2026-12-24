@@ -9,6 +9,7 @@ import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
 import { BudgetSummary } from "@/components/BudgetSummary";
+import { TrendChart } from "@/components/TrendChart";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
@@ -161,6 +162,8 @@ export default function OverviewScreen() {
       )}
 
       <BudgetSummary budgets={book.budgets} />
+
+      <TrendChart points={book.trend} />
 
       {SECTIONS.map(({ title, subtypes }) => {
         const list = active.filter((a) => subtypes.includes(a.subtype));

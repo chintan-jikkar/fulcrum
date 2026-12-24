@@ -20,6 +20,7 @@ export type Person = Schemas["CounterpartyOut"];
 export type Profile = Schemas["Profile"];
 export type Rule = Schemas["RuleOut"];
 export type Budget = Schemas["BudgetOut"];
+export type TrendPoint = Schemas["NetWorthPoint"];
 export type FriendLedger = Schemas["FriendLedger"];
 
 // A real phone needs the deployed API: set EXPO_PUBLIC_API_URL when that exists (O-2).
