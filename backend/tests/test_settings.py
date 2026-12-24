@@ -71,6 +71,7 @@ def test_archive_needs_a_zero_balance_and_restore_brings_it_back(me: Caller) -> 
     archived = me.post_raw(f"/accounts/{empty}/archive")
 
     assert (refused.status_code, refused.json()["code"]) == (422, "I9")
+    assert "$50.00" in refused.json()["detail"]  # shown to the user as is
     assert archived.status_code == 200, archived.text
     assert archived.json()["is_active"] is False
     restored = me.post_raw(f"/accounts/{empty}/unarchive")
@@ -89,3 +90,28 @@ def test_another_tenants_account_is_404(api: TestClient, engine: Engine) -> None
         r = a.post_raw(path, **body)
         assert r.status_code == 404, path
     assert b.get("/accounts")[0]["name"] == "Chase"
+
+
+def test_a_null_clears_a_card_detail_and_a_missing_one_is_left_alone(me: Caller) -> None:
+    bank = me.account("Checking", "bank")
+    path = f"/accounts/{me.account('Visa', 'credit_card')}"
+    details = {"limit_minor": 50000, "due_day": 5, "statement_day": 9, "last4": "4242"}
+    me.post_raw(path, **details, linked_bank_id=bank)
+
+    kept = me.post_raw(path, name="Visa Gold").json()
+    nulls = dict.fromkeys(("name", "limit_minor", "due_day", "last4", "linked_bank_id"))
+    cleared = me.post_raw(path, **nulls).json()
+
+    assert (kept["credit"]["limit"]["minor"], kept["credit"]["due_day"]) == (50000, 5)
+    assert (kept["last4"], kept["credit"]["linked_bank_id"]) == ("4242", bank)
+    credit = cleared["credit"]
+    assert (credit["limit"], credit["due_day"], credit["next_due_on"]) == (None, None, None)
+    assert (cleared["last4"], credit["linked_bank_id"]) == (None, None)
+    assert (cleared["name"], credit["statement_day"]) == ("Visa Gold", 9)
+
+
+def test_answers_are_never_kept_by_a_cache(me: Caller) -> None:
+    """iOS writes cacheable answers to disk, outside the Keychain and out of sign-out's reach."""
+    for path in ("/accounts", "/transactions", "/me/export", "/accounts/none"):
+        r = me.api.get(path, headers={"X-Test-User": str(me.uid)})
+        assert r.headers["cache-control"] == "no-store", path

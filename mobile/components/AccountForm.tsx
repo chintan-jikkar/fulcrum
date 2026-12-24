@@ -3,10 +3,11 @@
 // The server checks every rule; this only shows its message when it says no.
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
-import { toMinor } from "@/lib/amount";
+import { Field, FormSheet } from "@/components/Form";
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading } from "@/components/ui";
+import { plain, toMinor } from "@/lib/amount";
 import { type Account, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -18,11 +19,9 @@ const KINDS: [Kind, string][] = [
   ["cash", "Cash"],
 ];
 
-const plain = (display?: string | null) => (display ? display.replace(/[^0-9.]/g, "") : ""); // "$1,500.00" → "1500.00", text only
-
 export default function AccountForm({ editing }: { editing?: Account }) {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const credit = editing?.credit;
   const [kind, setKind] = useState<Kind>((editing?.subtype as Kind) ?? "bank");
   const [name, setName] = useState(editing?.name ?? "");
@@ -36,7 +35,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!book) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!book) return <Loading error={loadError} />;
   const isCard = kind === "credit_card";
   const banks = book.accounts.filter((a) => a.is_active && a.subtype === "bank");
 
@@ -94,31 +93,8 @@ export default function AccountForm({ editing }: { editing?: Account }) {
     }
   };
 
-  const field = (label: string, value: string, set: (s: string) => void, opts: Partial<React.ComponentProps<typeof TextInput>> = {}) => (
-    <View style={[styles.field, { borderTopColor: c.line }]}>
-      <Text style={{ color: c.text, fontSize: 16, width: 130 }}>{label}</Text>
-      <TextInput
-        style={{ flex: 1, color: c.text, fontSize: 16, textAlign: "right" }}
-        defaultValue={value}
-        onChangeText={set}
-        placeholderTextColor={c.muted}
-        {...opts}
-      />
-    </View>
-  );
-
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
-        </Pressable>
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{editing ? "Edit account" : "Add account"}</Text>
-        <Pressable onPress={save} hitSlop={12} disabled={busy}>
-          {busy ? <ActivityIndicator /> : <Text style={{ color: c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>}
-        </Pressable>
-      </View>
-
+    <FormSheet title={editing ? "Edit account" : "Add account"} onSave={save} busy={busy} error={error}>
       {!editing && (
         <>
           <SectionTitle>Type</SectionTitle>
@@ -132,23 +108,12 @@ export default function AccountForm({ editing }: { editing?: Account }) {
 
       <SectionTitle>Details</SectionTitle>
       <Group>
-        <View style={styles.field}>
-          <Text style={{ color: c.text, fontSize: 16, width: 130 }}>Name</Text>
-          <TextInput
-            style={{ flex: 1, color: c.text, fontSize: 16, textAlign: "right" }}
-            defaultValue={name}
-            onChangeText={setName}
-            placeholder={isCard ? "Chase Sapphire" : kind === "cash" ? "Wallet" : "Chase Checking"}
-            placeholderTextColor={c.muted}
-            autoFocus={!editing}
-          />
-        </View>
-        {!editing &&
-          field(isCard ? "Owed today" : "Balance today", opening, setOpening, { placeholder: "0.00", keyboardType: "decimal-pad" })}
-        {kind !== "cash" && field("Last 4 digits", last4, setLast4, { placeholder: "1234", keyboardType: "number-pad", maxLength: 4 })}
-        {isCard && field("Limit", limit, setLimit, { placeholder: "5000.00", keyboardType: "decimal-pad" })}
-        {isCard && field("Payment due day", dueDay, setDueDay, { placeholder: "e.g. 15", keyboardType: "number-pad", maxLength: 2 })}
-        {isCard && field("Statement day", statementDay, setStatementDay, { placeholder: "e.g. 20", keyboardType: "number-pad", maxLength: 2 })}
+        <Field label="Name" value={name} onText={setName} placeholder={isCard ? "Chase Sapphire" : kind === "cash" ? "Wallet" : "Chase Checking"} autoFocus={!editing} />
+        {!editing && <Field label={isCard ? "Owed today" : "Balance today"} value={opening} onText={setOpening} placeholder="0.00" keyboardType="decimal-pad" />}
+        {kind !== "cash" && <Field label="Last 4 digits" value={last4} onText={setLast4} placeholder="1234" keyboardType="number-pad" maxLength={4} />}
+        {isCard && <Field label="Limit" value={limit} onText={setLimit} placeholder="5000.00" keyboardType="decimal-pad" />}
+        {isCard && <Field label="Payment due day" value={dueDay} onText={setDueDay} placeholder="e.g. 15" keyboardType="number-pad" maxLength={2} />}
+        {isCard && <Field label="Statement day" value={statementDay} onText={setStatementDay} placeholder="e.g. 20" keyboardType="number-pad" maxLength={2} />}
       </Group>
       {!editing && (
         <Text style={[styles.note, { color: c.muted }]}>
@@ -176,14 +141,10 @@ export default function AccountForm({ editing }: { editing?: Account }) {
         </>
       )}
 
-      {error && <Text style={{ color: c.out, textAlign: "center", marginTop: 16, fontSize: 15 }}>{error}</Text>}
-    </ScrollView>
+    </FormSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 60 },
-  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4, marginBottom: 4 },
-  field: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "transparent" },
   note: { fontSize: 13, marginTop: 8, marginHorizontal: 4, lineHeight: 18 },
 });

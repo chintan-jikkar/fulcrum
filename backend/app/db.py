@@ -14,4 +14,5 @@ class Base(DeclarativeBase):
 
 @cache
 def get_engine() -> Engine:
-    return create_engine(settings.database_url)
+    # hide_parameters: a database error in the logs must not carry amounts or memos.
+    return create_engine(settings.database_url, hide_parameters=True)

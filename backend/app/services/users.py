@@ -6,7 +6,7 @@ The one service function that does not take `user_id` first: it is how a user id
 import uuid
 from zoneinfo import available_timezones
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -81,6 +81,12 @@ def provision_user(session: Session, auth_sub: str, display_name: str, timezone:
             ]
         )
         session.flush()
+        # Pairs with delete_account (migration 0005): a deletion of this login running right now
+        # finishes first, and the caller's check of account_deletions then sees it.
+        session.execute(
+            text("SELECT pg_advisory_xact_lock_shared(hashtextextended(:sub, 0))"),
+            {"sub": auth_sub},
+        )
 
     return session.scalars(select(User).where(User.auth_sub == auth_sub)).one()
 

@@ -5,6 +5,11 @@
 // Every money figure arrives already formatted (`Money.display`): the app never does money math.
 import type { components } from "../../packages/api-client/schema";
 
+import { apiUrl } from "./apiUrl";
+import { session } from "./auth";
+import { settled } from "./retry";
+import { Unreachable } from "./session";
+
 export type Schemas = components["schemas"];
 export type Account = Schemas["AccountOut"];
 export type Summary = Schemas["Summary"];
@@ -15,30 +20,83 @@ export type Category = Schemas["CategoryOut"];
 export type Person = Schemas["CounterpartyOut"];
 export type Profile = Schemas["Profile"];
 export type Rule = Schemas["RuleOut"];
+export type Budget = Schemas["BudgetOut"];
+export type TrendPoint = Schemas["NetWorthPoint"];
+export type Job = Schemas["ProfileOut"];
+export type Shift = Schemas["ShiftOut"];
+export type Period = Schemas["PeriodOut"];
 export type FriendLedger = Schemas["FriendLedger"];
 
-// The simulator reaches the Mac's own API at localhost. A real phone needs the deployed API:
-// set EXPO_PUBLIC_API_URL when that exists (O-2).
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+// A real phone needs the deployed API: set EXPO_PUBLIC_API_URL when that exists (O-2).
+const server = apiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
+export const API_URL = server.url;
+
+/** The server said no. `code` is set where the API names the problem. */
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 
 /** What the server said was wrong, in words fit to show next to the form. */
-function errorMessage(data: unknown, status: number): string {
-  const detail = (data as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
-  return `The server answered ${status}.`;
+function apiError(text: string, status: number): ApiError {
+  let body: { detail?: unknown; code?: unknown } | null = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Not from our API, such as an error page from the host in front of it.
+  }
+  const detail = body?.detail;
+  const message =
+    status === 410
+      ? "This account was deleted."
+      : status === 401
+        ? "The server didn't accept your sign-in. Sign out and sign in again."
+        : typeof detail === "string"
+          ? detail
+          : Array.isArray(detail) && detail[0]?.msg
+            ? String(detail[0].msg)
+            : `The server answered ${status}.`;
+  return new ApiError(message, status, String(body?.code ?? ""));
+}
+
+// The phone's own networking has no time limit here, so a silent server would spin forever.
+const TIMEOUT_MS = 30_000;
+
+/** One request as the signed-in user (lib/session.ts adds the token and refreshes it). */
+async function call(path: string, init: { method?: string; headers?: Record<string, string>; body?: string }, since?: number) {
+  if (server.problem) throw new Error(server.problem);
+  return session.request(async (token) => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API_URL}${path}`, {
+        ...init,
+        signal: stop.signal,
+        headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      return { status: res.status, ok: res.ok, text: await res.text() };
+    } catch {
+      throw new Unreachable("Can't reach the server.");
+    } finally {
+      clearTimeout(timer);
+    }
+  }, since);
+}
+
+/** A response body as it came, for the exports. */
+export async function getText(path: string): Promise<string> {
+  const res = await call(path, {});
+  if (!res.ok) throw apiError(res.text, res.status);
+  return res.text;
 }
 
 export async function get<T>(path: string): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`);
-  } catch {
-    throw new Error("Can't reach the server.");
-  }
-  const data: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(errorMessage(data, res.status));
-  return data as T;
+  return JSON.parse(await getText(path)) as T;
 }
 
 /** A fresh idempotency key. ponytail: Math.random fallback if the runtime has no crypto.randomUUID;
@@ -52,27 +110,41 @@ function newKey(): string {
   });
 }
 
+// Keys of requests with no final answer yet. The server may have saved them, so sending the same
+// thing again (a second tap, or Save once more after an error) has to carry the same key.
+const unanswered = new Map<string, string>();
+export const clearRetryKeys = () => unanswered.clear();
+
 /**
  * POST with an Idempotency-Key (CLAUDE.md §6). One key per call; if the network drops, the same
  * request is sent again with the SAME key, so a retry can never write a second transaction.
  */
 export async function post<T>(path: string, body?: object): Promise<T> {
-  const key = newKey();
+  const since = session.epoch(); // a retry must never go out as a different user
+  const request = `${path} ${body ? JSON.stringify(body) : ""}`;
+  const key = unanswered.get(request) ?? newKey();
+  unanswered.set(request, key);
   for (let attempt = 1; ; attempt++) {
-    let res: Response;
+    let res;
     try {
-      res = await fetch(`${API_URL}${path}`, {
-        method: "POST",
-        headers: { "Idempotency-Key": key, "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-    } catch {
+      res = await call(
+        path,
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": key, "Content-Type": "application/json" },
+          body: body ? JSON.stringify(body) : undefined,
+        },
+        since,
+      );
+    } catch (e) {
+      if (!(e instanceof Unreachable)) throw e;
       if (attempt < 3) continue;
       throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
     }
-    const data: unknown = await res.json().catch(() => null);
-    if (res.ok) return data as T;
-    throw new Error(errorMessage(data, res.status));
+    const error = res.ok ? null : apiError(res.text, res.status);
+    if (settled(res.status, error?.code ?? "")) unanswered.delete(request);
+    if (error) throw error;
+    return JSON.parse(res.text) as T;
   }
 }
 

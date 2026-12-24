@@ -126,6 +126,45 @@ def net_worth_outside(session: Session, user_id: uuid.UUID, as_of: date | None =
     )
 
 
+def net_worth_trend(
+    session: Session, user_id: uuid.UUID, months: int = 12
+) -> list[tuple[date, int]]:
+    """(date, net worth) at each month end of the last `months` months, the last point being
+    today. Starts no earlier than the month of the first live transaction up to today. One
+    query summed per month and a running total; each point equals net_worth(as_of=date)."""
+    if not 1 <= months <= 60:
+        raise RuleViolation("months", f"must be 1 to 60, got {months}")
+    now = today(session, user_id)
+    month = func.date_trunc("month", Transaction.occurred_on)
+    q = (
+        select(month, func.sum(Posting.amount_minor))
+        .join(Transaction, Transaction.id == Posting.transaction_id)
+        .join(Account, Account.id == Posting.account_id)
+        .where(
+            Posting.user_id == user_id,
+            Transaction.voided_at.is_(None),
+            Transaction.occurred_on <= now,
+            Account.kind != AccountKind.EXTERNAL,
+        )
+        .group_by(month)
+    )
+    # Months are numbered year * 12 + month - 1. Every transaction has an internal leg, so the
+    # earliest month here is the month of the first transaction.
+    changes = {d.year * 12 + d.month - 1: int(total) for d, total in session.execute(q)}
+    if not changes:
+        return []
+    last = now.year * 12 + now.month - 1
+    start = max(min(changes), last - months + 1)
+    total = sum(n for m, n in changes.items() if m < start)
+    points = []
+    for m in range(start, last + 1):
+        total += changes.get(m, 0)
+        year, mon = m // 12, m % 12 + 1
+        end = now if m == last else date(year, mon, calendar.monthrange(year, mon)[1])
+        points.append((end, total))
+    return points
+
+
 def utilization_bps(owed: int, limit_minor: int | None) -> int | None:
     """max(owed, 0) * 10000 / limit in basis points, rounded half up, in integers (D-014)."""
     if limit_minor is None:

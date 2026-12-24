@@ -122,8 +122,14 @@ def _out(txn: Transaction) -> Any:
 
 
 def request_id(request: Request, body: BaseModel | None = None) -> str:
-    """What makes two requests the same for idempotency: method, path and validated body."""
-    return f"{request.method} {request.url.path}\n{body.model_dump_json() if body else ''}"
+    """What makes two requests the same for idempotency: method, path and the fields sent. An
+    unset field differs from an explicit null, which clears something in the edit routes."""
+    sent = body.model_dump_json(exclude_unset=True) if body else ""
+    # Every write passes here. Postgres text cannot hold NUL, so it is refused, not a 500.
+    # Escaped backslashes go first: the typed characters \\u0000 are ordinary text.
+    if "\\u0000" in sent.replace("\\\\", ""):
+        raise ledger.RuleViolation("text", "text cannot contain a NUL character")
+    return f"{request.method} {request.url.path}\n{sent}"
 
 
 def _add_template_route(template: TransactionTemplate, body_model: type[_In]) -> None:

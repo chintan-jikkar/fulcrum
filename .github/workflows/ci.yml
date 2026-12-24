@@ -66,7 +66,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up --build --wait --detach
-      # api has no healthcheck, so --wait returns before uvicorn listens; the first request can be reset.
-      - run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+      - run: curl --fail http://localhost:8000/health
       - if: failure()
         run: docker compose logs

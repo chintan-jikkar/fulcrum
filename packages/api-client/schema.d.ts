@@ -36,7 +36,8 @@ export interface paths {
         put?: never;
         /**
          * Edit Account
-         * @description Rename an account, or change a card's limit (the settings screen).
+         * @description Rename an account, or change its details. Only the fields sent change; null clears a
+         *     detail (a null name is ignored: every account has one).
          */
         post: operations["edit_account_accounts__account_id__post"];
         delete?: never;
@@ -114,6 +115,61 @@ export interface paths {
         get: operations["brand_logo_brands__key__logo_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Budgets
+         * @description Budgets in `month` (YYYY-MM, default this month).
+         */
+        get: operations["list_budgets_budgets_get"];
+        put?: never;
+        /** Create Budget */
+        post: operations["create_budget_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Budget */
+        post: operations["edit_budget_budgets__budget_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{budget_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Budget */
+        post: operations["delete_budget_budgets__budget_id__delete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -207,6 +263,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/counterparties/{counterparty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Counterparty */
+        post: operations["edit_counterparty_counterparties__counterparty_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/counterparties/{counterparty_id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase Counterparty
+         * @description Forget who a person was; the money history stays.
+         */
+        post: operations["erase_counterparty_counterparties__counterparty_id__erase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/counterparties/{counterparty_id}/ledger": {
         parameters: {
             query?: never;
@@ -256,6 +349,91 @@ export interface paths {
         put?: never;
         /** Edit Profile */
         post: operations["edit_profile_me_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Me
+         * @description Delete the account: all its data in one transaction, then the login at the provider.
+         *
+         *     200 only when both are gone. 502 means the data is gone and the login may not be; call again.
+         *     The key is required as on every POST but not stored, because stored keys are the user's rows
+         *     and go too. The account_deletions row does that job: any repeat, with any key, finishes what
+         *     is left and gives the same answer. So this takes the login, not the user id, which is gone.
+         */
+        post: operations["delete_me_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export
+         * @description Every row the caller owns, by table. Amounts are integer minor units.
+         */
+        get: operations["export_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export/transactions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Csv
+         * @description The caller's transactions for a spreadsheet, voided ones included.
+         */
+        get: operations["export_csv_me_export_transactions_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Net Worth Trend
+         * @description Net worth at each month end, today last (1 to 60 months).
+         */
+        get: operations["net_worth_trend_net_worth_trend_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -657,6 +835,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wage/paydays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Paydays
+         * @description Pay periods, newest first. Projections are worked out here and never stored.
+         */
+        get: operations["list_paydays_wage_paydays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profiles
+         * @description Every job, archived ones included.
+         */
+        get: operations["list_profiles_wage_profiles_get"];
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_wage_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Profile */
+        post: operations["edit_profile_wage_profiles__profile_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Wage Profile */
+        post: operations["archive_wage_profile_wage_profiles__profile_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/paydays/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Payday
+         * @description The money arrived: writes one income and marks the period confirmed.
+         */
+        post: operations["confirm_payday_wage_profiles__profile_id__paydays_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unarchive Wage Profile */
+        post: operations["unarchive_wage_profile_wage_profiles__profile_id__unarchive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shifts
+         * @description Shifts, newest first, for one job and/or a date range (inclusive).
+         */
+        get: operations["list_shifts_wage_shifts_get"];
+        put?: never;
+        /** Create Shift */
+        post: operations["create_shift_wage_shifts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts/{shift_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Shift */
+        post: operations["edit_shift_wage_shifts__shift_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts/{shift_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Shift */
+        post: operations["delete_shift_wage_shifts__shift_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -770,6 +1115,67 @@ export interface components {
             mark: string;
             /** Name */
             name: string;
+        };
+        /** BudgetDeleted */
+        BudgetDeleted: {
+            /** Deleted */
+            deleted: boolean;
+        };
+        /** BudgetEdit */
+        BudgetEdit: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Rollover */
+            rollover?: boolean | null;
+        };
+        /** BudgetIn */
+        BudgetIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Rollover
+             * @default false
+             */
+            rollover: boolean;
+        };
+        /**
+         * BudgetOut
+         * @description One budget as it stands in the requested month.
+         */
+        BudgetOut: {
+            amount: components["schemas"]["Money"];
+            available: components["schemas"]["Money"];
+            carry: components["schemas"]["Money"];
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            left: components["schemas"]["Money"];
+            /** Rollover */
+            rollover: boolean;
+            spent: components["schemas"]["Money"];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Used Bps */
+            used_bps: number | null;
+            /** Used Display */
+            used_display: string | null;
         };
         /** CardCredit */
         CardCredit: {
@@ -885,12 +1291,15 @@ export interface components {
             share_bps: number;
             total: components["schemas"]["Money"];
         };
-        /** ConfirmIn */
-        ConfirmIn: {
-            /** Amount Minor */
-            amount_minor?: number | null;
-            /** Occurred On */
-            occurred_on?: string | null;
+        /**
+         * CounterpartyEdit
+         * @description Only the fields sent change; `contact: null` clears it.
+         */
+        CounterpartyEdit: {
+            /** Contact */
+            contact?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /** CounterpartyIn */
         CounterpartyIn: {
@@ -899,6 +1308,8 @@ export interface components {
         };
         /** CounterpartyOut */
         CounterpartyOut: {
+            /** Contact */
+            contact: string | null;
             /**
              * Id
              * Format: uuid
@@ -916,6 +1327,37 @@ export interface components {
             utilization_bps: number | null;
             /** Utilization Display */
             utilization_display: string | null;
+        };
+        /** DeleteFailed */
+        DeleteFailed: {
+            /**
+             * Code
+             * @default login_not_deleted
+             * @constant
+             */
+            code: "login_not_deleted";
+            /**
+             * Detail
+             * @default Your data is deleted, but your sign-in is not removed yet. Try again.
+             */
+            detail: string;
+        };
+        /** DeleteIn */
+        DeleteIn: {
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: "DELETE";
+        };
+        /** Deleted */
+        Deleted: {
+            /**
+             * Deleted
+             * @default true
+             * @constant
+             */
+            deleted: true;
         };
         /** FriendLedger */
         FriendLedger: {
@@ -1080,6 +1522,16 @@ export interface components {
              */
             start: string;
         };
+        /** NetWorthPoint */
+        NetWorthPoint: {
+            change: components["schemas"]["Money"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            net_worth: components["schemas"]["Money"];
+        };
         /** OpeningIn */
         OpeningIn: {
             /**
@@ -1101,10 +1553,50 @@ export interface components {
             occurred_on: string;
         };
         /**
+         * PayFrequency
+         * @enum {string}
+         */
+        PayFrequency: "weekly" | "biweekly" | "semimonthly";
+        /**
          * PaymentMethod
          * @enum {string}
          */
         PaymentMethod: "cash" | "bank_transfer" | "card" | "other";
+        /** PeriodOut */
+        PeriodOut: {
+            actual: components["schemas"]["Money"] | null;
+            difference: components["schemas"]["Money"] | null;
+            gross: components["schemas"]["Money"];
+            /** Hours */
+            hours: string;
+            net: components["schemas"]["Money"];
+            /**
+             * Payday On
+             * Format: date
+             */
+            payday_on: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Status */
+            status: string;
+            /** Transaction Id */
+            transaction_id: string | null;
+        };
         /** Profile */
         Profile: {
             /** Display Name */
@@ -1112,12 +1604,80 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
-        /** ProfileEdit */
-        ProfileEdit: {
-            /** Display Name */
-            display_name?: string | null;
-            /** Timezone */
-            timezone?: string | null;
+        /** ProfileIn */
+        ProfileIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Default Destination Account Id
+             * Format: uuid
+             */
+            default_destination_account_id: string;
+            /**
+             * Holdback Periods
+             * @default 0
+             */
+            holdback_periods: number;
+            /** Hourly Rate Minor */
+            hourly_rate_minor: number;
+            /** Name */
+            name: string;
+            pay_frequency: components["schemas"]["PayFrequency"];
+            /**
+             * Payday Lag Days
+             * @default 0
+             */
+            payday_lag_days: number;
+            /**
+             * Period Anchor Date
+             * Format: date
+             */
+            period_anchor_date: string;
+            /**
+             * Withholding Bps
+             * @default 0
+             */
+            withholding_bps: number;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Default Destination Account Id
+             * Format: uuid
+             */
+            default_destination_account_id: string;
+            /** Holdback Periods */
+            holdback_periods: number;
+            hourly_rate: components["schemas"]["Money"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            pay_frequency: components["schemas"]["PayFrequency"];
+            /** Payday Lag Days */
+            payday_lag_days: number;
+            /**
+             * Period Anchor Date
+             * Format: date
+             */
+            period_anchor_date: string;
+            /** Withholding Bps */
+            withholding_bps: number;
+            /** Withholding Display */
+            withholding_display: string;
         };
         /**
          * RecurringCadence
@@ -1232,6 +1792,73 @@ export interface components {
             remind: boolean;
             /** Remind Days */
             remind_days: number;
+        };
+        /** ShiftDeleted */
+        ShiftDeleted: {
+            /** Deleted */
+            deleted: boolean;
+        };
+        /**
+         * ShiftEdit
+         * @description Only the fields sent change; `rate_override_minor: null` goes back to the job's rate.
+         */
+        ShiftEdit: {
+            /** Hours */
+            hours?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Rate Override Minor */
+            rate_override_minor?: number | null;
+            /** Worked On */
+            worked_on?: string | null;
+        };
+        /** ShiftIn */
+        ShiftIn: {
+            /**
+             * Hours
+             * @example 7.50
+             */
+            hours: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Rate Override Minor */
+            rate_override_minor?: number | null;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
+        };
+        /** ShiftOut */
+        ShiftOut: {
+            /** Hours */
+            hours: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            rate_override: components["schemas"]["Money"] | null;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
         };
         /** SpendIn */
         SpendIn: {
@@ -1461,6 +2088,57 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** ProfileEdit */
+        app__routers__book__ProfileEdit: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** ConfirmIn */
+        app__routers__recurring__ConfirmIn: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+        };
+        /** ConfirmIn */
+        app__routers__wage__ConfirmIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+        };
+        /** ProfileEdit */
+        app__routers__wage__ProfileEdit: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Default Destination Account Id */
+            default_destination_account_id?: string | null;
+            /** Holdback Periods */
+            holdback_periods?: number | null;
+            /** Hourly Rate Minor */
+            hourly_rate_minor?: number | null;
+            /** Name */
+            name?: string | null;
+            pay_frequency?: components["schemas"]["PayFrequency"] | null;
+            /** Payday Lag Days */
+            payday_lag_days?: number | null;
+            /** Period Anchor Date */
+            period_anchor_date?: string | null;
+            /** Withholding Bps */
+            withholding_bps?: number | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1667,6 +2345,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_budgets_budgets_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_budgets_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_budget_budgets__budget_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_budget_budgets__budget_id__delete_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDeleted"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1892,6 +2706,76 @@ export interface operations {
             };
         };
     };
+    edit_counterparty_counterparties__counterparty_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterpartyEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_counterparty_counterparties__counterparty_id__erase_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     friend_ledger_counterparties__counterparty_id__ledger_get: {
         parameters: {
             query?: never;
@@ -1976,7 +2860,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProfileEdit"];
+                "application/json": components["schemas"]["app__routers__book__ProfileEdit"];
             };
         };
         responses: {
@@ -1987,6 +2871,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_me_me_delete_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteFailed"];
+                };
+            };
+        };
+    };
+    export_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    export_csv_me_export_transactions_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    net_worth_trend_net_worth_trend_get: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthPoint"][];
                 };
             };
             /** @description Validation Error */
@@ -2138,7 +3139,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["ConfirmIn"] | null;
+                "application/json": components["schemas"]["app__routers__recurring__ConfirmIn"] | null;
             };
         };
         responses: {
@@ -2741,6 +3742,359 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_paydays_wage_paydays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodOut"][];
+                };
+            };
+        };
+    };
+    list_profiles_wage_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"][];
+                };
+            };
+        };
+    };
+    create_profile_wage_profiles_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_profile_wage_profiles__profile_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__wage__ProfileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_wage_profile_wage_profiles__profile_id__archive_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_payday_wage_profiles__profile_id__paydays_confirm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__wage__ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unarchive_wage_profile_wage_profiles__profile_id__unarchive_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shifts_wage_shifts_get: {
+        parameters: {
+            query?: {
+                profile_id?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shift_wage_shifts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_shift_wage_shifts__shift_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shift_wage_shifts__shift_id__delete_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDeleted"];
                 };
             };
             /** @description Validation Error */

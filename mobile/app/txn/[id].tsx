@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, SectionTitle } from "@/components/ui";
+import { Chip, ChipWrap, Group, SectionTitle, ErrorText } from "@/components/ui";
 import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
 import { openAdd, presetFrom, refundOfPreset, refundPreset } from "@/lib/preset";
@@ -13,9 +13,16 @@ import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { dayLabel, route, rowAmount, templateLabel } from "@/lib/txn";
 
+/** Starts afresh when a link swaps the id, or when the data arrives after the screen: otherwise the
+ *  boxes keep the other (or an empty) memo and Save would write it to this transaction. */
 export default function TxnScreen() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { book } = useBook();
+  return <Detail key={`${id} ${!!book}`} id={id} />;
+}
+
+function Detail({ id }: { id: string }) {
+  const c = useColors();
   const { book } = useBook();
   const txn = book?.transactions.find((t) => t.id === id);
   const [memo, setMemo] = useState(txn?.memo ?? "");
@@ -100,13 +107,13 @@ export default function TxnScreen() {
   ];
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text style={{ color: c.a, fontSize: 17 }}>Close</Text>
         </Pressable>
         {!voided && changed ? (
-          <Pressable onPress={save} hitSlop={12} disabled={busy}>
+          <Pressable accessibilityRole="button" onPress={save} hitSlop={12} disabled={busy}>
             <Text style={{ color: c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>
           </Pressable>
         ) : (
@@ -114,7 +121,7 @@ export default function TxnScreen() {
         )}
       </View>
 
-      <Text style={[styles.amount, { color: voided ? c.muted : tone === "in" ? c.in : c.text, textDecorationLine: voided ? "line-through" : "none" }]}>
+      <Text style={[styles.amount, { color: voided ? c.muted : tone === "in" ? c.in : c.text, textDecorationLine: voided ? "line-through" : "none" }]} adjustsFontSizeToFit numberOfLines={1}>
         {text}
       </Text>
       <Text style={[styles.title, { color: c.text }]}>{txn.memo || templateLabel(txn.template)}</Text>
@@ -124,7 +131,7 @@ export default function TxnScreen() {
         {facts.map(([k, v], i) => (
           <View key={k} style={[styles.fact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
             <Text style={{ color: c.muted, fontSize: 15 }}>{k}</Text>
-            <Text style={{ color: c.text, fontSize: 15, flexShrink: 1, textAlign: "right" }}>{v}</Text>
+            <Text style={{ color: c.text, fontSize: 15, flexShrink: 1, textAlign: "right", marginLeft: "auto" }}>{v}</Text>
           </View>
         ))}
       </Group>
@@ -164,7 +171,7 @@ export default function TxnScreen() {
             The amount, date and accounts are fixed once saved. To change them, void it and enter it again.
           </Text>
 
-          {error && <Text style={[styles.error, { color: c.out }]}>{error}</Text>}
+          {error && <ErrorText>{error}</ErrorText>}
 
           <Group style={{ marginTop: 14 }}>
             {txn.refundable && txn.template === "spend" && (
@@ -183,10 +190,11 @@ export default function TxnScreen() {
 function Action({ label, color, line, onPress, last }: { label: string; color: string; line: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.action, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: line }, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={{ color, fontSize: 17, fontWeight: "500" }}>{label}</Text>
+      <Text style={{ color, fontSize: 17, fontWeight: "500", textAlign: "center" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -198,9 +206,9 @@ const styles = StyleSheet.create({
   amount: { fontSize: 44, fontWeight: "700", textAlign: "center", fontVariant: ["tabular-nums"], marginTop: 8 },
   title: { fontSize: 18, fontWeight: "600", textAlign: "center", marginTop: 4 },
   voided: { textAlign: "center", marginTop: 6, fontSize: 14, fontWeight: "600" },
-  fact: { flexDirection: "row", justifyContent: "space-between", gap: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  fact: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 16, rowGap: 2, paddingHorizontal: 14, paddingVertical: 12 },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13 },
   note: { fontSize: 13, marginTop: 16, marginHorizontal: 4, lineHeight: 18 },
   error: { marginTop: 14, fontSize: 15, textAlign: "center" },
-  action: { paddingVertical: 15, alignItems: "center" },
+  action: { paddingVertical: 15, paddingHorizontal: 14, alignItems: "center" },
 });

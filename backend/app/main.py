@@ -1,17 +1,46 @@
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 
+from app.config import settings
 from app.idempotency import _ledger_error
 from app.logos import logo_file
-from app.routers import book, recurring, transactions
+from app.routers import account, book, budgets, recurring, transactions, wage
 from app.services.ledger import LedgerError
 
-app = FastAPI(title="Parity API")
+# The schema is for development and the generated client; production does not publish it.
+app = FastAPI(
+    title="Parity API",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
+)
+# §7: exact origins only, and no credentials, because tokens travel in a header, never a cookie.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+)
 app.include_router(transactions.router)
 app.include_router(book.router)
 app.include_router(recurring.router)
+app.include_router(budgets.router)
+app.include_router(wage.router)
+app.include_router(account.router)
+
+
+@app.middleware("http")
+async def no_store(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Answers hold someone's finances, and iOS keeps cacheable ones on disk, where sign-out does
+    not reach. A route that sets its own rule (logos) keeps it."""
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 @app.exception_handler(LedgerError)

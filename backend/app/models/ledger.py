@@ -10,10 +10,11 @@ and the database rejects a cross-tenant reference whether or not the model knows
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CHAR, BigInteger, Enum, ForeignKey, SmallInteger, func
+from sqlalchemy import CHAR, BigInteger, Enum, ForeignKey, Numeric, SmallInteger, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -168,6 +169,16 @@ class IdempotencyKey(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class AccountDeletion(Base):
+    """A login whose account was deleted (migration 0005). Written only by delete_account()."""
+
+    __tablename__ = "account_deletions"
+
+    auth_sub: Mapped[str] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime] = _created_at()
+    identity_deleted_at: Mapped[datetime | None]  # null: the login may still exist
+
+
 class RecurringRule(Base):
     """A subscription or other repeating charge (§12, migration 0004). Proposes; never posts."""
 
@@ -186,4 +197,76 @@ class RecurringRule(Base):
     next_due_on: Mapped[date]
     remind_days: Mapped[int] = mapped_column(SmallInteger, server_default="2")
     is_active: Mapped[bool] = mapped_column(server_default="true")
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Budget(Base):
+    """A monthly amount for an expense category (§12, migration 0007)."""
+
+    __tablename__ = "budgets"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    category_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(server_default="monthly")
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    rollover: Mapped[bool] = mapped_column(server_default="false")
+    starts_on: Mapped[date]  # first of the month it was created
+    created_at: Mapped[datetime] = _created_at()
+
+
+class PayFrequency(StrEnum):
+    weekly = "weekly"
+    biweekly = "biweekly"
+    semimonthly = "semimonthly"  # in the schema; the service refuses it until O-5 is settled
+
+
+class WageProfile(Base):
+    """An hourly job and how it pays (§11, migration 0008)."""
+
+    __tablename__ = "wage_profiles"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    name: Mapped[str]
+    hourly_rate_minor: Mapped[int] = mapped_column(BigInteger)
+    pay_frequency: Mapped[str]
+    period_anchor_date: Mapped[date]  # first day of some pay period
+    payday_lag_days: Mapped[int] = mapped_column(SmallInteger)
+    holdback_periods: Mapped[int] = mapped_column(SmallInteger)
+    withholding_bps: Mapped[int]
+    default_destination_account_id: Mapped[uuid.UUID]
+    category_id: Mapped[uuid.UUID]
+    is_active: Mapped[bool] = mapped_column(server_default="true")
+    created_at: Mapped[datetime] = _created_at()
+
+
+class ShiftLog(Base):
+    __tablename__ = "shift_logs"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    profile_id: Mapped[uuid.UUID]
+    worked_on: Mapped[date]
+    hours: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    rate_override_minor: Mapped[int | None] = mapped_column(BigInteger)
+    note: Mapped[str] = mapped_column(server_default="")
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Payday(Base):
+    """A confirmed pay period: the projection as it stood, what arrived, and its income."""
+
+    __tablename__ = "paydays"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    profile_id: Mapped[uuid.UUID]
+    period_start: Mapped[date]
+    period_end: Mapped[date]
+    projected_on: Mapped[date]
+    projected_gross_minor: Mapped[int] = mapped_column(BigInteger)
+    projected_net_minor: Mapped[int] = mapped_column(BigInteger)
+    actual_minor: Mapped[int] = mapped_column(BigInteger)
+    transaction_id: Mapped[uuid.UUID]
     created_at: Mapped[datetime] = _created_at()

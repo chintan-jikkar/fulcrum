@@ -1,11 +1,11 @@
 // Activity: every transaction, newest first, grouped by day. Search by memo, shop or category,
 // and narrow to one shop or category with the chips. A category chip includes its subcategories.
 import { useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
 import TxnList from "@/components/TxnList";
-import { Chip, ChipWrap, Mark } from "@/components/ui";
+import { Chip, ChipWrap, Mark, Loading } from "@/components/ui";
 import type { Txn } from "@/lib/api";
 import { useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -16,7 +16,7 @@ const FOLDED = 6; // chips shown before "+N more"
 
 export default function ActivityScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(null);
   const [open, setOpen] = useState(false);
@@ -58,13 +58,7 @@ export default function ActivityScreen() {
     return book.transactions.filter(matches);
   }, [book, query, filter]);
 
-  if (!book) {
-    return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
 
   const isOn = (f: Filter) =>
     f?.kind === "brand"
@@ -126,7 +120,6 @@ export default function ActivityScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: { padding: 16, paddingBottom: 0, gap: 12 },
   search: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 12 },
 });

@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import TxnList from "@/components/TxnList";
-import { Mark, accountFallback } from "@/components/ui";
+import { Mark, accountFallback, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
@@ -16,9 +16,10 @@ const KIND: Record<string, string> = { cash: "Cash", bank: "Bank account", credi
 export default function AccountScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const account = book?.accounts.find((a) => a.id === id);
-  if (!book || !account) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!book) return <Loading error={loadError} />;
+  if (!account) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   const credit = account.credit;
   const isCard = account.subtype === "credit_card";
@@ -70,7 +71,7 @@ export default function AccountScreen() {
           {account.last4 ? ` ••${account.last4}` : ""}
           {account.is_active ? "" : " · archived"}
         </Text>
-        <Text style={[styles.balance, { color: c.text }]}>{account.balance.display}</Text>
+        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{account.balance.display}</Text>
         <Text style={{ color: c.muted, fontSize: 14 }}>{isCard ? "owed" : "balance"}</Text>
       </View>
 
@@ -79,9 +80,15 @@ export default function AccountScreen() {
           {facts.map(([k, v], i) => (
             <View key={k} style={[styles.fact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
               <Text style={{ color: c.muted, fontSize: 15 }}>{k}</Text>
-              <Text style={{ color: c.text, fontSize: 15 }}>{v}</Text>
+              <Text style={{ color: c.text, fontSize: 15, marginLeft: "auto" }}>{v}</Text>
             </View>
           ))}
+        </View>
+      )}
+
+      {isCard && account.is_active && (
+        <View style={styles.actions}>
+          <Btn label="Card details (on this iPhone)" c={c} onPress={() => router.push({ pathname: "/card-vault", params: { id } })} />
         </View>
       )}
 
@@ -107,7 +114,9 @@ function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.a : c.card, opacity: pressed ? 0.7 : 1 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.hero : c.card, opacity: pressed ? 0.7 : 1 }]}
     >
       <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
     </Pressable>
@@ -119,7 +128,7 @@ const styles = StyleSheet.create({
   kind: { fontSize: 14, marginTop: 8 },
   balance: { fontSize: 38, fontWeight: "700", fontVariant: ["tabular-nums"] },
   facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
-  fact: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
+  fact: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  btn: { flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 12 },
+  btn: { flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
 });

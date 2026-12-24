@@ -1,6 +1,7 @@
 """Accounts, people, categories and the summary figures (§3, §5)."""
 
 import calendar
+import datetime as dt
 import uuid
 from datetime import date
 from typing import Any
@@ -192,10 +193,12 @@ def edit_account(
     engine: Db,
     key: IdempotencyKeyHeader,
 ) -> JSONResponse:
-    """Rename an account, or change a card's limit (the settings screen)."""
+    """Rename an account, or change its details. Only the fields sent change; null clears a
+    detail (a null name is ignored: every account has one)."""
 
     def work(s: Session) -> tuple[int, Any]:
-        acct = ledger.edit_account(s, user_id, account_id, **body.model_dump(exclude_none=True))
+        sent = body.model_dump(exclude_unset=True)
+        acct = ledger.edit_account(s, user_id, account_id, **sent)
         return 200, _account_now(s, user_id, acct)
 
     return idempotent(engine, user_id, key, request_id(request, body), work)
@@ -229,7 +232,7 @@ for _action in ("archive", "unarchive"):
 
 
 @router.get("/brands/issuers", tags=["brands"])
-def list_issuers() -> list[BrandOut]:
+def list_issuers(_: UserId) -> list[BrandOut]:
     """Banks a card or account can be tied to as its issuer (D-077)."""
     return [b for b in (brand_out(i) for i in ISSUERS) if b is not None]
 
@@ -276,6 +279,7 @@ class CounterpartyOut(BaseModel):
 
     id: uuid.UUID
     name: str
+    contact: str | None
 
 
 class CounterpartyIn(BaseModel):
@@ -300,6 +304,49 @@ def create_counterparty(
         return 201, CounterpartyOut.model_validate(person).model_dump(mode="json")
 
     return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
+class CounterpartyEdit(BaseModel):
+    """Only the fields sent change; `contact: null` clears it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    contact: str | None = None
+
+
+@router.post("/counterparties/{counterparty_id}", response_model=CounterpartyOut)
+def edit_counterparty(
+    counterparty_id: uuid.UUID,
+    body: CounterpartyEdit,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    def work(s: Session) -> tuple[int, Any]:
+        changes = body.model_dump(exclude_unset=True)
+        person = ledger.edit_counterparty(s, user_id, counterparty_id, **changes)
+        return 200, CounterpartyOut.model_validate(person).model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
+@router.post("/counterparties/{counterparty_id}/erase", response_model=CounterpartyOut)
+def erase_counterparty(
+    counterparty_id: uuid.UUID,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    """Forget who a person was; the money history stays."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        person = ledger.erase_counterparty(s, user_id, counterparty_id)
+        return 200, CounterpartyOut.model_validate(person).model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request), work)
 
 
 class FriendLedgerRow(BaseModel):
@@ -433,6 +480,29 @@ def _add_category_archive_route(action: str) -> None:
 
 for _action in ("archive", "unarchive"):
     _add_category_archive_route(_action)
+
+
+# --- Net worth trend ------------------------------------------------------------------------
+
+
+class NetWorthPoint(BaseModel):
+    date: dt.date
+    net_worth: Money
+    change: Money | None  # from the point before; None for the first
+
+
+@router.get("/net-worth/trend")
+def net_worth_trend(user_id: UserId, engine: Db, months: int = 12) -> list[NetWorthPoint]:
+    """Net worth at each month end, today last (1 to 60 months)."""
+    with Session(engine) as s:
+        points = figures.net_worth_trend(s, user_id, months)
+    out: list[NetWorthPoint] = []
+    previous: int | None = None
+    for day, worth in points:
+        change = None if previous is None else money(worth - previous)
+        out.append(NetWorthPoint(date=day, net_worth=money(worth), change=change))
+        previous = worth
+    return out
 
 
 # --- Summary --------------------------------------------------------------------------------

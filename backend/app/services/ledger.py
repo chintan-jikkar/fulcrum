@@ -16,10 +16,12 @@ Locking, so concurrent requests cannot break a rule between check and write:
 import uuid
 from collections.abc import Collection
 from datetime import UTC, date, datetime
+from types import EllipsisType
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.brands import ISSUERS
@@ -310,6 +312,76 @@ def create_counterparty(
     return session.get_one(Counterparty, new_id)
 
 
+def _person_label(name: str, subtype: AccountSubtype) -> str:
+    return f"{name} owes me" if subtype is Sub.receivable else f"I owe {name}"
+
+
+def _person(
+    session: Session, user_id: uuid.UUID, counterparty_id: uuid.UUID, *, exclusive: bool = False
+) -> Counterparty:
+    """The user's counterparty, locked: a rename waits for a first use in flight and the other
+    way round, so a new person account cannot be left with the old name."""
+    q = (
+        select(Counterparty)
+        .where(Counterparty.id == counterparty_id, Counterparty.user_id == user_id)
+        .with_for_update(read=not exclusive)
+        .execution_options(populate_existing=True)
+    )
+    person = session.scalars(q).one_or_none()
+    if person is None:
+        raise NotFound(f"counterparty {counterparty_id}")
+    return person
+
+
+def _rename_person(session: Session, person: Counterparty, name: str) -> None:
+    try:
+        with session.begin_nested():
+            person.name = name
+            session.flush()
+    except IntegrityError:  # the unique index on (user_id, lower(name))
+        raise Conflict(f"a person named {name!r} already exists") from None
+    q = select(Account).where(
+        Account.user_id == person.user_id, Account.counterparty_id == person.id
+    )
+    for acct in session.scalars(q):
+        acct.name = _person_label(name, acct.subtype)
+    session.flush()
+
+
+def edit_counterparty(
+    session: Session,
+    user_id: uuid.UUID,
+    counterparty_id: uuid.UUID,
+    *,
+    name: str | None = None,
+    contact: str | None | EllipsisType = ...,
+) -> Counterparty:
+    """Rename a person, and their accounts with them, or change the contact (None clears it)."""
+    person = _person(session, user_id, counterparty_id, exclusive=True)
+    if name is not None:
+        if not name.strip():
+            raise RuleViolation("counterparty", "name is empty")
+        _rename_person(session, person, name.strip())
+    if not isinstance(contact, EllipsisType):
+        person.contact = contact
+        session.flush()
+    return person
+
+
+def erase_counterparty(
+    session: Session, user_id: uuid.UUID, counterparty_id: uuid.UUID
+) -> Counterparty:
+    """Replace a person's name (and their account names) with a neutral placeholder and drop the
+    contact. Ledger rows, balances and the position are untouched; repeating it changes nothing.
+    Memos the user typed are not altered, and responses stored for idempotent replays, which may
+    hold the old name, expire in 7 days."""
+    person = _person(session, user_id, counterparty_id, exclusive=True)
+    _rename_person(session, person, f"Removed person {person.id.hex[:12]}")
+    person.contact = None
+    session.flush()
+    return person
+
+
 def person_account(
     session: Session, user_id: uuid.UUID, counterparty_id: uuid.UUID, subtype: AccountSubtype
 ) -> Account:
@@ -317,14 +389,8 @@ def person_account(
     SHARE like any account about to be posted to. Raises I4 if it is archived."""
     if subtype not in (Sub.receivable, Sub.payable):
         raise RuleViolation("account", f"{subtype} is not a person account")
-    q = select(Counterparty).where(
-        Counterparty.id == counterparty_id, Counterparty.user_id == user_id
-    )
-    person = session.scalars(q).one_or_none()
-    if person is None:
-        raise NotFound(f"counterparty {counterparty_id}")
-
-    label = f"{person.name} owes me" if subtype is Sub.receivable else f"I owe {person.name}"
+    person = _person(session, user_id, counterparty_id)
+    label = _person_label(person.name, subtype)
     # A racing first use waits on the one-per-counterparty unique index, then finds this row.
     session.execute(
         insert(Account)
@@ -352,7 +418,9 @@ def archive_account(session: Session, user_id: uuid.UUID, account_id: uuid.UUID)
         raise RuleViolation("archive", f"{acct.subtype} cannot be archived")
     balance = balance_raw(session, user_id, account_id)
     if balance != 0:
-        raise RuleViolation("I9", f"account {acct.name!r} has balance {balance}, not 0")
+        raise RuleViolation(
+            "I9", f"account {acct.name!r} has balance {display(balance)}, not $0.00"
+        )
     acct.is_active = False
     session.flush()
     return acct
@@ -427,12 +495,13 @@ def edit_account(
     account_id: uuid.UUID,
     *,
     name: str | None = None,
-    limit_minor: int | None = None,
+    limit_minor: int | None | EllipsisType = ...,
     **details: Any,
 ) -> Account:
     """Rename a cash, bank or card account, change a card's limit, or set its details (last4,
-    issuer, due_day, statement_day, card_design, linked_bank_id). Person accounts take their
-    name from the counterparty, so they are not edited here."""
+    issuer, due_day, statement_day, card_design, linked_bank_id). A limit or detail given as
+    None is cleared; one not given stays. Person accounts take their name from the
+    counterparty, so they are not edited here."""
     acct = _lock_account(session, user_id, account_id, exclusive=True)
     if acct.subtype not in CASH_BANK_CARD:
         raise RuleViolation("account", f"{acct.subtype} accounts are not edited directly")
@@ -442,18 +511,21 @@ def edit_account(
     _check_details(acct.subtype, details)
     if details.get("linked_bank_id") is not None:
         details["linked_bank_id"] = _paying_bank(session, user_id, details["linked_bank_id"])
-    if details:
-        acct.meta = {**acct.meta, **details}  # a new dict so the change is seen
     if name is not None:
         if not name.strip():
             raise RuleViolation("account", "name is empty")
         acct.name = name.strip()
-    if limit_minor is not None:
+    if limit_minor is None:
+        details["limit_minor"] = None
+    elif not isinstance(limit_minor, EllipsisType):
         if acct.subtype is not Sub.credit_card:
             raise RuleViolation("account", "only a credit card has a limit")
         if not 0 < limit_minor <= MAX_MINOR:
             raise RuleViolation("account", f"limit_minor must be positive cents, got {limit_minor}")
-        acct.meta = {**acct.meta, "limit_minor": limit_minor}  # a new dict so the change is seen
+        details["limit_minor"] = limit_minor
+    if details:  # a new dict so the change is seen; a cleared detail leaves no key behind
+        merged = {**acct.meta, **details}
+        acct.meta = {k: v for k, v in merged.items() if v is not None}
     session.flush()
     return acct
 

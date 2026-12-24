@@ -3,43 +3,53 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Group, SectionTitle } from "@/components/ui";
+import { Group, SectionTitle, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { pickContactName } from "@/lib/contacts";
 import { onScrollFab } from "@/components/Fab";
 import { useColors } from "@/lib/theme";
 import { standing } from "@/lib/txn";
 
 export default function FriendsScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   const [refreshing, setRefreshing] = useState(false);
 
-  if (!book) {
-    return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
 
   const positions = new Map(book.summary.friends.map((f) => [f.counterparty_id, f]));
   const people = book.people.map((p) => ({ person: p, pos: positions.get(p.id) }));
   const open = people.filter((x) => x.pos && x.pos.position.minor !== 0);
   const settled = people.filter((x) => !x.pos || x.pos.position.minor === 0);
 
+  const create = async (name?: string | null) => {
+    if (!name?.trim()) return;
+    try {
+      await post("/counterparties", { name: name.trim() });
+      await refreshBook();
+    } catch (e) {
+      Alert.alert("Couldn't add them", e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const typeName = () => Alert.prompt("Add a person", "Their name, as you'd say it.", create);
+
   const addPerson = () =>
-    Alert.prompt("Add a person", "Their name, as you'd say it.", async (name) => {
-      if (!name?.trim()) return;
-      try {
-        await post("/counterparties", { name: name.trim() });
-        await refreshBook();
-      } catch (e) {
-        Alert.alert("Couldn't add them", e instanceof Error ? e.message : String(e));
-      }
-    });
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: "Add a person", options: ["Choose from contacts", "Type a name", "Cancel"], cancelButtonIndex: 2 },
+      async (i) => {
+        if (i === 1) typeName();
+        if (i !== 0) return;
+        try {
+          await create(await pickContactName());
+        } catch (e) {
+          Alert.alert("Couldn't open contacts", e instanceof Error ? e.message : String(e));
+        }
+      },
+    );
 
   const list = (rows: typeof people) => (
     <Group>
@@ -47,6 +57,7 @@ export default function FriendsScreen() {
         const minor = pos?.position.minor ?? 0;
         return (
           <Pressable
+            accessibilityRole="button"
             key={person.id}
             onPress={() => router.push({ pathname: "/person/[id]", params: { id: person.id } })}
             style={({ pressed }) => [
@@ -56,7 +67,7 @@ export default function FriendsScreen() {
             ]}
           >
             <View style={[styles.avatar, { backgroundColor: c.bg }]}>
-              <Text style={{ color: c.a, fontWeight: "700", fontSize: 16 }}>{person.name[0]?.toUpperCase()}</Text>
+              <Text allowFontScaling={false} style={{ color: c.a, fontWeight: "700", fontSize: 16 }}>{person.name[0]?.toUpperCase()}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.name, { color: c.text }]}>{person.name}</Text>
@@ -89,11 +100,11 @@ export default function FriendsScreen() {
       }
     >
       <View style={styles.actions}>
-        <Pressable onPress={() => router.push("/split")} style={[styles.action, { backgroundColor: c.a }]}>
+        <Pressable onPress={() => router.push("/split")} accessibilityRole="button" accessibilityLabel="Split a bill" style={[styles.action, { backgroundColor: c.hero }]}>
           <SymbolView name="divide.circle" size={18} tintColor="#fff" />
           <Text style={styles.actionText}>Split a bill</Text>
         </Pressable>
-        <Pressable onPress={addPerson} style={[styles.action, { backgroundColor: c.card }]}>
+        <Pressable onPress={addPerson} accessibilityRole="button" accessibilityLabel="Add person" style={[styles.action, { backgroundColor: c.card }]}>
           <SymbolView name="person.badge.plus" size={18} tintColor={c.a} />
           <Text style={[styles.actionText, { color: c.a }]}>Add person</Text>
         </Pressable>
@@ -121,10 +132,9 @@ export default function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   page: { padding: 16, paddingBottom: 100 },
-  actions: { flexDirection: "row", gap: 10, marginBottom: 6 },
-  action: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 6 },
+  action: { flexGrow: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
   actionText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

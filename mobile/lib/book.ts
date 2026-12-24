@@ -3,7 +3,9 @@
 // every screen updates.
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type Account, type Category, get, type Person, type Profile, type Rule, type Summary, type Txn } from "./api";
+import { type Account, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
+import { syncReminders } from "./reminders";
+import { removeCard } from "./vault";
 
 export type Book = {
   accounts: Account[];
@@ -13,6 +15,11 @@ export type Book = {
   people: Person[];
   profile: Profile;
   rules: Rule[];
+  budgets: Budget[]; // this month's
+  trend: TrendPoint[]; // net worth at month ends, today last
+  jobs: Job[];
+  shifts: Shift[];
+  paydays: Period[]; // pay periods, confirmed and estimated
 };
 
 type State = { book: Book | null; error: string | null; loading: boolean };
@@ -24,10 +31,19 @@ const set = (next: Partial<State>) => {
   listeners.forEach((l) => l());
 };
 
+let run = 0; // goes up with every load and when the user changes, so an older load is thrown away
+
+/** Forget everything loaded, on sign-out. */
+export function resetBook() {
+  run++;
+  set({ book: null, error: null, loading: false });
+}
+
 export async function refreshBook(): Promise<void> {
+  const mine = ++run; // a slow load from before a save must not put the old figures back
   set({ loading: true });
   try {
-    const [accounts, summary, transactions, categories, people, profile, rules] = await Promise.all([
+    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
       get<Txn[]>("/transactions"),
@@ -35,9 +51,22 @@ export async function refreshBook(): Promise<void> {
       get<Person[]>("/counterparties"),
       get<Profile>("/me"),
       get<Rule[]>("/recurring"),
+      get<Budget[]>("/budgets"),
+      get<TrendPoint[]>("/net-worth/trend"),
+      get<Job[]>("/wage/profiles"),
+      get<Shift[]>("/wage/shifts"),
+      get<Period[]>("/wage/paydays"),
     ]);
-    set({ book: { accounts, summary, transactions, categories, people, profile, rules }, error: null, loading: false });
+    if (mine !== run) return;
+    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays };
+    set({ book, error: null, loading: false });
+    syncReminders(book); // keep the phone's reminders in step with the data
+    // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.
+    for (const a of accounts) {
+      if (a.subtype === "credit_card" && !a.is_active) removeCard(a.id).catch(() => {});
+    }
   } catch (e) {
+    if (mine !== run) return;
     set({ error: e instanceof Error ? e.message : String(e), loading: false });
   }
 }

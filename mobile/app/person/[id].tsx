@@ -3,11 +3,12 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Group, SectionTitle } from "@/components/ui";
-import { type FriendLedger, get } from "@/lib/api";
-import { useBook } from "@/lib/book";
+import { useSubmit } from "@/components/Form";
+import { Button, ErrorText, Group, SectionTitle } from "@/components/ui";
+import { type FriendLedger, get, post } from "@/lib/api";
+import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
 import { dayLabel, METHOD_LABEL, templateIcon, templateLabel } from "@/lib/txn";
@@ -19,9 +20,14 @@ const ACTIONS: { template: string; label: string; icon: string }[] = [
   { template: "repay_friend", label: "Repay", icon: "arrow.up.right.circle" },
 ];
 
+/** Starts afresh when a link swaps the id, so one person's history never shows under another's. */
 export default function PersonScreen() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <Person key={id} id={id} />;
+}
+
+function Person({ id }: { id: string }) {
+  const c = useColors();
   const { book } = useBook();
   const [ledger, setLedger] = useState<FriendLedger | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +49,48 @@ export default function PersonScreen() {
   const name = ledger?.name ?? book?.people.find((p) => p.id === id)?.name ?? "";
   const pos = book?.summary.friends.find((f) => f.counterparty_id === id);
   const minor = ledger?.position.minor ?? 0;
+  const contact = book?.people.find((p) => p.id === id)?.contact ?? null;
+
+  // Rename, contact and removal. The system's own prompts, so a change cannot be sent twice.
+  const { busy, error: saveError, run } = useSubmit();
+  const change = (path: string, body?: object) =>
+    run(async () => {
+      await post(path, body);
+      await refreshBook(); // the name is shown on other screens too
+    });
+  const rename = () =>
+    Alert.prompt("Rename", undefined, (text) => text?.trim() && text.trim() !== name && change(`/counterparties/${id}`, { name: text.trim() }), "plain-text", name);
+  const editContact = () =>
+    Alert.prompt(
+      "Contact",
+      "A phone number or email. Leave empty to remove it.",
+      // null removes the contact; only the field being changed is sent.
+      (text) => (text?.trim() || null) !== contact && change(`/counterparties/${id}`, { contact: text?.trim() || null }),
+      "plain-text",
+      contact ?? "",
+    );
+  const erase = () =>
+    Alert.alert(
+      `Remove ${name}'s name and contact?`,
+      "They are listed as a removed person. The history stays: every loan, repayment and amount is kept. Notes you typed on transactions are not changed. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Remove", style: "destructive", onPress: () => change(`/counterparties/${id}/erase`) },
+      ],
+    );
+  const detail = (label: string, value: string, onPress: () => void, first?: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityHint="Change"
+      onPress={onPress}
+      disabled={busy}
+      style={({ pressed }) => [styles.row, { minHeight: 48, backgroundColor: pressed ? c.line : c.card }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
+    >
+      <Text style={{ color: c.text, fontSize: 16 }}>{label}</Text>
+      <Text style={{ color: c.muted, fontSize: 15, marginLeft: "auto", flexShrink: 1 }}>{value}</Text>
+    </Pressable>
+  );
 
   return (
     <>
@@ -51,7 +99,7 @@ export default function PersonScreen() {
         style={{ backgroundColor: c.bg }}
         contentContainerStyle={styles.page}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => { refreshBook(); load(); }} />}
       >
         {!ledger ? (
           error ? <Text style={{ color: c.out, textAlign: "center", marginTop: 40 }}>{error}</Text> : <ActivityIndicator style={{ marginTop: 40 }} />
@@ -70,6 +118,7 @@ export default function PersonScreen() {
             <View style={styles.actions}>
               {ACTIONS.map((a) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={a.template}
                   onPress={() => openAdd({ template: a.template, person: id })}
                   style={({ pressed }) => [styles.action, { backgroundColor: c.card, opacity: pressed ? 0.6 : 1 }]}
@@ -90,6 +139,7 @@ export default function PersonScreen() {
                   const up = r.change.minor > 0;
                   return (
                     <Pressable
+                      accessibilityRole="button"
                       key={r.transaction_id}
                       onPress={() => router.push({ pathname: "/txn/[id]", params: { id: r.transaction_id } })}
                       style={({ pressed }) => [
@@ -101,9 +151,9 @@ export default function PersonScreen() {
                       <View style={[styles.icon, { backgroundColor: c.bg }]}>
                         <SymbolView name={templateIcon(r.template) as SymbolViewProps["name"]} size={16} tintColor={c.a} />
                       </View>
-                      <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
                         <Text
-                          numberOfLines={1}
+                          numberOfLines={2}
                           style={{ color: r.voided ? c.muted : c.text, fontSize: 16, fontWeight: "600", textDecorationLine: r.voided ? "line-through" : "none" }}
                         >
                           {r.memo || templateLabel(r.template)}
@@ -114,7 +164,7 @@ export default function PersonScreen() {
                             .join(" · ")}
                         </Text>
                       </View>
-                      <View style={{ alignItems: "flex-end", gap: 2 }}>
+                      <View style={{ alignItems: "flex-end", marginLeft: "auto", gap: 2 }}>
                         <Text style={{ color: r.voided ? c.muted : up ? c.in : c.out, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
                           {up ? `+${r.change.display}` : r.change.display}
                         </Text>
@@ -125,6 +175,13 @@ export default function PersonScreen() {
                 })}
               </Group>
             )}
+            <SectionTitle>Details</SectionTitle>
+            <Group>
+              {detail("Name", name, rename, true)}
+              {detail("Contact", contact ?? "None", editContact)}
+            </Group>
+            {saveError && <ErrorText>{saveError}</ErrorText>}
+            <Button label="Remove name and contact" color={c.out} onPress={erase} disabled={busy} />
             <Text style={[styles.note, { color: c.muted }]}>
               + means they owe you more, − means you owe them more. A void stays listed but no longer counts.
             </Text>
@@ -139,9 +196,9 @@ const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 40 },
   hero: { borderRadius: 18, padding: 20, alignItems: "center" },
   standing: { fontSize: 22, fontWeight: "700", textAlign: "center" },
-  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  action: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  action: { flexGrow: 1, paddingHorizontal: 8, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
   icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   note: { fontSize: 13, marginTop: 14, marginHorizontal: 4, lineHeight: 18 },
 });

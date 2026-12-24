@@ -56,7 +56,7 @@ export default function Fab() {
         onPress={() => router.push("/add")}
         accessibilityRole="button"
         accessibilityLabel="Add transaction"
-        style={({ pressed }) => [styles.btn, { backgroundColor: c.a, transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+        style={({ pressed }) => [styles.btn, { backgroundColor: c.hero, transform: [{ scale: pressed ? 0.92 : 1 }] }]}
       >
         <SymbolView name="plus" tintColor="#fff" size={26} weight="semibold" />
       </Pressable>

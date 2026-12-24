@@ -355,11 +355,11 @@ Expo project reusing the API and generated client. Local notifications for due d
 
 ## 11. Wage engine spec (P4)  [DEFAULT — arithmetic detail OPEN, O-5]
 
-**`wage_profiles`:** `hourly_rate_minor`, `pay_frequency` (weekly / biweekly / semimonthly), `period_anchor_date`, `payday_lag_days`, `holdback_periods` (employer holds back a period before paying), `withholding_pct`, `default_destination_account_id`, `destination_kind` (cash or bank).
+**`wage_profiles`:** `hourly_rate_minor`, `pay_frequency` (weekly / biweekly / semimonthly), `period_anchor_date`, `payday_lag_days`, `holdback_periods` (employer holds back a period before paying), `withholding_bps`, `default_destination_account_id` (cash or bank), `category_id` (income). Semimonthly is refused until O-5 is settled (D-090).
 
 **`shift_logs`:** `worked_on`, `hours` (numeric 5,2), `rate_override_minor` nullable, `note`.
 
-**Projection:** for a pay period, `gross = Σ hours × rate`, `net = gross × (1 − withholding_pct)`, payday = period end + lag + holdback. **A projection is never a ledger entry.** It lives in its own table and the dashboard reads it as forecast. How holdback is measured for semimonthly periods (whose length varies) is settled at P4 kickoff and logged.
+**Projection:** for a pay period, `gross = Σ hours × rate`, `net = gross − withholding`, each rounded half up in integers, payday = period end + lag + holdback. **A projection is never a ledger entry.** It is computed on read and shown as a forecast; only a confirmed payday is stored (D-089). How holdback is measured for semimonthly periods (whose length varies) is settled at P4 kickoff and logged.
 
 **Payday flow:** on or after the projected date the app surfaces a confirmation card with the projected net prefilled. The user confirms the actual amount, and only then does an `income` transaction get written. Variance between projected and actual is stored for the next projection's accuracy.
 

@@ -16,10 +16,11 @@ import {
   View,
 } from "react-native";
 
-import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback } from "@/components/ui";
+import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
+import { pickContactName } from "@/lib/contacts";
 import type { Preset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
@@ -33,12 +34,26 @@ function dayBefore(iso: string): string {
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A link from outside can carry anything here, so what cannot be read is ignored. */
+function readPreset(text?: string): Preset {
+  try {
+    const kept = Object.entries(JSON.parse(text ?? "{}") ?? {}).filter(([k, v]) => {
+      if (k !== "refundOf") return typeof v === "string" && (k !== "date" || ISO_DAY.test(v));
+      const spend = v as Preset["refundOf"];
+      return typeof spend?.id === "string" && typeof spend.label === "string";
+    });
+    return Object.fromEntries(kept) as Preset;
+  } catch {
+    return {};
+  }
+}
+
 export default function AddScreen() {
   const c = useColors();
-  const { book } = useBook();
+  const { book, error: loadError } = useBook();
   // Opened from "Refund…" or "Void and enter again": start filled in (lib/preset.ts).
   const params = useLocalSearchParams<{ preset?: string }>();
-  const [p] = useState<Preset>(() => (params.preset ? (JSON.parse(params.preset) as Preset) : {}));
+  const [p] = useState<Preset>(() => readPreset(params.preset));
   const [templateId, setTemplateId] = useState(
     TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
   );
@@ -48,6 +63,7 @@ export default function AddScreen() {
   const [category, setCategory] = useState(p.category ?? "");
   const [person, setPerson] = useState(p.person ?? "");
   const [newPerson, setNewPerson] = useState("");
+  const [picks, setPicks] = useState(0); // counts contact picks, to refresh the name field
   const [memo, setMemo] = useState(p.memo ?? "");
   const [method, setMethod] = useState(p.method ?? "");
   const [date, setDate] = useState<string | null>(p.date ?? null); // null = today
@@ -65,13 +81,7 @@ export default function AddScreen() {
     [book, spec.category],
   );
 
-  if (!book) {
-    return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  if (!book) return <Loading error={loadError} />;
 
   const today = book.summary.as_of;
   const day = date ?? today;
@@ -114,6 +124,17 @@ export default function AddScreen() {
                 : !ISO_DAY.test(day)
                   ? "Date must look like 2026-12-20"
                   : null;
+
+  const fromContacts = async () => {
+    try {
+      const name = await pickContactName();
+      if (!name) return;
+      setNewPerson(name);
+      setPicks((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const save = async () => {
     if (missing || amountMinor === null) return setError(missing);
@@ -172,10 +193,10 @@ export default function AddScreen() {
         keyboardDismissMode="on-drag"
       >
         <View style={styles.topBar}>
-          <Pressable onPress={() => router.back()} hitSlop={12}>
-            <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
+            <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
           </Pressable>
-          <Text style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
+          <Text maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
           <View style={{ width: 56 }} />
         </View>
         <ChipWrap>
@@ -198,9 +219,11 @@ export default function AddScreen() {
         <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
 
         <View style={styles.amountRow}>
-          <Text style={[styles.dollar, { color: c.muted }]}>$</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.dollar, { color: c.muted }]}>$</Text>
           <TextInput
             style={[styles.amount, { color: c.text }]}
+            accessibilityLabel="Amount in dollars"
+            maxFontSizeMultiplier={1.3}
             defaultValue={amount}
             onChangeText={setAmount}
             placeholder="0.00"
@@ -221,12 +244,19 @@ export default function AddScreen() {
             </ChipWrap>
             {person === "new" && (
               <TextInput
+                key={picks} // the field keeps its own text, so remount it after a contact is picked
+                accessibilityLabel="Their name"
                 style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
                 defaultValue={newPerson}
                 onChangeText={setNewPerson}
                 placeholder="Their name"
                 placeholderTextColor={c.muted}
               />
+            )}
+            {person === "new" && (
+              <Pressable onPress={fromContacts} accessibilityRole="button" accessibilityLabel="Choose from contacts" style={styles.contacts}>
+                <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>Choose from contacts</Text>
+              </Pressable>
             )}
           </>
         )}
@@ -246,7 +276,7 @@ export default function AddScreen() {
             <SectionTitle>Refund of</SectionTitle>
             <Group style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Text style={{ color: c.text, flex: 1, fontSize: 15 }}>{linked.label}</Text>
-              <Pressable onPress={() => setRefundOf(undefined)} hitSlop={10}>
+              <Pressable accessibilityRole="button" onPress={() => setRefundOf(undefined)} hitSlop={10}>
                 <Text style={{ color: c.a, fontSize: 15, fontWeight: "600" }}>Unlink</Text>
               </Pressable>
             </Group>
@@ -290,14 +320,15 @@ export default function AddScreen() {
           ))}
         </ChipWrap>
 
-        {error && <Text style={[styles.error, { color: c.out }]}>{error}</Text>}
+        {error && <ErrorText>{error}</ErrorText>}
 
         <Pressable
+          accessibilityRole="button"
           onPress={save}
           disabled={saving}
           style={({ pressed }) => [
             styles.save,
-            { backgroundColor: missing ? c.line : c.a, opacity: pressed || saving ? 0.7 : 1 },
+            { backgroundColor: missing ? c.line : c.hero, opacity: pressed || saving ? 0.7 : 1 },
           ]}
         >
           {saving ? (
@@ -311,15 +342,16 @@ export default function AddScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   page: { padding: 16, paddingBottom: 60 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14, marginTop: 4 },
-  topTitle: { fontSize: 17, fontWeight: "700" },
+  topTitle: { fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" },
   blurb: { fontSize: 14, marginTop: 10, marginLeft: 4 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18 },
   dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },
-  amount: { fontSize: 52, fontWeight: "700", minWidth: 60, fontVariant: ["tabular-nums"] },
+  // A fixed minimum width: iOS keeps the empty field's width, which cut "12.50" off to "12…".
+  amount: { fontSize: 52, fontWeight: "700", minWidth: 240, textAlign: "center", fontVariant: ["tabular-nums"] },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 12 },
+  contacts: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   error: { marginTop: 16, fontSize: 15, textAlign: "center" },
   save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
   saveText: { fontSize: 17, fontWeight: "700" },

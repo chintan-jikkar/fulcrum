@@ -25,6 +25,7 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: c.bg },
         headerTitleStyle: { color: c.text },
         headerShadowVisible: false,
+        headerTitleAllowFontScaling: false, // the bar does not grow, so a scaled title is cut in half
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
       }}
     >
