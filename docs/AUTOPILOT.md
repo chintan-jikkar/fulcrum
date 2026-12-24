@@ -54,12 +54,12 @@ and report. Do not invent work to fill the time.
 - [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Next: run the backend tests once the database is back; see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [~] **N3 Lock tests.** Next: `tests/test_locks.py` is written but NEVER RUN (database frozen, OrbStack needs a restart the owner must allow). Run it, then drop each lock in `ledger.py` in turn (`exclusive=True` in `opening` and `archive_account`, `with_for_update` in `_lock_account`) and see it fail, restore, repeat 10 times. Real concurrent tests for the I10 and archive-versus-post locks (D-049), which are only reasoned today.
-- [ ] **N4 Known app gaps.** Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
+- [~] **N4 Known app gaps.** Next: the calendar is changed (redrawn when text size changes) but not seen on the simulator. Statement day is already in the app. Left: `POST /counterparties/{id}/opening` (lock the person first), merge categories (move transactions, rules, jobs, budget and subcategories; archive the old one), category icon and colour (columns exist, API does not), `apr_bps` on a card; then their screens. Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
   card; the calendar clipping when text size changes while the app is open. Check the API for each first.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
-- [ ] **N6 Statement import, backend.** Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
+- [~] **N6 Statement import, backend.** Next: the reader (`backend/app/statements.py`, no database) is being built first; tables, routes and commit follow when the database is back. Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
   idempotency. Tests on made-up statements, including hostile files. Then an independent security review.
 - [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
 - [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
@@ -76,8 +76,8 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
-- 2026-12-24 02:00 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
-- 2026-12-24 01:55 · N1 · `mobile` job in CI. Its four steps passed in a clean copy with Node 22.24; not yet run on GitHub (nothing is pushed). N3 written, not run: OrbStack froze at 01:10.
-- 2026-12-24 01:45 · N8, N9 · study and proposal written, D-102 and D-103 wait for the owner. Apple facts read from Apple's pages today; nothing tried on a phone.
-- 2026-12-24 01:30 · N5 · import design written, D-101 logged. A document; nothing to run. N1 and N3 are being built.
-- 2026-12-24 01:15 · set up this queue. Nothing in it started. The pull request for `launch-prep` passes the backend, compose and web checks.
+- 2026-12-24 01:34 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
+- 2026-12-24 01:34 · N1 · `mobile` job in CI. Its four steps passed in a clean copy with Node 22.24; not yet run on GitHub (nothing is pushed). N3 written, not run: OrbStack froze at 01:10.
+- 2026-12-24 01:13 · N8, N9 · study and proposal written, D-102 and D-103 wait for the owner. Apple facts read from Apple's pages today; nothing tried on a phone.
+- 2026-12-24 01:12 · N5 · import design written, D-101 logged. A document; nothing to run. N1 and N3 are being built.
+- 2026-12-24 01:07 · set up this queue. Nothing in it started. The pull request for `launch-prep` passes the backend, compose and web checks.

@@ -227,6 +227,7 @@ export function Calendar({ value, onChange, min, max }: { value: string; onChang
       {/* At large text sizes iOS draws the month wider than the card and ignores a set width. */}
       <View style={fontScale > 1.3 && { transform: [{ scale: 0.87 }], transformOrigin: "top left" }}>
       <DateTimePicker
+        key={fontScale} // iOS keeps the old layout when the text size changes; a new key draws it again
         mode="date"
         display="inline"
         value={toDate(value)}
