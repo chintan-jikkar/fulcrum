@@ -197,3 +197,18 @@ class RecurringRule(Base):
     remind_days: Mapped[int] = mapped_column(SmallInteger, server_default="2")
     is_active: Mapped[bool] = mapped_column(server_default="true")
     created_at: Mapped[datetime] = _created_at()
+
+
+class Budget(Base):
+    """A monthly amount for an expense category (§12, migration 0007)."""
+
+    __tablename__ = "budgets"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    category_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(server_default="monthly")
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    rollover: Mapped[bool] = mapped_column(server_default="false")
+    starts_on: Mapped[date]  # first of the month it was created
+    created_at: Mapped[datetime] = _created_at()

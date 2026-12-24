@@ -16,7 +16,10 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 ## Next step (2026-12-23, 20:45)
 
 A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
-fictional data (`docs/RUNBOOK.md`). Postgres works again. Go on with A4, then down the queue.
+fictional data (`docs/RUNBOOK.md`). Postgres works again.
+A4, A5 and A7 are done too (D-086 to D-088): 443 backend tests pass. Next in the backend: A6. The dev database is still
+at migration 0004. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
+with the same one drop each other's databases.
 
 B4 and B5: config and network code reviewed; screen edits only skimmed. Types and 7 tests pass. Seen on the simulator
 against a stub API only: the load-failure screen, Overview in light mode, the add-spend sheet. Not seen: every other
@@ -28,10 +31,10 @@ screen, saving, dark mode, large text, iPad.
 - [x] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
 - [x] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
 - [x] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
-- [ ] A4 Budgets per category (sec. 12)
-- [ ] A5 Net worth trend figure
+- [x] A4 Budgets per category (sec. 12)
+- [x] A5 Net worth trend figure
 - [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
-- [ ] A7 Edit a person: rename, and erase their name and contact while the ledger stays (`APP_STORE.md` R7)
+- [x] A7 Edit a person: rename, and erase their name and contact while the ledger stays (`APP_STORE.md` R7)
 
 ### B. App (one agent at a time)
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)

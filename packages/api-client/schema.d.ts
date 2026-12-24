@@ -120,6 +120,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Budgets
+         * @description Budgets in `month` (YYYY-MM, default this month).
+         */
+        get: operations["list_budgets_budgets_get"];
+        put?: never;
+        /** Create Budget */
+        post: operations["create_budget_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Budget */
+        post: operations["edit_budget_budgets__budget_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{budget_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Budget */
+        post: operations["delete_budget_budgets__budget_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -201,6 +256,43 @@ export interface paths {
         put?: never;
         /** Create Counterparty */
         post: operations["create_counterparty_counterparties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/counterparties/{counterparty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Counterparty */
+        post: operations["edit_counterparty_counterparties__counterparty_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/counterparties/{counterparty_id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase Counterparty
+         * @description Forget who a person was; the money history stays.
+         */
+        post: operations["erase_counterparty_counterparties__counterparty_id__erase_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -319,6 +411,26 @@ export interface paths {
          * @description The caller's transactions for a spreadsheet, voided ones included.
          */
         get: operations["export_csv_me_export_transactions_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Net Worth Trend
+         * @description Net worth at each month end, today last (1 to 60 months).
+         */
+        get: operations["net_worth_trend_net_worth_trend_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -836,6 +948,67 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** BudgetDeleted */
+        BudgetDeleted: {
+            /** Deleted */
+            deleted: boolean;
+        };
+        /** BudgetEdit */
+        BudgetEdit: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Rollover */
+            rollover?: boolean | null;
+        };
+        /** BudgetIn */
+        BudgetIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Rollover
+             * @default false
+             */
+            rollover: boolean;
+        };
+        /**
+         * BudgetOut
+         * @description One budget as it stands in the requested month.
+         */
+        BudgetOut: {
+            amount: components["schemas"]["Money"];
+            available: components["schemas"]["Money"];
+            carry: components["schemas"]["Money"];
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            left: components["schemas"]["Money"];
+            /** Rollover */
+            rollover: boolean;
+            spent: components["schemas"]["Money"];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Used Bps */
+            used_bps: number | null;
+            /** Used Display */
+            used_display: string | null;
+        };
         /** CardCredit */
         CardCredit: {
             available: components["schemas"]["Money"] | null;
@@ -957,6 +1130,16 @@ export interface components {
             /** Occurred On */
             occurred_on?: string | null;
         };
+        /**
+         * CounterpartyEdit
+         * @description Only the fields sent change; `contact: null` clears it.
+         */
+        CounterpartyEdit: {
+            /** Contact */
+            contact?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** CounterpartyIn */
         CounterpartyIn: {
             /** Name */
@@ -964,6 +1147,8 @@ export interface components {
         };
         /** CounterpartyOut */
         CounterpartyOut: {
+            /** Contact */
+            contact: string | null;
             /**
              * Id
              * Format: uuid
@@ -1175,6 +1360,16 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** NetWorthPoint */
+        NetWorthPoint: {
+            change: components["schemas"]["Money"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            net_worth: components["schemas"]["Money"];
         };
         /** OpeningIn */
         OpeningIn: {
@@ -1775,6 +1970,142 @@ export interface operations {
             };
         };
     };
+    list_budgets_budgets_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_budgets_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_budget_budgets__budget_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_budget_budgets__budget_id__delete_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDeleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories_categories_get: {
         parameters: {
             query?: never;
@@ -1988,6 +2319,76 @@ export interface operations {
             };
         };
     };
+    edit_counterparty_counterparties__counterparty_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterpartyEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_counterparty_counterparties__counterparty_id__erase_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     friend_ledger_counterparties__counterparty_id__ledger_get: {
         parameters: {
             query?: never;
@@ -2178,6 +2579,37 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    net_worth_trend_net_worth_trend_get: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

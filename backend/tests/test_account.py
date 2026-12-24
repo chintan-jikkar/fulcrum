@@ -28,7 +28,7 @@ from app.db import Base
 from app.idempotency import _user_exists
 from app.main import app
 from app.models.ledger import AccountSubtype, Category, CategoryKind, RecurringCadence
-from app.services import ledger, recurring
+from app.services import budgets, ledger, recurring
 from app.services.account import CSV_COLUMNS, csv_text
 from app.services.users import provision_user
 from tests.conftest import as_api_role
@@ -136,6 +136,7 @@ def make_login(api: TestClient, engine: Engine) -> Login:
             s, uid, name="Netflix", amount_minor=1549, funding_id=bank, category_id=food.id,
             cadence=RecurringCadence.monthly, next_due_on=DAY,
         )  # fmt: skip
+        budgets.create(s, uid, category_id=food.id, amount_minor=40000)
         s.commit()
     login = Login(api, sub, uid, bank, spend_id)
     assert login.post("/me", {"display_name": "Alex"}).status_code < 300  # leaves a stored key
