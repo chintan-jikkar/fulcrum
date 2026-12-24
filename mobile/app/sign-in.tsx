@@ -1,9 +1,10 @@
 // The only screen a signed-out phone can see. Two ways in: email and password, or a one-time
 // code by email (for people just invited, and forgotten passwords). No way to sign up.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, Group, LegalLinks } from "@/components/ui";
 import { authProblem, sendCode, signInWithCode, signInWithPassword, useSession } from "@/lib/auth";
 import type { Why } from "@/lib/session";
@@ -15,30 +16,34 @@ const NOTICE: Record<NonNullable<Why>, string> = {
   deleted: "Your account and data are deleted.",
 };
 
+const RESEND_MS = 60_000; // the provider sends one code a minute and ignores earlier requests
+
 export default function SignInScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { why } = useSession();
   const [mode, setMode] = useState<"password" | "code">("password");
-  const [sent, setSent] = useState(false); // a code was asked for
+  const [sentTo, setSentTo] = useState<string | null>(null); // the address a code was asked for
+  const [askedAt, setAskedAt] = useState(0); // when, or 0 once another may be asked for
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, setError, run: submit } = useSubmit();
 
   const address = email.trim();
+  const sent = sentTo === address; // a code belongs to one address: editing the email hides its step
+  useEffect(() => {
+    if (!askedAt) return;
+    const timer = setTimeout(() => setAskedAt(0), RESEND_MS);
+    return () => clearTimeout(timer);
+  }, [askedAt]);
+
   const run = async (work: () => Promise<void>) => {
-    if (busy || authProblem) return;
-    setError(null);
-    if (!address.includes("@")) return setError("Enter your email address.");
-    setBusy(true);
-    try {
+    if (authProblem) return;
+    await submit(async () => {
+      if (!address.includes("@")) return setError("Enter your email address.");
       await work();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    setBusy(false);
+    });
   };
 
   const signIn = () =>
@@ -55,12 +60,14 @@ export default function SignInScreen() {
   const ask = () =>
     run(async () => {
       await sendCode(address);
-      setSent(true);
+      if (!sent) setCode(""); // a code typed for another address is no use here
+      setSentTo(address);
+      setAskedAt(Date.now());
     });
 
   const swap = () => {
     setMode(mode === "password" ? "code" : "password");
-    setSent(false);
+    setSentTo(null);
     setPassword("");
     setCode("");
     setError(null);
@@ -115,6 +122,7 @@ export default function SignInScreen() {
         ) : sent ? (
           <View key="code">
             {field("Code from the email", {
+              defaultValue: code,
               onChangeText: setCode,
               keyboardType: "number-pad",
               textContentType: "oneTimeCode",
@@ -138,7 +146,7 @@ export default function SignInScreen() {
       ) : (
         <Button label={busy ? "Signing in…" : "Sign in"} onPress={signIn} filled disabled={busy || !!authProblem} />
       )}
-      {mode === "code" && sent && <Button label="Send a new code" onPress={ask} disabled={busy} />}
+      {mode === "code" && sent && <Button label="Send a new code" onPress={ask} disabled={busy || askedAt > 0} />}
       <Button label={mode === "password" ? "Use an emailed code instead" : "Use a password instead"} onPress={swap} />
       <LegalLinks />
     </ScrollView>

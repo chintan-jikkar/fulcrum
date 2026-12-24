@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
 
+import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, Group, SectionTitle } from "@/components/ui";
 import { ApiError, post } from "@/lib/api";
 import { session } from "@/lib/auth";
@@ -11,26 +12,17 @@ import { useColors } from "@/lib/theme";
 export default function DeleteAccountScreen() {
   const c = useColors();
   const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = async (work: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (e) {
-      // The data is gone but the sign-in is not: move to the screen that finishes the job.
-      if (e instanceof ApiError && e.code === "login_not_deleted") return session.gone();
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    setBusy(false);
-  };
+  const { busy, error, run } = useSubmit();
 
   const remove = () =>
     run(async () => {
-      await post("/me/delete", { confirm: "DELETE" });
+      try {
+        await post("/me/delete", { confirm: "DELETE" });
+      } catch (e) {
+        // The data is gone but the sign-in is not: move to the screen that finishes the job.
+        if (e instanceof ApiError && e.code === "login_not_deleted") return session.gone();
+        throw e;
+      }
       await session.end("deleted");
     });
 

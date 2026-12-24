@@ -1,9 +1,9 @@
 // Shown when the account's data is already deleted (the server answered 410, or deletion got
 // only half way). The session is kept just long enough to remove the sign-in as well.
-import { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, LegalLinks } from "@/components/ui";
 import { post } from "@/lib/api";
 import { authOff, session, signOut } from "@/lib/auth";
@@ -12,21 +12,13 @@ import { useColors } from "@/lib/theme";
 export default function AccountDeletedScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, run } = useSubmit();
 
-  const finish = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
+  const finish = () =>
+    run(async () => {
       await post("/me/delete", { confirm: "DELETE" }); // safe to repeat
       await session.end("deleted");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(false);
-    }
-  };
+    });
 
   return (
     <ScrollView

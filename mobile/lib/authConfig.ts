@@ -32,5 +32,7 @@ export function authConfig(url: string | undefined, key: string | undefined, dev
 /** A privacy or support link that is safe to show, or null. */
 export function linkUrl(configured: string | undefined, mail = false): string | null {
   const url = (configured ?? "").trim();
-  return url.startsWith("https://") || (mail && url.startsWith("mailto:")) ? url : null;
+  // By pattern: React Native's URL class is not a full one. There must be a host, or an address.
+  const ok = /^https:\/\/[^\s/?#]+/.test(url) || (mail && /^mailto:[^\s@?]+@[^\s@?]+/.test(url));
+  return ok ? url : null;
 }

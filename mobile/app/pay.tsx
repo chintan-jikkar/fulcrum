@@ -19,8 +19,8 @@ function Row({ title, lines, figure, note, first, onPress }: { title: string; li
     <>
       <View style={styles.rowBody}>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{title}</Text>
-        {lines.map((l) => (
-          <Text key={l} style={{ color: c.muted, fontSize: 13 }}>{l}</Text>
+        {lines.map((l, i) => (
+          <Text key={i} style={{ color: c.muted, fontSize: 13 }}>{l}</Text>
         ))}
       </View>
       {figure && (

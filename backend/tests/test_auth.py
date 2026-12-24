@@ -118,12 +118,14 @@ def test_bad_tokens_are_401_with_one_message_and_write_nothing(
     )
     hs_head = b64(json.dumps({"alg": "HS256", "typ": "JWT", "kid": "es"}).encode())
     hs_sig = b64(hmac.digest(public_pem, f"{hs_head}.{body}".encode(), "sha256"))
+    list_head = b64(json.dumps({"alg": "ES256", "typ": "JWT", "kid": ["es"]}).encode())
     bad = {
         "wrong key": token(OTHER),
         "kid of another key": token(ES, kid="rs"),
         "unknown kid": token(kid="nope"),
         "no kid": token(kid=None),
         "hs256 signed with the public key": f"{hs_head}.{body}.{hs_sig}",
+        "kid that is a list": f"{list_head}.{body}.{sig}",
         "alg none": token(None, "none"),
         "other rsa hash": token(RSA, "RS512", "rs"),
         "expired": token(exp=time.time() - 60),
