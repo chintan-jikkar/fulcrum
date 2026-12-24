@@ -150,7 +150,13 @@ function Vault({ id }: { id: string }) {
         <Text style={{ color: c.muted, fontSize: 13 }}>{label}</Text>
         <Text style={{ color: c.text, fontSize: 18, fontVariant: ["tabular-nums"] }}>{value}</Text>
       </View>
-      <Pressable onPress={() => copy(label, raw)} accessibilityRole="button" accessibilityLabel={`Copy ${label.toLowerCase()}`} style={styles.copy}>
+      <Pressable
+        onPress={() => copy(label, raw)}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel={`Copy ${label.toLowerCase()}`}
+        style={[styles.copy, busy && { opacity: 0.7 }]}
+      >
         <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>Copy</Text>
       </Pressable>
     </View>

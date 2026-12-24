@@ -175,8 +175,9 @@ test("a release build needs https and a publishable key", () => {
   assert.equal(authConfig("https://p.example/auth/v1/", jwt("anon"), false).url, "https://p.example/auth/v1");
   assert.equal(linkUrl("http://x.example"), null);
   assert.equal(linkUrl(" https://x.example/privacy "), "https://x.example/privacy");
-  for (const empty of [undefined, "", "https://", "https:///privacy", "https://?a", "mailto:", "mailto:help"]) {
+  for (const empty of [undefined, "", "https://", "https:///privacy", "https://?a", "mailto:", "mailto:help", "https://x.example\n@evil.example/", "https://x.example/a b", "mailto:help@example.com x"]) {
     assert.equal(linkUrl(empty, true), null, empty);
   }
   assert.equal(linkUrl("mailto:help@example.com", true), "mailto:help@example.com");
+  assert.equal(linkUrl("mailto:help@example.com?subject=Hi", true), "mailto:help@example.com?subject=Hi");
 });
