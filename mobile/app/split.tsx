@@ -21,7 +21,7 @@ function Stepper({ who, value, onChange, color }: { who: string; value: number; 
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - 1))} accessibilityLabel={`One share fewer for ${who}`} style={styles.step}>
         <Text style={{ color, fontSize: 24, fontWeight: "600" }}>−</Text>
       </Pressable>
-      <Text accessibilityLabel={`${value} shares for ${who}`} style={{ color, fontSize: 17, fontWeight: "700", minWidth: 20, textAlign: "center" }}>{value}</Text>
+      <Text accessibilityLabel={`${value} ${value === 1 ? "share" : "shares"} for ${who}`} style={{ color, fontSize: 17, fontWeight: "700", minWidth: 20, textAlign: "center" }}>{value}</Text>
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(99, value + 1))} accessibilityLabel={`One share more for ${who}`} style={styles.step}>
         <Text style={{ color, fontSize: 24, fontWeight: "600" }}>+</Text>
       </Pressable>
