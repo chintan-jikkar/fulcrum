@@ -26,9 +26,7 @@ then D2. The dev database was
 at migration 0004 when last checked; the new routes need `alembic upgrade head`. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
 
-B4 and B5: config and network code reviewed; screen edits only skimmed. Types and 7 tests pass. Seen on the simulator
-against a stub API only: the load-failure screen, Overview in light mode, the add-spend sheet. Not seen: every other
-screen, saving, dark mode, large text, iPad.
+B4 and B5: see their lines in the queue.
 
 ## Queue
 
@@ -44,8 +42,8 @@ screen, saving, dark mode, large text, iPad.
 ### B. App (one agent at a time)
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
 - [~] B2 Sign-in, sign-out, session storage, export and delete account, privacy and support links (`dc4877d`, `3c2f41b`). Code reviewed, types and 20 tests pass; never run against a real provider. To log: an expired session erases saved cards, like sign-out
-- [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
-- [~] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
+- [~] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
+- [~] B4 Quality pass: every main screen seen working on the iPhone 18 Pro simulator against the real API (2026-12-23); five fixes. Not checked: iPad (needs the owner to approve the simulator), real sign-in, card reveal, archiving an account, name and time zone edits, largest text on the detail, split and edit forms. Needs a real iPhone: Face ID, reminder delivery, screenshots blocked
 - [~] B5 Release config (`f1c8e80`): reviewed. Waits for the final name and bundle id, and for a native build to check icon, privacy manifest and permission texts
 
 ### C. Store and legal
