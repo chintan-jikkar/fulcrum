@@ -62,9 +62,9 @@ and report. Do not invent work to fill the time.
 - [ ] **N6 Statement import, backend.** Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
   idempotency. Tests on made-up statements, including hostile files. Then an independent security review.
 - [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
-- [ ] **N8 Wallet screenshots and tap-to-pay, study.** Check Apple's current documentation for on-device text recognition and
+- [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
   FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
-- [ ] **N9 Two-sided splits, proposal.** What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
+- [x] **N9 Two-sided splits, proposal.** (`docs/TWO_SIDED_SPLITS.md`, D-103) What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
   owner to decide on; no code (D-078).
 - [ ] **N10 App Store screenshots.** With fictional data and no app name in the picture, at the sizes in `APP_STORE.md`, in `docs/store/`.
 - [ ] **N11 Close.** Full tests, review of the whole branch, `APP_STORE.md`, privacy text and `CHECKPOINT.md` updated for what was added.
@@ -76,5 +76,6 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-24 01:45 · N8, N9 · study and proposal written, D-102 and D-103 wait for the owner. Apple facts read from Apple's pages today; nothing tried on a phone.
 - 2026-12-24 01:30 · N5 · import design written, D-101 logged. A document; nothing to run. N1 and N3 are being built.
 - 2026-12-24 01:15 · set up this queue. Nothing in it started. The pull request for `launch-prep` passes the backend, compose and web checks.
