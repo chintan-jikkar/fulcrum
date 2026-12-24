@@ -2543,6 +2543,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Issuers",
         "tags": [
           "book",

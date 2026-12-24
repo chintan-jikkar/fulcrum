@@ -229,7 +229,7 @@ for _action in ("archive", "unarchive"):
 
 
 @router.get("/brands/issuers", tags=["brands"])
-def list_issuers() -> list[BrandOut]:
+def list_issuers(_: UserId) -> list[BrandOut]:
     """Banks a card or account can be tied to as its issuer (D-077)."""
     return [b for b in (brand_out(i) for i in ISSUERS) if b is not None]
 

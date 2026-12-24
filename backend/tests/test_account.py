@@ -8,6 +8,7 @@ import csv
 import io
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated, Any
@@ -24,6 +25,7 @@ from app import identity
 from app.auth import current_sub
 from app.config import settings
 from app.db import Base
+from app.idempotency import _user_exists
 from app.main import app
 from app.models.ledger import AccountSubtype, Category, CategoryKind, RecurringCadence
 from app.services import ledger, recurring
@@ -42,6 +44,7 @@ class Login:
     sub: str
     uid: uuid.UUID
     bank: uuid.UUID
+    spend: uuid.UUID
 
     def get(self, path: str) -> httpx.Response:
         r: httpx.Response = self.api.get(path, headers={"X-Sub": self.sub})
@@ -108,18 +111,23 @@ def make_login(api: TestClient, engine: Engine) -> Login:
         s.add(child)
         s.flush()
         ledger.opening(s, uid, account_id=bank, amount_minor=150000, occurred_on=DAY)
+        s.commit()  # its own created_at, which orders the CSV
         spend = ledger.spend(
             s, uid, funding_id=bank, amount_minor=4005, category_id=child.id, occurred_on=DAY,
             memo="=1+1",
         )  # fmt: skip
+        spend_id = spend.id
+        s.commit()
         ledger.refund(
-            s, uid, funding_id=bank, amount_minor=1000, occurred_on=DAY, refund_of_id=spend.id
+            s, uid, funding_id=bank, amount_minor=1000, occurred_on=DAY, refund_of_id=spend_id
         )
+        s.commit()
         wrong = ledger.spend(
             s, uid, funding_id=bank, amount_minor=700, category_id=food.id, occurred_on=DAY,
             memo="wrong",
         )  # fmt: skip
         ledger.void(s, uid, wrong.id)
+        s.commit()
         sam = ledger.create_counterparty(s, uid, name="Sam", contact="sam@example.com").id
         ledger.lend(
             s, uid, counterparty_id=sam, funding_id=bank, amount_minor=2000, occurred_on=DAY
@@ -129,7 +137,7 @@ def make_login(api: TestClient, engine: Engine) -> Login:
             cadence=RecurringCadence.monthly, next_due_on=DAY,
         )  # fmt: skip
         s.commit()
-    login = Login(api, sub, uid, bank)
+    login = Login(api, sub, uid, bank, spend_id)
     assert login.post("/me", {"display_name": "Alex"}).status_code < 300  # leaves a stored key
     return login
 
@@ -348,6 +356,52 @@ def test_only_confirmed_markers_expire(engine: Engine, a: Login) -> None:
         c.rollback()
     assert old not in left
     assert {stuck, a.sub} <= left
+
+
+# --- Deletion racing other requests ------------------------------------------------------------
+
+
+@pytest.fixture
+def pool() -> Iterator[ThreadPoolExecutor]:
+    with ThreadPoolExecutor(1) as p:
+        yield p
+
+
+def waits(f: Future[httpx.Response]) -> bool:
+    return not wait([f], timeout=0.5).done
+
+
+def test_deletion_waits_for_a_write_in_progress_and_removes_it(
+    engine: Engine, a: Login, provider: Provider, pool: ThreadPoolExecutor
+) -> None:
+    with Session(engine) as s:
+        assert _user_exists(s, a.uid)  # what every write does first
+        deletion = pool.submit(a.delete)
+        blocked = waits(deletion)
+        ledger.set_memo(s, a.uid, a.spend, "late")
+        s.commit()
+    assert blocked
+    assert deletion.result(10).status_code == 200
+    assert [name for name, found in rows(engine, a.uid).items() if found] == []
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_request_during_a_deletion_waits_and_gets_410(
+    engine: Engine, api: TestClient, a: Login, pool: ThreadPoolExecutor, known: bool
+) -> None:
+    """Also for a login that never made a request, which has no user row to wait on."""
+    login = a if known else Login(api, f"new|{uuid.uuid4()}", a.uid, a.bank, a.spend)
+    with engine.connect() as c:
+        c.execute(text("SELECT delete_account(:s)"), {"s": login.sub})
+        request = pool.submit(login.post, "/me", {"display_name": "Late"})
+        blocked = waits(request)
+        c.commit()
+    assert request.result(10).status_code == 410
+    if not known:
+        assert blocked
+    with engine.connect() as c:
+        n = c.execute(text("SELECT count(*) FROM users WHERE auth_sub = :s"), {"s": login.sub})
+        assert n.scalar_one() == 0
 
 
 # --- The API's database role (migration 0006) -----------------------------------------------

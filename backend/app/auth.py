@@ -144,7 +144,7 @@ def current_user_id(
     The name is a placeholder the user edits (POST /me): nothing else in the token is trusted.
 
     A deleted account answers 410 while its old token lasts, instead of quietly starting an empty
-    one. The check comes after provisioning, whose insert waits for a deletion in progress.
+    one. The check comes after provisioning, which waits for a deletion in progress.
     """
     with Session(engine) as s:
         user_id = provision_user(s, sub, "You", "America/New_York").id

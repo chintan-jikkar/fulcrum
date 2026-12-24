@@ -3,6 +3,8 @@
 Tokens are signed here with throwaway keys; only the JWKS download is faked.
 """
 
+import base64
+import hmac
 import json
 import os
 import subprocess
@@ -74,6 +76,10 @@ def token(key: Any = ES, alg: str = "ES256", kid: str | None = "es", **claims: A
     return jwt.encode(body, key, algorithm=alg, headers={"kid": kid} if kid else None)
 
 
+def b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
 def status(c: TestClient, tok: str) -> int:
     code: int = c.get("/me", headers={"Authorization": f"Bearer {tok}"}).status_code
     return code
@@ -103,17 +109,20 @@ def test_name_and_email_claims_are_not_copied(real: TestClient) -> None:
 def test_bad_tokens_are_401_with_one_message_and_write_nothing(
     real: TestClient, engine: Engine
 ) -> None:
-    public_pem = ES.public_key().public_bytes(
-        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
-    )
     good = token()
     head, body, sig = good.split(".")
+    # By hand: PyJWT refuses to sign with a public key, an attacker's tool does not.
+    public_pem = ES.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    hs_head = b64(json.dumps({"alg": "HS256", "typ": "JWT", "kid": "es"}).encode())
+    hs_sig = b64(hmac.digest(public_pem, f"{hs_head}.{body}".encode(), "sha256"))
     bad = {
         "wrong key": token(OTHER),
         "kid of another key": token(ES, kid="rs"),
         "unknown kid": token(kid="nope"),
         "no kid": token(kid=None),
-        "hs256 signed with the public key": token(public_pem, "HS256"),
+        "hs256 signed with the public key": f"{hs_head}.{body}.{hs_sig}",
         "alg none": token(None, "none"),
         "other rsa hash": token(RSA, "RS512", "rs"),
         "expired": token(exp=time.time() - 60),

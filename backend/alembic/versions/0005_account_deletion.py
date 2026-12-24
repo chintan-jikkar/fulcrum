@@ -45,6 +45,10 @@ def upgrade() -> None:
         DECLARE
             uid uuid;
         BEGIN
+            -- A login with no user row yet has nothing to lock, so its first request
+            -- (provision_user) and this function meet on the login's name instead.
+            PERFORM pg_advisory_xact_lock(hashtextextended(p_auth_sub, 0));
+
             DELETE FROM account_deletions WHERE identity_deleted_at < now() - interval '30 days';
             INSERT INTO account_deletions (auth_sub) VALUES (p_auth_sub) ON CONFLICT DO NOTHING;
 

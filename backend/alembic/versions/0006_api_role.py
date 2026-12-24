@@ -55,9 +55,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # In this database only; the role itself may be in use by others on the server.
+    # In this database only; the role itself may be in use by others on the server. Not DROP
+    # OWNED: a hosted database's owner is no superuser and may not run it for another role.
     op.execute("""
-        DROP OWNED BY parity_api;
+        REVOKE ALL ON ALL TABLES IN SCHEMA public FROM parity_api;
+        REVOKE ALL ON FUNCTION delete_account(text) FROM parity_api;
+        REVOKE ALL ON SCHEMA public FROM parity_api;
         DO $$ BEGIN
             EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO PUBLIC', current_database());
         END $$;
