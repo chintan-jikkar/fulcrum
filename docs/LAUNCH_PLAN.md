@@ -21,8 +21,9 @@ A4 to A7 are done too (D-086 to D-091): 494 backend tests pass. The backend half
 review found no tenant leak or sign-in bypass; its six findings are fixed and tested. Not checked: a real Supabase
 project, a restore onto a brand-new server. Dependencies audited 2026-12-23: two backend packages updated; left are Pillow's
 ImageMath bug (no fix out, not used here) and minimatch in Expo's build tools (not shipped; do not run `npm audit fix
---force`, it downgrades Expo). B3 is done. The demo database was backed up and moved to 0008. Next: the app
-half of D1, then the owner list below. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
+--force`, it downgrades Expo). B3, D1 and D2 are done and the demo
+database was backed up and moved to 0008. **What is left needs the owner first** (list below); then a real sign-in, the
+first deploy, a native build and a check on a real iPhone. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
 
 B4 and B5: see their lines in the queue.
@@ -41,8 +42,8 @@ B4 and B5: see their lines in the queue.
 ### B. App (one agent at a time)
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
 - [~] B2 Sign-in, sign-out, session storage, export and delete account, privacy and support links (`dc4877d`, `3c2f41b`). Code reviewed, types and 20 tests pass; never run against a real provider. (D-092 to D-094)
-- [x] B3 Budgets, net worth trend, pay (jobs, shifts, paydays), rename or erase a person: built and seen working on the simulator against the real API (2026-12-23). Not seen: a trend with one point or none, dark mode beyond Overview
-- [~] B4 Quality pass: every main screen seen working on the iPhone 18 Pro simulator against the real API (2026-12-23); five fixes. Not checked: iPad (needs the owner to approve the simulator), real sign-in, card reveal. Known: the calendar clips its right edge at the largest text. Needs a real iPhone: Face ID, reminder delivery, screenshots blocked
+- [x] B3 Budgets, net worth trend, pay (jobs, shifts, paydays), rename or erase a person: built and seen working on the simulator against the real API (2026-12-23)
+- [~] B4 Quality pass: every main screen seen working on the iPhone 18 Pro simulator against the real API (2026-12-23); five fixes. Not checked: iPad (needs the owner to approve the simulator), real sign-in, card reveal. To check on a native build: a link that starts the app from closed (in Expo Go it lands on Overview), and a reminder tap that does the same. Needs a real iPhone: Face ID, reminder delivery, screenshots blocked
 - [~] B5 Release config (`f1c8e80`): reviewed. Waits for the final name and bundle id, and for a native build to check icon, privacy manifest and permission texts
 
 ### C. Store and legal
@@ -50,8 +51,8 @@ B4 and B5: see their lines in the queue.
 - [x] C2 Privacy policy, support page, privacy label answers, listing text, review notes
 
 ### D. Finish
-- [~] D1 Full test run, security review, code review: backend and app done, findings fixed (`6f31e24`, `133b374`, and the null/no-store fix after it); 494 backend and 23 app tests pass. Left: see the app fixes working on the simulator
-- [~] D2 `CHECKPOINT.md` refreshed, decisions logged (D-092 to D-099), legal drafts updated for pay and budgets; finish after the app half of D1
+- [x] D1 Full test run, security review, code review: findings fixed (`6f31e24`, `133b374`, `08f00b9`, `e732dde`); 494 backend and 23 app tests pass; the app fixes were seen working on the simulator (2026-12-23)
+- [x] D2 `CHECKPOINT.md` refreshed, decisions logged (D-092 to D-100), legal drafts updated, owner list below
 
 ## Only the owner can do
 
