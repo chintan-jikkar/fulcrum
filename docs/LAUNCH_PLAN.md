@@ -13,30 +13,21 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - Two agents never edit the same directory at the same time.
 - A thing is `[x]` only when its checks were run and passed. Write what was not checked.
 
-## Next step (2026-12-23, 13:40)
+## Next step (2026-12-23, 20:45)
 
-**Blocked on the Mac, not the code.** The compose Postgres answers one query, then freezes when the tests connect.
-Seen today: running on battery and going to sleep every few minutes, load average over 140, swap nearly full, disk
-98% full, and a simulator booted since about 05:45 whose processes keep restarting. OrbStack was running before this
-work: restart it only with the owner's yes.
+A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
+fictional data (`docs/RUNBOOK.md`). Postgres works again. Go on with A4, then down the queue.
 
-1. A1 to A3 (`ae0ca1b`, `b0b3e89`) and `tests/test_account.py`: **no database test has run on any of it**. Once
-   Postgres answers: `backend/ptest.sh`, then fix what fails. Run so far without a database: ruff, mypy, the CSV
-   formula tests and the production start-up tests, all passing.
-2. `tests/test_account.py` covers export, deletion (two tenants, rollback, provider failure and retry) and the
-   `parity_api` role. Still to write: a deletion racing a write in progress; the Dockerfile's separate migration step
-   and healthcheck; `docs/RUNBOOK.md` with a rehearsed restore; the regenerated API client.
-3. B4 (`73e4901`) and B5 (`f1c8e80`): config and network code reviewed; screen edits only skimmed. Types and 7 tests pass.
-   Seen on the simulator against a stub API only: the load-failure screen, Overview in light mode, the add-spend
-   sheet. Not seen: every other screen, saving, dark mode, large text, iPad. The simulator is shut down.
-   Free disk was 3.3 to 4.5 GB on 2026-12-23: free some space before running the simulator again.
+B4 and B5: config and network code reviewed; screen edits only skimmed. Types and 7 tests pass. Seen on the simulator
+against a stub API only: the load-failure screen, Overview in light mode, the add-spend sheet. Not seen: every other
+screen, saving, dark mode, large text, iPad.
 
 ## Queue
 
 ### A. Backend (one agent at a time)
-- [~] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
-- [~] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
-- [~] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
+- [x] A1 Auth: verify the provider's JWT by JWKS (issuer, audience, expiry, algorithm allow-list), provider set by env; refuse to start with `DEV_AUTH_SUB` in production; CORS
+- [x] A2 Export (JSON, CSV of transactions) and account deletion (one-transaction tenant purge, sec. 7), with two-tenant tests
+- [x] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
 - [ ] A4 Budgets per category (sec. 12)
 - [ ] A5 Net worth trend figure
 - [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
@@ -58,9 +49,6 @@ work: restart it only with the owner's yes.
 - [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
 
 ## Only the owner can do
-
-**Now, to unblock the tests:** plug the Mac in and keep it awake, shut down the iOS simulator, free some disk space,
-and restart OrbStack (or tell a session it may).
 
 Details and sources: `docs/APP_STORE.md` section 6.
 

@@ -1,10 +1,10 @@
 # Runbook
 
-**The restore below has NOT been rehearsed yet.** Do not rely on it until a row in this table says it passed.
+**The restore was rehearsed locally, not yet on the real host.** Repeat it there before the first real user.
 
 | Date | Who | Backup used | Result |
 |------|-----|-------------|--------|
-|      |     |             |        |
+| 2026-12-23 | Claude session | Fictional seed data, 1 user, 29 transactions; same local Postgres 16 server, owner without superuser rights | Passed: counts, invariants, rights and every account balance identical; account deletion works on the copy. A brand-new server was not tried |
 
 Hosting is not chosen (O-2), so run these however the host runs a container and reaches Postgres 16.
 Two connections are used:
