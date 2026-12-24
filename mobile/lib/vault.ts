@@ -10,7 +10,8 @@
 //  - Passcode but no biometrics: the Keychain flag above doesn't support the passcode, so the app
 //    asks for the passcode first. That check is made by the app, not enforced by the Keychain.
 //
-// Keychain items survive deleting the app, so the first run of a new install wipes the vault.
+// Keychain items survive deleting the app, so the first run of a new install wipes the vault
+// and the signed-in session.
 // Sign-out and account deletion must call wipeVault().
 import { File, Paths } from "expo-file-system";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -51,30 +52,39 @@ export async function wipeVault(): Promise<void> {
   await SecureStore.deleteItemAsync(INDEX, BASE);
 }
 
+// The signed-in session (lib/auth.ts) is kept in the Keychain too: this device only, so it is
+// never in a backup or iCloud. Defined here so a fresh install can clear it.
+export const SESSION_KEY = "session";
+export const SESSION_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainService: "parity.session",
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
+
 // This file lives in the app's own storage, which deleting the app does erase.
 async function wipeIfFreshInstall(): Promise<void> {
   if (Platform.OS === "web") return;
   const installed = new File(Paths.document, "installed.txt");
   if (installed.exists) return;
+  await SecureStore.deleteItemAsync(SESSION_KEY, SESSION_OPTIONS);
   await wipeVault();
   installed.create();
 }
 // Runs once as the app starts; reading and saving wait for it.
-const ready = wipeIfFreshInstall();
-ready.catch(() => {}); // the error comes back to whoever next uses the vault
+export const vaultReady = wipeIfFreshInstall();
+vaultReady.catch(() => {}); // the error comes back to whoever next uses the vault
 
 export async function hasPasscode(): Promise<boolean> {
   return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
 }
 
 export async function readMask(accountId: string): Promise<Mask | null> {
-  await ready;
+  await vaultReady;
   const raw = await SecureStore.getItemAsync(maskKey(accountId), BASE);
   return raw ? (JSON.parse(raw) as Mask) : null;
 }
 
 export async function saveCard(accountId: string, card: Card): Promise<void> {
-  await ready;
+  await vaultReady;
   if (!(await hasPasscode())) throw new Error("Set a passcode on this iPhone first.");
   const bio = SecureStore.canUseBiometricAuthentication();
   await removeCard(accountId); // start clean, so an old lock setting can't linger

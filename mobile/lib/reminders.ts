@@ -75,3 +75,18 @@ export function syncReminders(book: Book): Promise<void> {
   queue = queue.then(() => run(book)).catch((e) => console.warn(`${PREFIX} could not schedule reminders`, e));
   return queue;
 }
+
+/** On sign-out: nothing of this user's stays scheduled or on screen, and the switch goes off. */
+export function cancelReminders(): Promise<void> {
+  if (Platform.OS === "web") return queue;
+  // Queued behind any sync already running, so that one cannot schedule again afterwards.
+  queue = queue
+    .then(async () => {
+      if (saved.exists) saved.writeSync("off");
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      await Notifications.dismissAllNotificationsAsync();
+      Notifications.clearLastNotificationResponse();
+    })
+    .catch((e) => console.warn(`${PREFIX} could not cancel reminders`, e));
+  return queue;
+}

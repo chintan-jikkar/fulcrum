@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { session, useSession } from '@/lib/auth';
+import '@/lib/cleanup'; // says what to erase when the user leaves
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -20,15 +22,21 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  // Nothing to load first, so the splash screen goes as soon as the app has drawn.
+  const { phase } = useSession();
   useEffect(() => {
-    SplashScreen.hideAsync();
+    session.restore();
   }, []);
+  // The splash screen stays until we know whether someone is signed in.
+  useEffect(() => {
+    if (phase !== 'loading') SplashScreen.hideAsync();
+  }, [phase]);
+  if (phase === 'loading') return null;
 
   return (
     <>
       <RootLayoutNav />
-      {Platform.OS !== 'web' && <ReminderTaps />}
+      {/* Only when signed in; a reminder tapped earlier waits until then. */}
+      {Platform.OS !== 'web' && phase === 'in' && <ReminderTaps />}
     </>
   );
 }
@@ -47,27 +55,39 @@ function ReminderTaps() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const { phase } = useSession();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {/* Every screen is listed inside a guard: a link or a reminder cannot open one that the
+          current phase does not allow. A new screen file must be added here. */}
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="add"
-          // The sheet draws its own top bar (app/add.tsx): the system's see-through sheet header
-          // covered the first row of the form.
-          options={{ presentation: 'modal', headerShown: false }}
-        />
-        <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="split" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
-        <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
-        <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Protected guard={phase === 'in'}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="add"
+            // The sheet draws its own top bar (app/add.tsx): the system's see-through sheet header
+            // covered the first row of the form.
+            options={{ presentation: 'modal', headerShown: false }}
+          />
+          <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="split" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
+          <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
+          <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="delete-account" options={{ title: 'Delete account', headerBackTitle: 'Profile' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={phase === 'out'}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={phase === 'gone'}>
+          <Stack.Screen name="account-deleted" options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

@@ -26,7 +26,16 @@ const set = (next: Partial<State>) => {
   listeners.forEach((l) => l());
 };
 
+let run = 0; // goes up when the user changes, so an older load is thrown away
+
+/** Forget everything loaded, on sign-out. */
+export function resetBook() {
+  run++;
+  set({ book: null, error: null, loading: false });
+}
+
 export async function refreshBook(): Promise<void> {
+  const mine = run;
   set({ loading: true });
   try {
     const [accounts, summary, transactions, categories, people, profile, rules] = await Promise.all([
@@ -38,6 +47,7 @@ export async function refreshBook(): Promise<void> {
       get<Profile>("/me"),
       get<Rule[]>("/recurring"),
     ]);
+    if (mine !== run) return;
     const book = { accounts, summary, transactions, categories, people, profile, rules };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
@@ -46,6 +56,7 @@ export async function refreshBook(): Promise<void> {
       if (a.subtype === "credit_card" && !a.is_active) removeCard(a.id).catch(() => {});
     }
   } catch (e) {
+    if (mine !== run) return;
     set({ error: e instanceof Error ? e.message : String(e), loading: false });
   }
 }

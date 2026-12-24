@@ -1,9 +1,11 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, View, type ViewStyle } from "react-native";
 
 import { type Account, type Brand, logoUrl } from "@/lib/api";
+import { authOff, signOut } from "@/lib/auth";
+import { linkUrl } from "@/lib/authConfig";
 import { refreshBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 
@@ -98,9 +100,68 @@ export function Loading({ error }: { error: string | null }) {
           <Pressable onPress={refreshBook} accessibilityRole="button" style={{ marginTop: 8, padding: 12 }}>
             <Text style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Try again</Text>
           </Pressable>
+          {/* A way out when nothing loads, such as a sign-in the server refuses. */}
+          {!authOff && (
+            <Pressable onPress={confirmSignOut} accessibilityRole="button" style={{ padding: 12 }}>
+              <Text style={{ color: c.a, fontSize: 17 }}>Sign out</Text>
+            </Pressable>
+          )}
         </>
       ) : (
         <ActivityIndicator accessibilityLabel="Loading" />
+      )}
+    </View>
+  );
+}
+
+export function confirmSignOut() {
+  Alert.alert("Sign out?", "Saved card details are erased from this iPhone and reminders are turned off.", [
+    { text: "Cancel", style: "cancel" },
+    { text: "Sign out", style: "destructive", onPress: () => signOut() },
+  ]);
+}
+
+/** A full-width button. `filled` for the main action; `color` for a quieter one. */
+export function Button({ label, onPress, filled, color, disabled }: { label: string; onPress: () => void; filled?: boolean; color?: string; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [styles.button, { backgroundColor: filled ? (color ?? c.hero) : c.card, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}
+    >
+      <Text style={{ color: filled ? "#fff" : (color ?? c.a), fontSize: 16, fontWeight: "600", textAlign: "center" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const LINKS = [
+  { label: "Privacy policy", url: linkUrl(process.env.EXPO_PUBLIC_PRIVACY_URL) },
+  { label: "Support", url: linkUrl(process.env.EXPO_PUBLIC_SUPPORT_URL, true) },
+];
+
+/** Privacy and support. A build without an address says so instead of showing a dead link. */
+export function LegalLinks() {
+  const c = useColors();
+  return (
+    <View style={{ marginTop: 14 }}>
+      {LINKS.map(({ label, url }) =>
+        url ? (
+          <Pressable
+            key={label}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(url).catch(() => Alert.alert("Couldn't open the page", url))}
+            style={styles.link}
+          >
+            <Text style={{ color: c.a, fontSize: 16 }}>{label}</Text>
+          </Pressable>
+        ) : (
+          <Text key={label} style={{ color: c.warn, fontSize: 14, textAlign: "center", paddingVertical: 8 }}>
+            {`${label}: no address in this build.`}
+          </Text>
+        ),
       )}
     </View>
   );
@@ -144,6 +205,8 @@ export const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2 },
+  button: { marginTop: 12, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10 },
+  link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
 
 /** "2026-12-20" ↔ a local Date at midnight. Local parts, so the day never shifts with the time zone. */

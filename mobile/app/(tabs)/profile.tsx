@@ -1,6 +1,7 @@
 // Profile: who you are at the top, then everything you can set, in groups:
 // Account (name, timezone) · Money (accounts and cards, archived) · Spending (categories,
-// subscriptions) · App (appearance, server, version). Colours follow the phone.
+// subscriptions) · App (appearance, server, version) · Your data (export, delete, privacy).
+// Colours follow the phone.
 import Constants from "expo-constants";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -8,9 +9,11 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
-import { Group, Mark, SectionTitle, accountFallback, Loading } from "@/components/ui";
+import { Group, Mark, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
+import { authOff, useSession } from "@/lib/auth";
 import { refreshBook, useBook } from "@/lib/book";
+import { shareExport } from "@/lib/export";
 import { remindersOn, setReminders } from "@/lib/reminders";
 import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
 
@@ -71,6 +74,8 @@ export default function ProfileScreen() {
   const { book, error: loadError } = useBook();
   const [look, setLookState] = useState(getLook);
   const [reminders, setRemindersState] = useState(remindersOn);
+  const [exporting, setExporting] = useState(false);
+  const { email } = useSession();
   if (!book) return <Loading error={loadError} />;
   const { profile } = book;
   const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -120,6 +125,17 @@ export default function ProfileScreen() {
     }
   };
 
+  const exportData = async (kind: "json" | "csv") => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await shareExport(kind);
+    } catch (e) {
+      Alert.alert("Couldn't export", e instanceof Error ? e.message : String(e));
+    }
+    setExporting(false);
+  };
+
   const editName = () =>
     Alert.prompt("Your name", undefined, (name) => name?.trim() && saveProfile({ display_name: name.trim() }), "plain-text", profile.display_name);
 
@@ -161,6 +177,8 @@ export default function ProfileScreen() {
       <Group>
         <Row first icon="person.fill" label="Name" detail={profile.display_name} onPress={editName} />
         <Row icon="globe" label="Timezone" detail={profile.timezone} onPress={editZone} />
+        {!authOff && <Row icon="envelope.fill" label="Signed in as" detail={email} />}
+        {!authOff && <Row icon="rectangle.portrait.and.arrow.right" label="Sign out" onPress={confirmSignOut} />}
       </Group>
 
       <SectionTitle>Money</SectionTitle>
@@ -235,6 +253,14 @@ export default function ProfileScreen() {
         <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
         <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>
+      <SectionTitle>Your data</SectionTitle>
+      <Group>
+        <Row first icon="square.and.arrow.up" label="Export everything (JSON)" onPress={() => exportData("json")} />
+        <Row icon="tablecells" label="Export transactions (CSV)" onPress={() => exportData("csv")} />
+        <Row icon="trash.fill" label="Delete account" tint={c.out} onPress={() => router.push("/delete-account")} />
+      </Group>
+      <LegalLinks />
+
       <Text style={[styles.foot, { color: c.muted }]}>Parity · every figure is worked out by the server, never on the phone.</Text>
     </ScrollView>
   );
