@@ -59,7 +59,9 @@ and report. Do not invent work to fill the time.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
-- [~] **N6 Statement import, backend.** Next: the reader (`backend/app/statements.py`, no database) is being built first; tables, routes and commit follow when the database is back. Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
+- [~] **N6 Statement import, backend.** The reader is done (`app/statements.py`, `app/pdftext.py`). Next, with the database: migration 0009, `services/imports.py`,
+  routes, two-tenant tests, export and deletion. The upload route reads the body with a 5 MB cap (413) and allows two PDF reads at once (each may use 512 MB).
+  Then the security review, including the PDF memory limit on Linux (macOS ignores it). Known gap to settle: check tables that start with the check number are skipped without being counted. Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
   idempotency. Tests on made-up statements, including hostile files. Then an independent security review.
 - [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
 - [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
@@ -76,6 +78,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-24 01:45 · N6 part 1 · CSV and PDF reader with hostile-file limits; 112 tests on made-up statements pass. Never tried on a real statement. Database still frozen, so nothing else can be tested.
 - 2026-12-24 01:34 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
 - 2026-12-24 01:34 · N1 · `mobile` job in CI. Its four steps passed in a clean copy with Node 22.24; not yet run on GitHub (nothing is pushed). N3 written, not run: OrbStack froze at 01:10.
 - 2026-12-24 01:13 · N8, N9 · study and proposal written, D-102 and D-103 wait for the owner. Apple facts read from Apple's pages today; nothing tried on a phone.
