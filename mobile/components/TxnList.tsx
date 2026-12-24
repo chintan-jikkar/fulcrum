@@ -107,6 +107,7 @@ export default function TxnList({
       stickySectionHeadersEnabled={false}
       refreshControl={<RefreshControl refreshing={false} onRefresh={refreshBook} />}
       keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled" // a result or chip answers the first tap
     />
   );
 }
