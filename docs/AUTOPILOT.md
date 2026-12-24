@@ -78,6 +78,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-24 18:21 · no item · OrbStack was started again at 12:26 (not by this queue), logged `sleep` at 14:00 and has not answered since. Same freeze as 01:10, so a restart may only last until its next sleep. No Postgres is installed outside it. Nothing new built or tested.
 - 2026-12-24 01:45 · N6 part 1 · CSV and PDF reader with hostile-file limits; 112 tests on made-up statements pass. Never tried on a real statement. Database still frozen, so nothing else can be tested.
 - 2026-12-24 01:34 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
 - 2026-12-24 01:34 · N1 · `mobile` job in CI. Its four steps passed in a clean copy with Node 22.24; not yet run on GitHub (nothing is pushed). N3 written, not run: OrbStack froze at 01:10.
