@@ -71,6 +71,7 @@ def test_archive_needs_a_zero_balance_and_restore_brings_it_back(me: Caller) -> 
     archived = me.post_raw(f"/accounts/{empty}/archive")
 
     assert (refused.status_code, refused.json()["code"]) == (422, "I9")
+    assert "$50.00" in refused.json()["detail"]  # shown to the user as is
     assert archived.status_code == 200, archived.text
     assert archived.json()["is_active"] is False
     restored = me.post_raw(f"/accounts/{empty}/unarchive")

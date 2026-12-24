@@ -418,7 +418,9 @@ def archive_account(session: Session, user_id: uuid.UUID, account_id: uuid.UUID)
         raise RuleViolation("archive", f"{acct.subtype} cannot be archived")
     balance = balance_raw(session, user_id, account_id)
     if balance != 0:
-        raise RuleViolation("I9", f"account {acct.name!r} has balance {balance}, not 0")
+        raise RuleViolation(
+            "I9", f"account {acct.name!r} has balance {display(balance)}, not $0.00"
+        )
     acct.is_active = False
     session.flush()
     return acct
