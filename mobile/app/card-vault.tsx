@@ -15,9 +15,14 @@ import { type Card, hasPasscode, type Mask, readMask, removeCard, revealCard, sa
 const CLEAR_AFTER_MS = 60_000;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Starts afresh when a link swaps the id, so one card's number never shows under another's name. */
 export default function CardVaultScreen() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <Vault key={id} id={id} />;
+}
+
+function Vault({ id }: { id: string }) {
+  const c = useColors();
   const account = useBook().book?.accounts.find((a) => a.id === id);
 
   const [ready, setReady] = useState<{ passcode: boolean; mask: Mask | null } | null>(null);

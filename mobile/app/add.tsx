@@ -32,6 +32,15 @@ function dayBefore(iso: string): string {
   return t.toISOString().slice(0, 10);
 }
 
+/** A link from outside can carry anything here, so what cannot be read is ignored. */
+function readPreset(text?: string): Preset {
+  try {
+    return (JSON.parse(text ?? "{}") as Preset | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function AddScreen() {
@@ -39,7 +48,7 @@ export default function AddScreen() {
   const { book, error: loadError } = useBook();
   // Opened from "Refund…" or "Void and enter again": start filled in (lib/preset.ts).
   const params = useLocalSearchParams<{ preset?: string }>();
-  const [p] = useState<Preset>(() => (params.preset ? (JSON.parse(params.preset) as Preset) : {}));
+  const [p] = useState<Preset>(() => readPreset(params.preset));
   const [templateId, setTemplateId] = useState(
     TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
   );

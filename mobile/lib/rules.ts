@@ -6,11 +6,20 @@ import { refreshBook } from "./book";
 
 export const CADENCE: Record<string, string> = { weekly: "every week", monthly: "every month", yearly: "every year" };
 
+// Due dates already paid or skipped here. The row shows the old date until the reload arrives (or if
+// it fails), and a second Paid would record the next charge as well.
+const handled = new Set<string>();
+
 export async function ruleAction(rule: Rule, action: "confirm" | "skip" | "cancel" | "resume") {
+  const due = `${rule.id} ${rule.next_due_on}`;
+  const moves = action === "confirm" || action === "skip";
+  if (moves && handled.has(due)) return refreshBook();
+  if (moves) handled.add(due);
   try {
     await post(`/recurring/${rule.id}/${action}`);
     await refreshBook();
   } catch (e) {
+    handled.delete(due);
     Alert.alert("Couldn't do that", e instanceof Error ? e.message : String(e));
   }
 }

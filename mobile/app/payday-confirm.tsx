@@ -17,7 +17,8 @@ export default function PaydayConfirm() {
   const { book, error } = useBook();
   const { job, start } = useLocalSearchParams<{ job: string; start: string }>();
   if (!book) return <Loading error={error} />;
-  return <Found book={book} job={job} start={start} muted={c.muted} />;
+  // A link can swap the parameters of a sheet that is already open: start afresh for each payday.
+  return <Found key={`${job} ${start}`} book={book} job={job} start={start} muted={c.muted} />;
 }
 
 function Found({ book, job, start, muted }: { book: Book; job: string; start: string; muted: string }) {

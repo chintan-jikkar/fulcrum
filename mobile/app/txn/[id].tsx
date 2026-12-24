@@ -13,9 +13,16 @@ import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { dayLabel, route, rowAmount, templateLabel } from "@/lib/txn";
 
+/** Starts afresh when a link swaps the id, or when the data arrives after the screen: otherwise the
+ *  boxes keep the other (or an empty) memo and Save would write it to this transaction. */
 export default function TxnScreen() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { book } = useBook();
+  return <Detail key={`${id} ${!!book}`} id={id} />;
+}
+
+function Detail({ id }: { id: string }) {
+  const c = useColors();
   const { book } = useBook();
   const txn = book?.transactions.find((t) => t.id === id);
   const [memo, setMemo] = useState(txn?.memo ?? "");

@@ -2,11 +2,12 @@ import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, type Href, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { session, useSession } from '@/lib/auth';
+import { refreshBook } from '@/lib/book';
 import '@/lib/cleanup'; // says what to erase when the user leaves
 
 export {
@@ -29,6 +30,19 @@ export default function RootLayout() {
   // The splash screen stays until we know whether someone is signed in.
   useEffect(() => {
     if (phase !== 'loading') SplashScreen.hideAsync();
+  }, [phase]);
+  // Back from the background: load again. iOS keeps the app for days, and "Today" on the add sheet
+  // is the server's date from the last load, so yesterday's data would date a new entry yesterday.
+  useEffect(() => {
+    if (phase !== 'in') return;
+    let away = false;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') away = true;
+      if (s !== 'active' || !away) return;
+      away = false;
+      refreshBook();
+    });
+    return () => sub.remove();
   }, [phase]);
   if (phase === 'loading') return null;
 

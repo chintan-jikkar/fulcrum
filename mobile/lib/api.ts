@@ -7,6 +7,7 @@ import type { components } from "../../packages/api-client/schema";
 
 import { apiUrl } from "./apiUrl";
 import { session } from "./auth";
+import { settled } from "./retry";
 import { Unreachable } from "./session";
 
 export type Schemas = components["schemas"];
@@ -63,18 +64,26 @@ function apiError(text: string, status: number): ApiError {
   return new ApiError(message, status, String(body?.code ?? ""));
 }
 
+// The phone's own networking has no time limit here, so a silent server would spin forever.
+const TIMEOUT_MS = 30_000;
+
 /** One request as the signed-in user (lib/session.ts adds the token and refreshes it). */
 async function call(path: string, init: { method?: string; headers?: Record<string, string>; body?: string }, since?: number) {
   if (server.problem) throw new Error(server.problem);
   return session.request(async (token) => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
     try {
       const res = await fetch(`${API_URL}${path}`, {
         ...init,
+        signal: stop.signal,
         headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
       return { status: res.status, ok: res.ok, text: await res.text() };
     } catch {
       throw new Unreachable("Can't reach the server.");
+    } finally {
+      clearTimeout(timer);
     }
   }, since);
 }
@@ -101,8 +110,8 @@ function newKey(): string {
   });
 }
 
-// Keys of requests that got no answer. The server may have saved them, so sending the same thing
-// again (the user tapping Save once more) has to carry the same key.
+// Keys of requests with no final answer yet. The server may have saved them, so sending the same
+// thing again (a second tap, or Save once more after an error) has to carry the same key.
 const unanswered = new Map<string, string>();
 export const clearRetryKeys = () => unanswered.clear();
 
@@ -114,6 +123,7 @@ export async function post<T>(path: string, body?: object): Promise<T> {
   const since = session.epoch(); // a retry must never go out as a different user
   const request = `${path} ${body ? JSON.stringify(body) : ""}`;
   const key = unanswered.get(request) ?? newKey();
+  unanswered.set(request, key);
   for (let attempt = 1; ; attempt++) {
     let res;
     try {
@@ -129,13 +139,11 @@ export async function post<T>(path: string, body?: object): Promise<T> {
     } catch (e) {
       if (!(e instanceof Unreachable)) throw e;
       if (attempt < 3) continue;
-      if (since === session.epoch()) unanswered.set(request, key);
       throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
     }
-    // A 5xx can come from the host in front of the API after the write went through, so keep the key.
-    if (res.status < 500) unanswered.delete(request);
-    else unanswered.set(request, key);
-    if (!res.ok) throw apiError(res.text, res.status);
+    const error = res.ok ? null : apiError(res.text, res.status);
+    if (settled(res.status, error?.code ?? "")) unanswered.delete(request);
+    if (error) throw error;
     return JSON.parse(res.text) as T;
   }
 }

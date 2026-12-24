@@ -20,7 +20,7 @@ export default function ShiftEdit() {
   const { book, error } = useBook();
   const { id } = useLocalSearchParams<{ id?: string }>();
   if (!book) return <Loading error={error} />;
-  return <Form book={book} id={id} />;
+  return <Form key={id} book={book} id={id} />;
 }
 
 function Form({ book, id }: { book: Book; id?: string }) {

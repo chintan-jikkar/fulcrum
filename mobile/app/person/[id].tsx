@@ -20,9 +20,14 @@ const ACTIONS: { template: string; label: string; icon: string }[] = [
   { template: "repay_friend", label: "Repay", icon: "arrow.up.right.circle" },
 ];
 
+/** Starts afresh when a link swaps the id, so one person's history never shows under another's. */
 export default function PersonScreen() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <Person key={id} id={id} />;
+}
+
+function Person({ id }: { id: string }) {
+  const c = useColors();
   const { book } = useBook();
   const [ledger, setLedger] = useState<FriendLedger | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +99,7 @@ export default function PersonScreen() {
         style={{ backgroundColor: c.bg }}
         contentContainerStyle={styles.page}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => { refreshBook(); load(); }} />}
       >
         {!ledger ? (
           error ? <Text style={{ color: c.out, textAlign: "center", marginTop: 40 }}>{error}</Text> : <ActivityIndicator style={{ marginTop: 40 }} />

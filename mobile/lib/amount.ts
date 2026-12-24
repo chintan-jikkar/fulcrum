@@ -1,9 +1,11 @@
 // Typed text → minor units (cents). Same rule as web/src/amount.ts: CLAUDE.md §6 forbids money
 // maths in TypeScript, so this only checks a pattern and joins digits. "12.5" -> 1250.
+// In many regions the iPhone's decimal keypad has a comma and no point, so "12,50" is 12.50. A
+// comma followed by three digits groups thousands: "1,500" is 1500.00.
 const AMOUNT = /^(\d{1,11})(?:\.(\d{1,2}))?$/;
 
 export function toMinor(text: string): number | null {
-  const match = AMOUNT.exec(text.trim().replace(/^\$/, "").replaceAll(",", ""));
+  const match = AMOUNT.exec(text.trim().replace(/^\$/, "").replace(/^(\d+),(\d{1,2})$/, "$1.$2").replace(/,(?=\d{3}(?!\d))/g, ""));
   if (!match) return null;
   return Number.parseInt(match[1] + (match[2] ?? "").padEnd(2, "0"), 10);
 }

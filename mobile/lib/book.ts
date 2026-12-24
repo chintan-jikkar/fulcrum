@@ -31,7 +31,7 @@ const set = (next: Partial<State>) => {
   listeners.forEach((l) => l());
 };
 
-let run = 0; // goes up when the user changes, so an older load is thrown away
+let run = 0; // goes up with every load and when the user changes, so an older load is thrown away
 
 /** Forget everything loaded, on sign-out. */
 export function resetBook() {
@@ -40,7 +40,7 @@ export function resetBook() {
 }
 
 export async function refreshBook(): Promise<void> {
-  const mine = run;
+  const mine = ++run; // a slow load from before a save must not put the old figures back
   set({ loading: true });
   try {
     const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
