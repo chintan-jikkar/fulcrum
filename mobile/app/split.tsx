@@ -110,7 +110,7 @@ export default function SplitScreen() {
       </View>
 
       <View style={styles.amountRow}>
-        <Text style={[styles.dollar, { color: c.muted }]}>$</Text>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.dollar, { color: c.muted }]}>$</Text>
         <TextInput
           style={[styles.amount, { color: c.text }]}
             accessibilityLabel="Bill total in dollars"

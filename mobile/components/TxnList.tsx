@@ -32,9 +32,9 @@ function Row({ txn }: { txn: Txn }) {
           <SymbolView name={templateIcon(txn.template) as SymbolViewProps["name"]} size={17} tintColor={c.a} />
         </View>
       )}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={[styles.title, { color: voided ? c.muted : c.text, textDecorationLine: voided ? "line-through" : "none" }]}
         >
           {txn.memo || label}
@@ -117,11 +117,11 @@ const styles = StyleSheet.create({
   cell: { marginHorizontal: 16, overflow: "hidden" },
   first: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   last: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 14 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 14 },
   icon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 16, fontWeight: "600" },
   sub: { fontSize: 13 },
-  amount: { fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  amount: { fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"], marginLeft: "auto" }, // wraps under the title at large text
   sep: { height: StyleSheet.hairlineWidth, marginLeft: 64 },
   empty: { textAlign: "center", marginTop: 40, fontSize: 15 },
 });

@@ -71,7 +71,7 @@ export default function AccountScreen() {
           {account.last4 ? ` ••${account.last4}` : ""}
           {account.is_active ? "" : " · archived"}
         </Text>
-        <Text style={[styles.balance, { color: c.text }]}>{account.balance.display}</Text>
+        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{account.balance.display}</Text>
         <Text style={{ color: c.muted, fontSize: 14 }}>{isCard ? "owed" : "balance"}</Text>
       </View>
 
@@ -80,7 +80,7 @@ export default function AccountScreen() {
           {facts.map(([k, v], i) => (
             <View key={k} style={[styles.fact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
               <Text style={{ color: c.muted, fontSize: 15 }}>{k}</Text>
-              <Text style={{ color: c.text, fontSize: 15 }}>{v}</Text>
+              <Text style={{ color: c.text, fontSize: 15, marginLeft: "auto" }}>{v}</Text>
             </View>
           ))}
         </View>
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   kind: { fontSize: 14, marginTop: 8 },
   balance: { fontSize: 38, fontWeight: "700", fontVariant: ["tabular-nums"] },
   facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
-  fact: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
+  fact: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
   btn: { flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
 });

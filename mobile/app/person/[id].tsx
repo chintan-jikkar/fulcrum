@@ -103,9 +103,9 @@ export default function PersonScreen() {
                       <View style={[styles.icon, { backgroundColor: c.bg }]}>
                         <SymbolView name={templateIcon(r.template) as SymbolViewProps["name"]} size={16} tintColor={c.a} />
                       </View>
-                      <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
                         <Text
-                          numberOfLines={1}
+                          numberOfLines={2}
                           style={{ color: r.voided ? c.muted : c.text, fontSize: 16, fontWeight: "600", textDecorationLine: r.voided ? "line-through" : "none" }}
                         >
                           {r.memo || templateLabel(r.template)}
@@ -116,7 +116,7 @@ export default function PersonScreen() {
                             .join(" · ")}
                         </Text>
                       </View>
-                      <View style={{ alignItems: "flex-end", gap: 2 }}>
+                      <View style={{ alignItems: "flex-end", marginLeft: "auto", gap: 2 }}>
                         <Text style={{ color: r.voided ? c.muted : up ? c.in : c.out, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
                           {up ? `+${r.change.display}` : r.change.display}
                         </Text>
@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 40 },
   hero: { borderRadius: 18, padding: 20, alignItems: "center" },
   standing: { fontSize: 22, fontWeight: "700", textAlign: "center" },
-  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  action: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  action: { flexGrow: 1, paddingHorizontal: 8, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
   icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   note: { fontSize: 13, marginTop: 14, marginHorizontal: 4, lineHeight: 18 },
 });

@@ -205,7 +205,7 @@ export default function AddScreen() {
         <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
 
         <View style={styles.amountRow}>
-          <Text style={[styles.dollar, { color: c.muted }]}>$</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.dollar, { color: c.muted }]}>$</Text>
           <TextInput
             style={[styles.amount, { color: c.text }]}
             accessibilityLabel="Amount in dollars"

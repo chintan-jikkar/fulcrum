@@ -29,13 +29,13 @@ export default function SubscriptionsScreen() {
       ]}
     >
       <Mark brand={r.brand} fallback={r.name[0] ?? "?"} size={36} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
         <Text style={{ color: r.is_active ? c.text : c.muted, fontSize: 16, fontWeight: "600" }}>{r.name}</Text>
         <Text style={{ color: r.is_active && r.remind ? c.warn : c.muted, fontSize: 13, fontWeight: r.remind ? "600" : "400" }} numberOfLines={1}>
           {r.is_active ? `${dueText(r.days_until_due)} · ${r.funding_name}` : "stopped"}
         </Text>
       </View>
-      <View style={{ alignItems: "flex-end" }}>
+      <View style={{ alignItems: "flex-end", marginLeft: "auto" }}>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{r.amount.display}</Text>
         <Text style={{ color: c.muted, fontSize: 12 }}>{CADENCE[r.cadence]}</Text>
       </View>
@@ -77,6 +77,6 @@ export default function SubscriptionsScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 40 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   note: { fontSize: 13, marginTop: 16, marginHorizontal: 4, lineHeight: 18 },
 });

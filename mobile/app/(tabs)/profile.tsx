@@ -55,11 +55,11 @@ function Row({
         </View>
       )}
       {left}
-      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
+      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1, minWidth: 90 }} numberOfLines={2}>
         {label}
       </Text>
       {detail ? (
-        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "55%" }} numberOfLines={1}>
+        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "100%", marginLeft: "auto" }} numberOfLines={2}>
           {detail}
         </Text>
       ) : null}
@@ -160,13 +160,13 @@ export default function ProfileScreen() {
       {/* Who you are */}
       <Pressable accessibilityRole="button" onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
         <View style={[styles.avatar, { backgroundColor: c.hero }]}>
-          <Text style={styles.avatarText}>{(profile.display_name.trim()[0] ?? "?").toUpperCase()}</Text>
+          <Text style={styles.avatarText} allowFontScaling={false}>{(profile.display_name.trim()[0] ?? "?").toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: c.text, fontSize: 21, fontWeight: "700" }} numberOfLines={1}>
+          <Text style={{ color: c.text, fontSize: 21, fontWeight: "700" }} numberOfLines={2}>
             {profile.display_name}
           </Text>
-          <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>
+          <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={3}>
             {`${active.length} accounts · ${people} ${people === 1 ? "person" : "people"}`}
           </Text>
         </View>
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
   icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

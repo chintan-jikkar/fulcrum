@@ -67,7 +67,7 @@ export default function FriendsScreen() {
             ]}
           >
             <View style={[styles.avatar, { backgroundColor: c.bg }]}>
-              <Text style={{ color: c.a, fontWeight: "700", fontSize: 16 }}>{person.name[0]?.toUpperCase()}</Text>
+              <Text allowFontScaling={false} style={{ color: c.a, fontWeight: "700", fontSize: 16 }}>{person.name[0]?.toUpperCase()}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.name, { color: c.text }]}>{person.name}</Text>
@@ -133,8 +133,8 @@ export default function FriendsScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 100 },
-  actions: { flexDirection: "row", gap: 10, marginBottom: 6 },
-  action: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 6 },
+  action: { flexGrow: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
   actionText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

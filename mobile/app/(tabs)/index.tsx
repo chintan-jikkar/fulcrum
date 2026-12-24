@@ -49,7 +49,7 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
     >
       <Mark account={account} />
       <View style={styles.rowBody}>
-        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={1}>
+        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>
           {account.name}
           {account.last4 ? <Text style={{ color: c.muted }}>{`  ••${account.last4}`}</Text> : null}
         </Text>
@@ -127,7 +127,7 @@ export default function OverviewScreen() {
               >
                 <BrandMark brand={r.brand} fallback={r.name[0] ?? "?"} />
                 <View style={styles.rowBody}>
-                  <Text style={[styles.rowName, { color: c.text }]} numberOfLines={1}>{r.name}</Text>
+                  <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{r.name}</Text>
                   <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]} numberOfLines={1}>
                     {`${dueText(r.days_until_due)} · tap for Paid or Skip`}
                   </Text>
@@ -147,7 +147,7 @@ export default function OverviewScreen() {
               <View key={k.id} style={styles.spendRow}>
                 <View style={styles.spendTop}>
                   <Text style={{ color: c.text, fontSize: 15 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
-                  <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"] }}>{k.total.display}</Text>
+                  <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"], marginLeft: "auto" }}>{k.total.display}</Text>
                 </View>
                 <View style={[styles.bar, { backgroundColor: c.line }]}>
                   {/* share_bps comes from the server: a width, not money math */}
@@ -187,7 +187,8 @@ export default function OverviewScreen() {
 
 const styles = StyleSheet.create({
   spendRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
-  spendTop: { flexDirection: "row", justifyContent: "space-between" },
+  // Wraps, so that at large text sizes an amount drops to its own line instead of being cut off.
+  spendTop: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 },
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   page: { padding: 16, paddingBottom: 100, gap: 8 },
@@ -209,11 +210,11 @@ const styles = StyleSheet.create({
   heroMonth: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
   sectionTitle: { fontSize: 13, fontWeight: "600", marginTop: 12, marginBottom: 6, marginLeft: 16 },
   group: { borderRadius: 16, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
   mark: { width: 36, height: 36, borderRadius: 9, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   markText: { fontSize: 15, fontWeight: "700" },
-  rowBody: { flex: 1, gap: 2 },
+  rowBody: { flex: 1, minWidth: 150, gap: 2 },
   rowName: { fontSize: 16, fontWeight: "600" },
   rowSub: { fontSize: 13 },
-  rowAmount: { fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  rowAmount: { fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"], marginLeft: "auto" },
 });
