@@ -1,0 +1,79 @@
+# Autopilot
+
+The owner starts this by pasting `FULCRUM GO` in a new chat opened on this folder. They asked on 2026-12-24 for work
+to run until the usage limit is reached, start again by itself after each reset, report now and then, and lose nothing.
+`docs/LAUNCH_PLAN.md` is the finished launch queue; this file is the queue after it.
+
+Status: `[ ]` to do, `[~]` started (its "Next" note says where), `[x]` built, checked and committed, `[owner]` waits on the owner.
+
+## Start
+
+1. Check nobody else is writing: `list_sessions` for another running session in this folder. If there is one, say so and
+   stop. A scheduled run also stops if a file or commit here changed in the last 20 minutes.
+2. Read `docs/CLAUDE.md`, `docs/CHECKPOINT.md`, this file and the project memory (iCloud, venv, OrbStack, Node path).
+3. `git status` and `git log -5`. Be on branch `next-features`. Keep unfinished edits: finish or repair them first.
+4. In the chat the owner started (not in a scheduled run): turn on the scheduled task `fulcrum-launch-resume`
+   (`update_scheduled_task`, `enabled: true`) and ask the app to keep the Mac awake (`request_keep_awake`).
+5. Take the first item that is not `[x]` or `[owner]`, and go on to the next without asking.
+
+## How to work
+
+- Opus decides and reviews, `builder` (Sonnet) implements, `worker` (Haiku) does legwork. An Opus agent for migrations,
+  tenancy, parsing design and security review. One writer per directory. Pro plan: few agents, short reports.
+- Tests first for anything touching money. No money maths in TypeScript. LOCKED sections stay as they are.
+- Read each diff and run its checks before `[x]`. Write down what was not checked. Commands: "How to check" in `LAUNCH_PLAN.md`.
+- Every new table is tenant-scoped, with two-tenant tests, and is covered by export and account deletion.
+- Only fictional data. The repo is public: no real statements, names, balances or secrets, in tests either.
+- Log choices in `docs/DECISIONS.md`. A question only the owner can answer: take the safe default, log it as PENDING, move on.
+
+## Never lose work
+
+The limit can cut a session off without warning, so do not wait for it.
+
+- Commit after every finished piece, and at least every 20 minutes as `WIP <item>: <what works, what is left>`.
+- With each commit, update the item's status, its "Next" note and the progress log below.
+- At about 85% of the 5-hour or weekly limit (`get_usage`), start nothing new: commit, write the exact next step, stop.
+  The scheduled task carries on after the reset, in a new chat.
+- Commits stay on this Mac. **Do not** push, merge, deploy, create accounts, spend money, accept terms, submit to Apple,
+  delete the owner's files or databases, or touch `screenshots/`.
+- `launch-prep` has an open pull request that another chat looks after. Do not commit to it or switch this folder to it.
+
+## Updates for the owner
+
+After each finished item, two or three plain sentences in the chat: what they can now do, what was checked, what is next.
+Add one line to the progress log. End every session with what is done, what is not, and what needs them.
+
+## Finish
+
+When every item is `[x]` or `[owner]`, or after 2026-12-31: disable `fulcrum-launch-resume`, refresh `docs/CHECKPOINT.md`,
+and report. Do not invent work to fill the time.
+
+## Queue
+
+- [ ] **N1 App checks on GitHub.** A `mobile` job in `ci.yml`: install, type-check, the node tests, JS export. Today no job covers the app.
+- [ ] **N2 Name in one place.** The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
+  rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
+- [ ] **N3 Lock tests.** Real concurrent tests for the I10 and archive-versus-post locks (D-049), which are only reasoned today.
+- [ ] **N4 Known app gaps.** Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
+  card; the calendar clipping when text size changes while the app is open. Check the API for each first.
+- [ ] **N5 Statement import, design.** The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
+  design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
+  no statement sent to an outside service. Log the decision.
+- [ ] **N6 Statement import, backend.** Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
+  idempotency. Tests on made-up statements, including hostile files. Then an independent security review.
+- [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
+- [ ] **N8 Wallet screenshots and tap-to-pay, study.** Check Apple's current documentation for on-device text recognition and
+  FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
+- [ ] **N9 Two-sided splits, proposal.** What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
+  owner to decide on; no code (D-078).
+- [ ] **N10 App Store screenshots.** With fictional data and no app name in the picture, at the sizes in `APP_STORE.md`, in `docs/store/`.
+- [ ] **N11 Close.** Full tests, review of the whole branch, `APP_STORE.md`, privacy text and `CHECKPOINT.md` updated for what was added.
+
+Waiting on the owner (details in `LAUNCH_PLAN.md`): name and logo, Apple Developer Program, Supabase and host, iPad, logos or tiles,
+D-035, D-048, D-061, D-093, semimonthly pay (O-5).
+
+## Progress log
+
+Newest first: date and time, item, what changed, what was checked, commit.
+
+- 2026-12-24 01:15 · set up this queue. Nothing in it started. The pull request for `launch-prep` passes the backend, compose and web checks.

@@ -1,5 +1,7 @@
 # Checkpoint
 
+> Work after the launch queue is in `docs/AUTOPILOT.md`, on branch `next-features` (keyword: `FULCRUM GO`).
+
 Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-23.
 
 ## Where we are
