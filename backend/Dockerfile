@@ -9,5 +9,10 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 COPY . .
 
-# Migrations run on start so a fresh `docker compose up` always has the current schema.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Not root. The logo cache (D-067) is the only thing the API writes.
+RUN useradd --system app && install -d -o app .logos
+USER app
+
+# Only the API, connecting as parity_api. Migrations are a separate step run with the owner's
+# DATABASE_URL: `alembic upgrade head` (docs/RUNBOOK.md).
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

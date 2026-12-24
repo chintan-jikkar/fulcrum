@@ -866,6 +866,50 @@
         "title": "CreditSummary",
         "type": "object"
       },
+      "DeleteFailed": {
+        "properties": {
+          "code": {
+            "const": "login_not_deleted",
+            "default": "login_not_deleted",
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "default": "Your data is deleted, but your sign-in is not removed yet. Try again.",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "title": "DeleteFailed",
+        "type": "object"
+      },
+      "DeleteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "const": "DELETE",
+            "title": "Confirm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "DeleteIn",
+        "type": "object"
+      },
+      "Deleted": {
+        "properties": {
+          "deleted": {
+            "const": true,
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          }
+        },
+        "title": "Deleted",
+        "type": "object"
+      },
       "FriendLedger": {
         "properties": {
           "counterparty_id": {
@@ -2189,6 +2233,12 @@
         "title": "ValidationError",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -2217,6 +2267,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Accounts",
         "tags": [
           "book"
@@ -2269,6 +2324,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Create Account",
         "tags": [
           "book"
@@ -2334,6 +2394,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Account",
         "tags": [
           "book"
@@ -2388,6 +2453,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Archive Account",
         "tags": [
           "book"
@@ -2442,6 +2512,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Unarchive Account",
         "tags": [
           "book"
@@ -2544,6 +2619,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Categories",
         "tags": [
           "book"
@@ -2596,6 +2676,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Create Category",
         "tags": [
           "book"
@@ -2660,6 +2745,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Category",
         "tags": [
           "book"
@@ -2714,6 +2804,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Archive Category",
         "tags": [
           "book"
@@ -2768,6 +2863,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Unarchive Category",
         "tags": [
           "book"
@@ -2793,6 +2893,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Counterparties",
         "tags": [
           "book"
@@ -2845,6 +2950,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Create Counterparty",
         "tags": [
           "book"
@@ -2889,6 +2999,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Friend Ledger",
         "tags": [
           "book"
@@ -2932,6 +3047,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Get Profile",
         "tags": [
           "book"
@@ -2984,9 +3104,140 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Profile",
         "tags": [
           "book"
+        ]
+      }
+    },
+    "/me/delete": {
+      "post": {
+        "description": "Delete the account: all its data in one transaction, then the login at the provider.\n\n200 only when both are gone. 502 means the data is gone and the login may not be; call again.\nThe key is required as on every POST but not stored, because stored keys are the user's rows\nand go too. The account_deletions row does that job: any repeat, with any key, finishes what\nis left and gives the same answer. So this takes the login, not the user id, which is gone.",
+        "operationId": "delete_me_me_delete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteFailed"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Me",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "description": "Every row the caller owns, by table. Amounts are integer minor units.",
+        "operationId": "export_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Me Export Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/export/transactions.csv": {
+      "get": {
+        "description": "The caller's transactions for a spreadsheet, voided ones included.",
+        "operationId": "export_csv_me_export_transactions_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Csv",
+        "tags": [
+          "account"
         ]
       }
     },
@@ -3010,6 +3261,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Rules",
         "tags": [
           "recurring"
@@ -3062,6 +3318,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Create Rule",
         "tags": [
           "recurring"
@@ -3126,6 +3387,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit Rule",
         "tags": [
           "recurring"
@@ -3180,6 +3446,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Cancel Rule",
         "tags": [
           "recurring"
@@ -3252,6 +3523,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Confirm Rule",
         "tags": [
           "recurring"
@@ -3306,6 +3582,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Resume Rule",
         "tags": [
           "recurring"
@@ -3360,6 +3641,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Skip Rule",
         "tags": [
           "recurring"
@@ -3386,6 +3672,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Upcoming",
         "tags": [
           "recurring"
@@ -3408,6 +3699,11 @@
             "description": "Successful Response"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Summary",
         "tags": [
           "book"
@@ -3456,6 +3752,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List Transactions",
         "tags": [
           "transactions"
@@ -3510,6 +3811,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Borrow",
         "tags": [
           "transactions"
@@ -3564,6 +3870,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Card Payment",
         "tags": [
           "transactions"
@@ -3618,6 +3929,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Friend Repay",
         "tags": [
           "transactions"
@@ -3672,6 +3988,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Income",
         "tags": [
           "transactions"
@@ -3726,6 +4047,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Lend",
         "tags": [
           "transactions"
@@ -3780,6 +4106,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Opening",
         "tags": [
           "transactions"
@@ -3834,6 +4165,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Refund",
         "tags": [
           "transactions"
@@ -3888,6 +4224,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Repay Friend",
         "tags": [
           "transactions"
@@ -3942,6 +4283,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Spend",
         "tags": [
           "transactions"
@@ -3997,6 +4343,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Split Bill",
         "tags": [
           "transactions"
@@ -4051,6 +4402,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Transfer",
         "tags": [
           "transactions"
@@ -4115,6 +4471,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Edit",
         "tags": [
           "transactions"
@@ -4169,6 +4530,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Void",
         "tags": [
           "transactions"
