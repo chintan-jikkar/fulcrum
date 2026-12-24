@@ -63,6 +63,7 @@ Details and sources: `docs/APP_STORE.md` section 6.
 3. Distribution: TestFlight then unlisted is recommended; open public sign-up would supersede the LOCKED sec. 7 rule (R3).
 4. Real logos or lettered tiles (R4), and whether the card vault is in the first submission (R5).
 5. Accounts for sign-in, database and API hosting (O-1, O-2); then fill the `[OWNER: ...]` marks in `docs/legal/` and host the pages.
+6. If you are paid twice a month (not every two weeks): a pay stub showing how the held-back pay is counted (O-5). Until then that schedule is refused.
 
 ## How to check
 
