@@ -180,9 +180,9 @@ export default function AddScreen() {
       >
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-            <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+            <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
           </Pressable>
-          <Text style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
+          <Text maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
           <View style={{ width: 56 }} />
         </View>
         <ChipWrap>
@@ -330,7 +330,7 @@ export default function AddScreen() {
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 60 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14, marginTop: 4 },
-  topTitle: { fontSize: 17, fontWeight: "700" },
+  topTitle: { fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" },
   blurb: { fontSize: 14, marginTop: 10, marginLeft: 4 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18 },
   dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },

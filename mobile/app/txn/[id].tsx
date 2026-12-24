@@ -114,7 +114,7 @@ export default function TxnScreen() {
         )}
       </View>
 
-      <Text style={[styles.amount, { color: voided ? c.muted : tone === "in" ? c.in : c.text, textDecorationLine: voided ? "line-through" : "none" }]}>
+      <Text style={[styles.amount, { color: voided ? c.muted : tone === "in" ? c.in : c.text, textDecorationLine: voided ? "line-through" : "none" }]} adjustsFontSizeToFit numberOfLines={1}>
         {text}
       </Text>
       <Text style={[styles.title, { color: c.text }]}>{txn.memo || templateLabel(txn.template)}</Text>
@@ -124,7 +124,7 @@ export default function TxnScreen() {
         {facts.map(([k, v], i) => (
           <View key={k} style={[styles.fact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
             <Text style={{ color: c.muted, fontSize: 15 }}>{k}</Text>
-            <Text style={{ color: c.text, fontSize: 15, flexShrink: 1, textAlign: "right" }}>{v}</Text>
+            <Text style={{ color: c.text, fontSize: 15, flexShrink: 1, textAlign: "right", marginLeft: "auto" }}>{v}</Text>
           </View>
         ))}
       </Group>
@@ -187,7 +187,7 @@ function Action({ label, color, line, onPress, last }: { label: string; color: s
       onPress={onPress}
       style={({ pressed }) => [styles.action, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: line }, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={{ color, fontSize: 17, fontWeight: "500" }}>{label}</Text>
+      <Text style={{ color, fontSize: 17, fontWeight: "500", textAlign: "center" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -199,9 +199,9 @@ const styles = StyleSheet.create({
   amount: { fontSize: 44, fontWeight: "700", textAlign: "center", fontVariant: ["tabular-nums"], marginTop: 8 },
   title: { fontSize: 18, fontWeight: "600", textAlign: "center", marginTop: 4 },
   voided: { textAlign: "center", marginTop: 6, fontSize: 14, fontWeight: "600" },
-  fact: { flexDirection: "row", justifyContent: "space-between", gap: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  fact: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 16, rowGap: 2, paddingHorizontal: 14, paddingVertical: 12 },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13 },
   note: { fontSize: 13, marginTop: 16, marginHorizontal: 4, lineHeight: 18 },
   error: { marginTop: 14, fontSize: 15, textAlign: "center" },
-  action: { paddingVertical: 15, alignItems: "center" },
+  action: { paddingVertical: 15, paddingHorizontal: 14, alignItems: "center" },
 });

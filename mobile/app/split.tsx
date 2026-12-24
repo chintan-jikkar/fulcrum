@@ -103,9 +103,9 @@ export default function SplitScreen() {
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+          <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>Split a bill</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" }}>Split a bill</Text>
         <View style={{ width: 56 }} />
       </View>
 
