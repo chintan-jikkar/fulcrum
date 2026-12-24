@@ -74,7 +74,7 @@ export default function BudgetsScreen() {
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} contentInsetAdjustmentBehavior="automatic">
         <View style={styles.switcher}>
           {arrow("Previous month", "‹", -1, false)}
-          <Text accessibilityRole="header" style={[styles.month, { color: c.text }]}>{monthName(month)}</Text>
+          <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[styles.month, { color: c.text }]}>{monthName(month)}</Text>
           {arrow("Next month", "›", 1, !picked)}
         </View>
         {error ? (
