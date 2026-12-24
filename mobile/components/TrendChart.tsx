@@ -46,7 +46,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
           ) : (
             <>
               <View accessible accessibilityRole="image" accessibilityLabel={summary} style={styles.chart}>
-                <View style={styles.bars}>
+                <View style={[styles.bars, { justifyContent: points.length === 1 ? "flex-end" : "space-between" }]}>
                   {points.map((p) => {
                     const v = p.net_worth.minor;
                     const height = v === 0 ? 0 : Math.max((Math.abs(v) / span) * HEIGHT, 2);

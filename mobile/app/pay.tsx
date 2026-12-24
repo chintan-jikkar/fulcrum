@@ -14,14 +14,9 @@ import { dayLabel } from "@/lib/txn";
 /** One tappable row: text on the left, a figure that drops below it at large text sizes. */
 function Row({ title, lines, figure, note, first, onPress }: { title: string; lines: string[]; figure?: string; note?: string; first: boolean; onPress?: () => void }) {
   const c = useColors();
-  return (
-    <Pressable
-      accessible
-      accessibilityRole={onPress ? "button" : undefined}
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.line : c.card }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
-    >
+  const look = [styles.row, { backgroundColor: c.card }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }];
+  const body = (
+    <>
       <View style={styles.rowBody}>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{title}</Text>
         {lines.map((l) => (
@@ -34,6 +29,13 @@ function Row({ title, lines, figure, note, first, onPress }: { title: string; li
           {note && <Text style={{ color: c.muted, fontSize: 12 }}>{note}</Text>}
         </View>
       )}
+    </>
+  );
+  // A row with nothing to tap is plain text, so VoiceOver does not call it a dimmed button.
+  if (!onPress) return <View accessible style={look}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [look, pressed && { backgroundColor: c.line }]}>
+      {body}
     </Pressable>
   );
 }
