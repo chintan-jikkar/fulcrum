@@ -36,7 +36,8 @@ export interface paths {
         put?: never;
         /**
          * Edit Account
-         * @description Rename an account, or change a card's limit (the settings screen).
+         * @description Rename an account, or change its details. Only the fields sent change; null clears a
+         *     detail (a null name is ignored: every account has one).
          */
         post: operations["edit_account_accounts__account_id__post"];
         delete?: never;

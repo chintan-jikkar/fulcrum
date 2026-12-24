@@ -3090,7 +3090,7 @@
     },
     "/accounts/{account_id}": {
       "post": {
-        "description": "Rename an account, or change a card's limit (the settings screen).",
+        "description": "Rename an account, or change its details. Only the fields sent change; null clears a\ndetail (a null name is ignored: every account has one).",
         "operationId": "edit_account_accounts__account_id__post",
         "parameters": [
           {
