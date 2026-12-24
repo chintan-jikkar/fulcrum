@@ -72,7 +72,7 @@ Assumes the build as planned: no analytics, ads, crash SDK or tracking. **Tracki
 | Contact Info: Email Address | Yes | Sign-in at the auth provider |
 | Contact Info: Phone Number, Other User Contact Info | Yes if the picker saves them (people the user records) | Friend's optional contact detail. Answer No only if no build ever sends it to the server |
 | Contacts | Yes | People the user records, including ones picked from Contacts |
-| Financial Info: Other Financial Info | Yes | Balances, transactions, debts, card limits and last four digits, subscriptions |
+| Financial Info: Other Financial Info | Yes | Balances, transactions, debts, card limits and last four digits, subscriptions, budgets, and pay (hourly rate, shifts, income) |
 | Financial Info: Payment Info | No | Full card numbers stay on the device |
 | Financial Info: Credit Info | No | No credit scores |
 | Purchases: Purchase History | Yes (cautious reading) | Spending entries name merchants |

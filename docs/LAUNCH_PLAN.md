@@ -13,7 +13,7 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 - Two agents never edit the same directory at the same time.
 - A thing is `[x]` only when its checks were run and passed. Write what was not checked.
 
-## Next step (2026-12-23, 20:45)
+## Next step (2026-12-23, 22:00)
 
 A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
 fictional data (`docs/RUNBOOK.md`). Postgres works again.
@@ -21,9 +21,8 @@ A4 to A7 are done too (D-086 to D-091): 492 backend tests pass. The backend half
 review found no tenant leak or sign-in bypass; its six findings are fixed and tested. Not checked: a real Supabase
 project, a restore onto a brand-new server. Dependencies audited 2026-12-23: two backend packages updated; left are Pillow's
 ImageMath bug (no fix out, not used here) and minimatch in Expo's build tools (not shipped; do not run `npm audit fix
---force`, it downgrades Expo). Next: B3, then the app half of D1,
-then D2. The dev database was
-at migration 0004 when last checked; the new routes need `alembic upgrade head`. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
+--force`, it downgrades Expo). B3 is done. The demo database was backed up and moved to 0008. Next: the app
+half of D1, then the owner list below. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
 
 B4 and B5: see their lines in the queue.
@@ -41,9 +40,9 @@ B4 and B5: see their lines in the queue.
 
 ### B. App (one agent at a time)
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
-- [~] B2 Sign-in, sign-out, session storage, export and delete account, privacy and support links (`dc4877d`, `3c2f41b`). Code reviewed, types and 20 tests pass; never run against a real provider. To log: an expired session erases saved cards, like sign-out
-- [~] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
-- [~] B4 Quality pass: every main screen seen working on the iPhone 18 Pro simulator against the real API (2026-12-23); five fixes. Not checked: iPad (needs the owner to approve the simulator), real sign-in, card reveal, archiving an account, name and time zone edits, largest text on the detail, split and edit forms. Needs a real iPhone: Face ID, reminder delivery, screenshots blocked
+- [~] B2 Sign-in, sign-out, session storage, export and delete account, privacy and support links (`dc4877d`, `3c2f41b`). Code reviewed, types and 20 tests pass; never run against a real provider. (D-092 to D-094)
+- [x] B3 Budgets, net worth trend, pay (jobs, shifts, paydays), rename or erase a person: built and seen working on the simulator against the real API (2026-12-23). Not seen: a trend with one point or none, dark mode beyond Overview
+- [~] B4 Quality pass: every main screen seen working on the iPhone 18 Pro simulator against the real API (2026-12-23); five fixes. Not checked: iPad (needs the owner to approve the simulator), real sign-in, card reveal. Known: the calendar clips its right edge at the largest text. Needs a real iPhone: Face ID, reminder delivery, screenshots blocked
 - [~] B5 Release config (`f1c8e80`): reviewed. Waits for the final name and bundle id, and for a native build to check icon, privacy manifest and permission texts
 
 ### C. Store and legal
@@ -52,7 +51,7 @@ B4 and B5: see their lines in the queue.
 
 ### D. Finish
 - [~] D1 Full test run, security review, code review of the branch (backend done; app to do)
-- [ ] D2 Refresh `CHECKPOINT.md`, log decisions, write the owner's checklist
+- [~] D2 `CHECKPOINT.md` refreshed, decisions logged (D-092 to D-099), legal drafts updated for pay and budgets; finish after the app half of D1
 
 ## Only the owner can do
 
