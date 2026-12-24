@@ -893,36 +893,6 @@
         "title": "CategoryTotal",
         "type": "object"
       },
-      "ConfirmIn": {
-        "additionalProperties": false,
-        "properties": {
-          "amount_minor": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Minor"
-          },
-          "occurred_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Occurred On"
-          }
-        },
-        "title": "ConfirmIn",
-        "type": "object"
-      },
       "CounterpartyEdit": {
         "additionalProperties": false,
         "description": "Only the fields sent change; `contact: null` clears it.",
@@ -1518,6 +1488,15 @@
         "title": "OpeningIn",
         "type": "object"
       },
+      "PayFrequency": {
+        "enum": [
+          "weekly",
+          "biweekly",
+          "semimonthly"
+        ],
+        "title": "PayFrequency",
+        "type": "string"
+      },
       "PaymentMethod": {
         "enum": [
           "cash",
@@ -1527,6 +1506,96 @@
         ],
         "title": "PaymentMethod",
         "type": "string"
+      },
+      "PeriodOut": {
+        "properties": {
+          "actual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gross": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payday_on": {
+            "format": "date",
+            "title": "Payday On",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "profile_id": {
+            "format": "uuid",
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "profile_name": {
+            "title": "Profile Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          }
+        },
+        "required": [
+          "profile_id",
+          "profile_name",
+          "period_start",
+          "period_end",
+          "payday_on",
+          "status",
+          "hours",
+          "gross",
+          "net",
+          "actual",
+          "difference",
+          "transaction_id"
+        ],
+        "title": "PeriodOut",
+        "type": "object"
       },
       "Profile": {
         "properties": {
@@ -1546,33 +1615,130 @@
         "title": "Profile",
         "type": "object"
       },
-      "ProfileEdit": {
+      "ProfileIn": {
         "additionalProperties": false,
         "properties": {
-          "display_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Display Name"
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
           },
-          "timezone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timezone"
+          "default_destination_account_id": {
+            "format": "uuid",
+            "title": "Default Destination Account Id",
+            "type": "string"
+          },
+          "holdback_periods": {
+            "default": 0,
+            "title": "Holdback Periods",
+            "type": "integer"
+          },
+          "hourly_rate_minor": {
+            "title": "Hourly Rate Minor",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_frequency": {
+            "$ref": "#/components/schemas/PayFrequency"
+          },
+          "payday_lag_days": {
+            "default": 0,
+            "title": "Payday Lag Days",
+            "type": "integer"
+          },
+          "period_anchor_date": {
+            "format": "date",
+            "title": "Period Anchor Date",
+            "type": "string"
+          },
+          "withholding_bps": {
+            "default": 0,
+            "title": "Withholding Bps",
+            "type": "integer"
           }
         },
-        "title": "ProfileEdit",
+        "required": [
+          "name",
+          "hourly_rate_minor",
+          "pay_frequency",
+          "period_anchor_date",
+          "default_destination_account_id",
+          "category_id"
+        ],
+        "title": "ProfileIn",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "default_destination_account_id": {
+            "format": "uuid",
+            "title": "Default Destination Account Id",
+            "type": "string"
+          },
+          "holdback_periods": {
+            "title": "Holdback Periods",
+            "type": "integer"
+          },
+          "hourly_rate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_frequency": {
+            "$ref": "#/components/schemas/PayFrequency"
+          },
+          "payday_lag_days": {
+            "title": "Payday Lag Days",
+            "type": "integer"
+          },
+          "period_anchor_date": {
+            "format": "date",
+            "title": "Period Anchor Date",
+            "type": "string"
+          },
+          "withholding_bps": {
+            "title": "Withholding Bps",
+            "type": "integer"
+          },
+          "withholding_display": {
+            "title": "Withholding Display",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hourly_rate",
+          "pay_frequency",
+          "period_anchor_date",
+          "payday_lag_days",
+          "holdback_periods",
+          "withholding_bps",
+          "withholding_display",
+          "default_destination_account_id",
+          "category_id",
+          "is_active"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "RecurringCadence": {
@@ -1865,6 +2031,169 @@
           "is_active"
         ],
         "title": "RuleOut",
+        "type": "object"
+      },
+      "ShiftDeleted": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "ShiftDeleted",
+        "type": "object"
+      },
+      "ShiftEdit": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; `rate_override_minor: null` goes back to the job's rate.",
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "examples": [
+                  "7.50"
+                ],
+                "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rate_override_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Override Minor"
+          },
+          "worked_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worked On"
+          }
+        },
+        "title": "ShiftEdit",
+        "type": "object"
+      },
+      "ShiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "examples": [
+              "7.50"
+            ],
+            "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+            "title": "Hours",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "profile_id": {
+            "format": "uuid",
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "rate_override_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Override Minor"
+          },
+          "worked_on": {
+            "format": "date",
+            "title": "Worked On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_id",
+          "worked_on",
+          "hours"
+        ],
+        "title": "ShiftIn",
+        "type": "object"
+      },
+      "ShiftOut": {
+        "properties": {
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "profile_id": {
+            "format": "uuid",
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "rate_override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worked_on": {
+            "format": "date",
+            "title": "Worked On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "profile_id",
+          "worked_on",
+          "hours",
+          "rate_override",
+          "note"
+        ],
+        "title": "ShiftOut",
         "type": "object"
       },
       "SpendIn": {
@@ -2450,6 +2779,211 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "app__routers__book__ProfileEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "ProfileEdit",
+        "type": "object"
+      },
+      "app__routers__recurring__ConfirmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "occurred_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred On"
+          }
+        },
+        "title": "ConfirmIn",
+        "type": "object"
+      },
+      "app__routers__wage__ConfirmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_start",
+          "amount_minor",
+          "occurred_on"
+        ],
+        "title": "ConfirmIn",
+        "type": "object"
+      },
+      "app__routers__wage__ProfileEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "default_destination_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Destination Account Id"
+          },
+          "holdback_periods": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdback Periods"
+          },
+          "hourly_rate_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Minor"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pay_frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payday_lag_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payday Lag Days"
+          },
+          "period_anchor_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Anchor Date"
+          },
+          "withholding_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withholding Bps"
+          }
+        },
+        "title": "ProfileEdit",
         "type": "object"
       }
     },
@@ -3674,7 +4208,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProfileEdit"
+                "$ref": "#/components/schemas/app__routers__book__ProfileEdit"
               }
             }
           },
@@ -4141,7 +4675,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/ConfirmIn"
+                    "$ref": "#/components/schemas/app__routers__recurring__ConfirmIn"
                   },
                   {
                     "type": "null"
@@ -5189,6 +5723,661 @@
         "summary": "Void",
         "tags": [
           "transactions"
+        ]
+      }
+    },
+    "/wage/paydays": {
+      "get": {
+        "description": "Pay periods, newest first. Projections are worked out here and never stored.",
+        "operationId": "list_paydays_wage_paydays_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PeriodOut"
+                  },
+                  "title": "Response List Paydays Wage Paydays Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Paydays",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/profiles": {
+      "get": {
+        "description": "Every job, archived ones included.",
+        "operationId": "list_profiles_wage_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Profiles Wage Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Profiles",
+        "tags": [
+          "wage"
+        ]
+      },
+      "post": {
+        "operationId": "create_profile_wage_profiles_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Profile",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/profiles/{profile_id}": {
+      "post": {
+        "operationId": "edit_profile_wage_profiles__profile_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routers__wage__ProfileEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Profile",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/profiles/{profile_id}/archive": {
+      "post": {
+        "operationId": "archive_wage_profile_wage_profiles__profile_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive Wage Profile",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/profiles/{profile_id}/paydays/confirm": {
+      "post": {
+        "description": "The money arrived: writes one income and marks the period confirmed.",
+        "operationId": "confirm_payday_wage_profiles__profile_id__paydays_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routers__wage__ConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Payday",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/profiles/{profile_id}/unarchive": {
+      "post": {
+        "operationId": "unarchive_wage_profile_wage_profiles__profile_id__unarchive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unarchive Wage Profile",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/shifts": {
+      "get": {
+        "description": "Shifts, newest first, for one job and/or a date range (inclusive).",
+        "operationId": "list_shifts_wage_shifts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "profile_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftOut"
+                  },
+                  "title": "Response List Shifts Wage Shifts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Shifts",
+        "tags": [
+          "wage"
+        ]
+      },
+      "post": {
+        "operationId": "create_shift_wage_shifts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Shift",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/shifts/{shift_id}": {
+      "post": {
+        "operationId": "edit_shift_wage_shifts__shift_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shift Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Shift",
+        "tags": [
+          "wage"
+        ]
+      }
+    },
+    "/wage/shifts/{shift_id}/delete": {
+      "post": {
+        "operationId": "delete_shift_wage_shifts__shift_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shift Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Shift",
+        "tags": [
+          "wage"
         ]
       }
     }

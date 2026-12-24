@@ -17,7 +17,7 @@ Status: `[ ]` to do, `[~]` started (check `git status` for unfinished edits), `[
 
 A1 to A3 are done: 422 backend tests pass, the containers were built and run, and the restore was rehearsed on
 fictional data (`docs/RUNBOOK.md`). Postgres works again.
-A4, A5 and A7 are done too (D-086 to D-088): 443 backend tests pass. Next in the backend: A6. The dev database is still
+A4 to A7 are done too (D-086 to D-090): 484 backend tests pass. Left in the backend: D1. The dev database is still
 at migration 0004. Two sessions shared this branch on 2026-12-23: run `ptest.sh` with your own prefix, because two runs
 with the same one drop each other's databases.
 
@@ -33,7 +33,7 @@ screen, saving, dark mode, large text, iPad.
 - [x] A3 Deploy readiness: non-owner database role (D-036), migrations step, API healthcheck, backup and restore runbook rehearsed locally
 - [x] A4 Budgets per category (sec. 12)
 - [x] A5 Net worth trend figure
-- [ ] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
+- [x] A6 Wage engine for weekly and biweekly (sec. 11); semimonthly holdback waits for O-5
 - [x] A7 Edit a person: rename, and erase their name and contact while the ledger stays (`APP_STORE.md` R7)
 
 ### B. App (one agent at a time)

@@ -1,5 +1,6 @@
 """Export and account deletion (CLAUDE.md §7)."""
 
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -34,7 +35,8 @@ def _snapshot(engine: Engine) -> Session:
 def export(user_id: UserId, engine: Db) -> JSONResponse:
     """Every row the caller owns, by table. Amounts are integer minor units."""
     with _snapshot(engine) as s:
-        body = jsonable_encoder(account.export(s, user_id))
+        # Hours are the one non-integer number; as text, so they never pass through a float.
+        body = jsonable_encoder(account.export(s, user_id), custom_encoder={Decimal: str})
     return JSONResponse(body, headers=_download("parity-export.json"))
 
 

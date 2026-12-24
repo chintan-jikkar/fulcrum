@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from typing import Annotated, Any
 
 import httpx
@@ -28,7 +29,7 @@ from app.db import Base
 from app.idempotency import _user_exists
 from app.main import app
 from app.models.ledger import AccountSubtype, Category, CategoryKind, RecurringCadence
-from app.services import budgets, ledger, recurring
+from app.services import budgets, ledger, recurring, wage
 from app.services.account import CSV_COLUMNS, csv_text
 from app.services.users import provision_user
 from tests.conftest import as_api_role
@@ -138,6 +139,17 @@ def make_login(api: TestClient, engine: Engine) -> Login:
         )  # fmt: skip
         budgets.create(s, uid, category_id=food.id, amount_minor=40000)
         s.commit()
+        salary = s.scalars(
+            select(Category.id).where(Category.user_id == uid, Category.name == "Salary")
+        ).one()
+        job = wage.create_profile(
+            s, uid, name="Cafe", hourly_rate_minor=1500, pay_frequency="weekly",
+            period_anchor_date=DAY, payday_lag_days=5, holdback_periods=0, withholding_bps=1000,
+            default_destination_account_id=bank, category_id=salary,
+        )  # fmt: skip
+        wage.create_shift(s, uid, profile_id=job.id, worked_on=DAY, hours=Decimal("8"))
+        wage.confirm(s, uid, job.id, period_start=DAY, amount_minor=10000, occurred_on=DAY)
+        s.commit()
     login = Login(api, sub, uid, bank, spend_id)
     assert login.post("/me", {"display_name": "Alex"}).status_code < 300  # leaves a stored key
     return login
@@ -221,11 +233,12 @@ def test_csv_lists_the_callers_transactions(a: Login, b: Login) -> None:
         ("refund", "10.00", "World", "Chase"),
         ("spend", "7.00", "Chase", "World"),
         ("lend", "20.00", "Chase", "Sam owes me"),
+        ("income", "100.00", "World", "Chase"),
     ]
     assert lines[1]["memo"] == "'=1+1"
     assert lines[1]["category"] == "Snacks"
     assert lines[2]["refund_of"] == lines[1]["id"]
-    assert [bool(x["voided_at"]) for x in lines] == [False, False, False, True, False]
+    assert [bool(x["voided_at"]) for x in lines] == [False, False, False, True, False, False]
 
 
 @pytest.mark.parametrize(

@@ -834,6 +834,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wage/paydays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Paydays
+         * @description Pay periods, newest first. Projections are worked out here and never stored.
+         */
+        get: operations["list_paydays_wage_paydays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profiles
+         * @description Every job, archived ones included.
+         */
+        get: operations["list_profiles_wage_profiles_get"];
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_wage_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Profile */
+        post: operations["edit_profile_wage_profiles__profile_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Wage Profile */
+        post: operations["archive_wage_profile_wage_profiles__profile_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/paydays/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Payday
+         * @description The money arrived: writes one income and marks the period confirmed.
+         */
+        post: operations["confirm_payday_wage_profiles__profile_id__paydays_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/profiles/{profile_id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unarchive Wage Profile */
+        post: operations["unarchive_wage_profile_wage_profiles__profile_id__unarchive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shifts
+         * @description Shifts, newest first, for one job and/or a date range (inclusive).
+         */
+        get: operations["list_shifts_wage_shifts_get"];
+        put?: never;
+        /** Create Shift */
+        post: operations["create_shift_wage_shifts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts/{shift_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Shift */
+        post: operations["edit_shift_wage_shifts__shift_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/shifts/{shift_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Shift */
+        post: operations["delete_shift_wage_shifts__shift_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1123,13 +1290,6 @@ export interface components {
             share_bps: number;
             total: components["schemas"]["Money"];
         };
-        /** ConfirmIn */
-        ConfirmIn: {
-            /** Amount Minor */
-            amount_minor?: number | null;
-            /** Occurred On */
-            occurred_on?: string | null;
-        };
         /**
          * CounterpartyEdit
          * @description Only the fields sent change; `contact: null` clears it.
@@ -1392,10 +1552,50 @@ export interface components {
             occurred_on: string;
         };
         /**
+         * PayFrequency
+         * @enum {string}
+         */
+        PayFrequency: "weekly" | "biweekly" | "semimonthly";
+        /**
          * PaymentMethod
          * @enum {string}
          */
         PaymentMethod: "cash" | "bank_transfer" | "card" | "other";
+        /** PeriodOut */
+        PeriodOut: {
+            actual: components["schemas"]["Money"] | null;
+            difference: components["schemas"]["Money"] | null;
+            gross: components["schemas"]["Money"];
+            /** Hours */
+            hours: string;
+            net: components["schemas"]["Money"];
+            /**
+             * Payday On
+             * Format: date
+             */
+            payday_on: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Status */
+            status: string;
+            /** Transaction Id */
+            transaction_id: string | null;
+        };
         /** Profile */
         Profile: {
             /** Display Name */
@@ -1403,12 +1603,80 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
-        /** ProfileEdit */
-        ProfileEdit: {
-            /** Display Name */
-            display_name?: string | null;
-            /** Timezone */
-            timezone?: string | null;
+        /** ProfileIn */
+        ProfileIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Default Destination Account Id
+             * Format: uuid
+             */
+            default_destination_account_id: string;
+            /**
+             * Holdback Periods
+             * @default 0
+             */
+            holdback_periods: number;
+            /** Hourly Rate Minor */
+            hourly_rate_minor: number;
+            /** Name */
+            name: string;
+            pay_frequency: components["schemas"]["PayFrequency"];
+            /**
+             * Payday Lag Days
+             * @default 0
+             */
+            payday_lag_days: number;
+            /**
+             * Period Anchor Date
+             * Format: date
+             */
+            period_anchor_date: string;
+            /**
+             * Withholding Bps
+             * @default 0
+             */
+            withholding_bps: number;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Default Destination Account Id
+             * Format: uuid
+             */
+            default_destination_account_id: string;
+            /** Holdback Periods */
+            holdback_periods: number;
+            hourly_rate: components["schemas"]["Money"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            pay_frequency: components["schemas"]["PayFrequency"];
+            /** Payday Lag Days */
+            payday_lag_days: number;
+            /**
+             * Period Anchor Date
+             * Format: date
+             */
+            period_anchor_date: string;
+            /** Withholding Bps */
+            withholding_bps: number;
+            /** Withholding Display */
+            withholding_display: string;
         };
         /**
          * RecurringCadence
@@ -1523,6 +1791,73 @@ export interface components {
             remind: boolean;
             /** Remind Days */
             remind_days: number;
+        };
+        /** ShiftDeleted */
+        ShiftDeleted: {
+            /** Deleted */
+            deleted: boolean;
+        };
+        /**
+         * ShiftEdit
+         * @description Only the fields sent change; `rate_override_minor: null` goes back to the job's rate.
+         */
+        ShiftEdit: {
+            /** Hours */
+            hours?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Rate Override Minor */
+            rate_override_minor?: number | null;
+            /** Worked On */
+            worked_on?: string | null;
+        };
+        /** ShiftIn */
+        ShiftIn: {
+            /**
+             * Hours
+             * @example 7.50
+             */
+            hours: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Rate Override Minor */
+            rate_override_minor?: number | null;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
+        };
+        /** ShiftOut */
+        ShiftOut: {
+            /** Hours */
+            hours: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            rate_override: components["schemas"]["Money"] | null;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
         };
         /** SpendIn */
         SpendIn: {
@@ -1751,6 +2086,57 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ProfileEdit */
+        app__routers__book__ProfileEdit: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** ConfirmIn */
+        app__routers__recurring__ConfirmIn: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+        };
+        /** ConfirmIn */
+        app__routers__wage__ConfirmIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+        };
+        /** ProfileEdit */
+        app__routers__wage__ProfileEdit: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Default Destination Account Id */
+            default_destination_account_id?: string | null;
+            /** Holdback Periods */
+            holdback_periods?: number | null;
+            /** Hourly Rate Minor */
+            hourly_rate_minor?: number | null;
+            /** Name */
+            name?: string | null;
+            pay_frequency?: components["schemas"]["PayFrequency"] | null;
+            /** Payday Lag Days */
+            payday_lag_days?: number | null;
+            /** Period Anchor Date */
+            period_anchor_date?: string | null;
+            /** Withholding Bps */
+            withholding_bps?: number | null;
         };
     };
     responses: never;
@@ -2473,7 +2859,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProfileEdit"];
+                "application/json": components["schemas"]["app__routers__book__ProfileEdit"];
             };
         };
         responses: {
@@ -2752,7 +3138,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["ConfirmIn"] | null;
+                "application/json": components["schemas"]["app__routers__recurring__ConfirmIn"] | null;
             };
         };
         responses: {
@@ -3355,6 +3741,359 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_paydays_wage_paydays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodOut"][];
+                };
+            };
+        };
+    };
+    list_profiles_wage_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"][];
+                };
+            };
+        };
+    };
+    create_profile_wage_profiles_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_profile_wage_profiles__profile_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__wage__ProfileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_wage_profile_wage_profiles__profile_id__archive_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_payday_wage_profiles__profile_id__paydays_confirm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__wage__ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unarchive_wage_profile_wage_profiles__profile_id__unarchive_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shifts_wage_shifts_get: {
+        parameters: {
+            query?: {
+                profile_id?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shift_wage_shifts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_shift_wage_shifts__shift_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shift_wage_shifts__shift_id__delete_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDeleted"];
                 };
             };
             /** @description Validation Error */
