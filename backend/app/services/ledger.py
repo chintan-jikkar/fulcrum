@@ -495,12 +495,13 @@ def edit_account(
     account_id: uuid.UUID,
     *,
     name: str | None = None,
-    limit_minor: int | None = None,
+    limit_minor: int | None | EllipsisType = ...,
     **details: Any,
 ) -> Account:
     """Rename a cash, bank or card account, change a card's limit, or set its details (last4,
-    issuer, due_day, statement_day, card_design, linked_bank_id). Person accounts take their
-    name from the counterparty, so they are not edited here."""
+    issuer, due_day, statement_day, card_design, linked_bank_id). A limit or detail given as
+    None is cleared; one not given stays. Person accounts take their name from the
+    counterparty, so they are not edited here."""
     acct = _lock_account(session, user_id, account_id, exclusive=True)
     if acct.subtype not in CASH_BANK_CARD:
         raise RuleViolation("account", f"{acct.subtype} accounts are not edited directly")
@@ -510,18 +511,21 @@ def edit_account(
     _check_details(acct.subtype, details)
     if details.get("linked_bank_id") is not None:
         details["linked_bank_id"] = _paying_bank(session, user_id, details["linked_bank_id"])
-    if details:
-        acct.meta = {**acct.meta, **details}  # a new dict so the change is seen
     if name is not None:
         if not name.strip():
             raise RuleViolation("account", "name is empty")
         acct.name = name.strip()
-    if limit_minor is not None:
+    if limit_minor is None:
+        details["limit_minor"] = None
+    elif not isinstance(limit_minor, EllipsisType):
         if acct.subtype is not Sub.credit_card:
             raise RuleViolation("account", "only a credit card has a limit")
         if not 0 < limit_minor <= MAX_MINOR:
             raise RuleViolation("account", f"limit_minor must be positive cents, got {limit_minor}")
-        acct.meta = {**acct.meta, "limit_minor": limit_minor}  # a new dict so the change is seen
+        details["limit_minor"] = limit_minor
+    if details:  # a new dict so the change is seen; a cleared detail leaves no key behind
+        merged = {**acct.meta, **details}
+        acct.meta = {k: v for k, v in merged.items() if v is not None}
     session.flush()
     return acct
 

@@ -193,10 +193,12 @@ def edit_account(
     engine: Db,
     key: IdempotencyKeyHeader,
 ) -> JSONResponse:
-    """Rename an account, or change a card's limit (the settings screen)."""
+    """Rename an account, or change its details. Only the fields sent change; null clears a
+    detail (a null name is ignored: every account has one)."""
 
     def work(s: Session) -> tuple[int, Any]:
-        acct = ledger.edit_account(s, user_id, account_id, **body.model_dump(exclude_none=True))
+        sent = body.model_dump(exclude_unset=True)
+        acct = ledger.edit_account(s, user_id, account_id, **sent)
         return 200, _account_now(s, user_id, acct)
 
     return idempotent(engine, user_id, key, request_id(request, body), work)

@@ -1,8 +1,9 @@
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.config import settings
 from app.idempotency import _ledger_error
@@ -29,6 +30,17 @@ app.include_router(recurring.router)
 app.include_router(budgets.router)
 app.include_router(wage.router)
 app.include_router(account.router)
+
+
+@app.middleware("http")
+async def no_store(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Answers hold someone's finances, and iOS keeps cacheable ones on disk, where sign-out does
+    not reach. A route that sets its own rule (logos) keeps it."""
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 @app.exception_handler(LedgerError)
