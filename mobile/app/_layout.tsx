@@ -82,6 +82,10 @@ function RootLayoutNav() {
           <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="budgets" options={{ title: 'Budgets', headerBackTitle: 'Back' }} />
           <Stack.Screen name="budget-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="pay" options={{ title: 'Jobs and pay', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="job-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="shift-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="payday-confirm" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="delete-account" options={{ title: 'Delete account', headerBackTitle: 'Profile' }} />
         </Stack.Protected>
         <Stack.Protected guard={phase === 'out'}>

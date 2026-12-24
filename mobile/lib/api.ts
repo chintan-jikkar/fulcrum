@@ -21,6 +21,9 @@ export type Profile = Schemas["Profile"];
 export type Rule = Schemas["RuleOut"];
 export type Budget = Schemas["BudgetOut"];
 export type TrendPoint = Schemas["NetWorthPoint"];
+export type Job = Schemas["ProfileOut"];
+export type Shift = Schemas["ShiftOut"];
+export type Period = Schemas["PeriodOut"];
 export type FriendLedger = Schemas["FriendLedger"];
 
 // A real phone needs the deployed API: set EXPO_PUBLIC_API_URL when that exists (O-2).

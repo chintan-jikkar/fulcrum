@@ -1,0 +1,144 @@
+// Jobs and pay: paydays to confirm, your jobs, pay periods and logged shifts. Every pay figure
+// for a period that is not confirmed is an estimate worked out by the server.
+import { router, Stack } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { Note } from "@/components/Form";
+import { PaydayCard } from "@/components/PaydayCard";
+import { Button, Group, Loading, SectionTitle } from "@/components/ui";
+import { useBook } from "@/lib/book";
+import { confirmedPeriod, confirmPayday, periodDates, periodStatus } from "@/lib/pay";
+import { useColors } from "@/lib/theme";
+import { dayLabel } from "@/lib/txn";
+
+/** One tappable row: text on the left, a figure that drops below it at large text sizes. */
+function Row({ title, lines, figure, note, first, onPress }: { title: string; lines: string[]; figure?: string; note?: string; first: boolean; onPress?: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessible
+      accessibilityRole={onPress ? "button" : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.line : c.card }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
+    >
+      <View style={styles.rowBody}>
+        <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{title}</Text>
+        {lines.map((l) => (
+          <Text key={l} style={{ color: c.muted, fontSize: 13 }}>{l}</Text>
+        ))}
+      </View>
+      {figure && (
+        <View style={{ alignItems: "flex-end", marginLeft: "auto" }}>
+          <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{figure}</Text>
+          {note && <Text style={{ color: c.muted, fontSize: 12 }}>{note}</Text>}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+export default function PayScreen() {
+  const c = useColors();
+  const { book, error } = useBook();
+  if (!book) return <Loading error={error} />;
+  const { jobs, shifts, paydays } = book;
+  const today = book.summary.as_of;
+  const active = jobs.filter((j) => j.is_active);
+  const jobName = (id: string) => jobs.find((j) => j.id === id)?.name ?? "";
+
+  return (
+    <>
+      <Stack.Screen options={{ title: "Jobs and pay" }} />
+      <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} contentInsetAdjustmentBehavior="automatic">
+        {paydays
+          .filter((p) => p.status === "due")
+          .map((p) => (
+            <PaydayCard key={`${p.profile_id} ${p.period_start}`} period={p} today={today} />
+          ))}
+        {active.length > 0 && <Button label="Log a shift" filled onPress={() => router.push("/shift-edit")} />}
+
+        <SectionTitle>Jobs</SectionTitle>
+        {jobs.length > 0 && (
+          <Group>
+            {jobs.map((j, i) => (
+              <Row
+                key={j.id}
+                first={i === 0}
+                title={j.name}
+                lines={[`${j.pay_frequency === "weekly" ? "Paid weekly" : "Paid every two weeks"}${j.is_active ? "" : " · archived"}`]}
+                figure={j.hourly_rate.display}
+                note="an hour"
+                onPress={() => router.push({ pathname: "/job-edit", params: { id: j.id } })}
+              />
+            ))}
+          </Group>
+        )}
+        <Button label="Add a job" onPress={() => router.push("/job-edit")} />
+
+        {paydays.length > 0 && (
+          <>
+            <SectionTitle>Pay periods</SectionTitle>
+            <Group>
+              {paydays.map((p, i) => {
+                const paid = p.status === "confirmed";
+                const ready = (p.status === "due" || p.status === "expected") && p.gross.minor > 0;
+                return (
+                  <Row
+                    key={`${p.profile_id} ${p.period_start}`}
+                    first={i === 0}
+                    title={p.profile_name}
+                    lines={[
+                      `${periodDates(p, today)} · ${p.hours} hours`,
+                      periodStatus(p, today),
+                      ...(paid ? [`Estimate was ${p.net.display} · difference ${p.difference?.display}`] : [`Before withholding ${p.gross.display}`]),
+                    ]}
+                    figure={paid ? p.actual?.display : p.net.display}
+                    note={paid ? "received" : "estimate"}
+                    onPress={
+                      paid && p.transaction_id
+                        ? () => router.push({ pathname: "/txn/[id]", params: { id: p.transaction_id! } })
+                        : ready
+                          ? () => router.push(confirmPayday(p))
+                          : undefined
+                    }
+                  />
+                );
+              })}
+            </Group>
+            <Note>An estimate is your hours times the rate, less the withholding you set. It is not recorded as money until you confirm it.</Note>
+          </>
+        )}
+
+        {shifts.length > 0 && (
+          <>
+            <SectionTitle>Shifts</SectionTitle>
+            <Group>
+              {shifts.map((s, i) => (
+                <Row
+                  key={s.id}
+                  first={i === 0}
+                  title={dayLabel(s.worked_on, today)}
+                  lines={[
+                    jobName(s.profile_id),
+                    ...(s.note ? [s.note] : []),
+                    ...(s.rate_override ? [`At ${s.rate_override.display} an hour`] : []),
+                    ...(confirmedPeriod(paydays, s.profile_id, s.worked_on) ? ["Locked: pay confirmed"] : []),
+                  ]}
+                  figure={`${s.hours} h`}
+                  onPress={() => router.push({ pathname: "/shift-edit", params: { id: s.id } })}
+                />
+              ))}
+            </Group>
+          </>
+        )}
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { padding: 16, paddingBottom: 40 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12, minHeight: 44 },
+  rowBody: { flex: 1, minWidth: 160, gap: 2 },
+});

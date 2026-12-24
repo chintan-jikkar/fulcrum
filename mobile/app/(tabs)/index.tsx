@@ -10,6 +10,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
 import { BudgetSummary } from "@/components/BudgetSummary";
 import { TrendChart } from "@/components/TrendChart";
+import { PaySummary } from "@/components/PaySummary";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
@@ -140,6 +141,8 @@ export default function OverviewScreen() {
           </View>
         </View>
       )}
+
+      <PaySummary periods={book.paydays} jobs={book.jobs.length} today={summary.as_of} />
 
       {spending.length > 0 && (
         <View>

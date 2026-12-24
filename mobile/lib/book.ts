@@ -3,7 +3,7 @@
 // every screen updates.
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type Account, type Budget, type Category, get, type Person, type Profile, type Rule, type Summary, type TrendPoint, type Txn } from "./api";
+import { type Account, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
 import { syncReminders } from "./reminders";
 import { removeCard } from "./vault";
 
@@ -17,6 +17,9 @@ export type Book = {
   rules: Rule[];
   budgets: Budget[]; // this month's
   trend: TrendPoint[]; // net worth at month ends, today last
+  jobs: Job[];
+  shifts: Shift[];
+  paydays: Period[]; // pay periods, confirmed and estimated
 };
 
 type State = { book: Book | null; error: string | null; loading: boolean };
@@ -40,7 +43,7 @@ export async function refreshBook(): Promise<void> {
   const mine = run;
   set({ loading: true });
   try {
-    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend] = await Promise.all([
+    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
       get<Txn[]>("/transactions"),
@@ -50,9 +53,12 @@ export async function refreshBook(): Promise<void> {
       get<Rule[]>("/recurring"),
       get<Budget[]>("/budgets"),
       get<TrendPoint[]>("/net-worth/trend"),
+      get<Job[]>("/wage/profiles"),
+      get<Shift[]>("/wage/shifts"),
+      get<Period[]>("/wage/paydays"),
     ]);
     if (mine !== run) return;
-    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend };
+    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
     // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.
