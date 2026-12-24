@@ -56,7 +56,7 @@ and report. Do not invent work to fill the time.
 - [ ] **N3 Lock tests.** Real concurrent tests for the I10 and archive-versus-post locks (D-049), which are only reasoned today.
 - [ ] **N4 Known app gaps.** Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
   card; the calendar clipping when text size changes while the app is open. Check the API for each first.
-- [ ] **N5 Statement import, design.** The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
+- [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
 - [ ] **N6 Statement import, backend.** Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
@@ -76,4 +76,5 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-24 01:30 · N5 · import design written, D-101 logged. A document; nothing to run. N1 and N3 are being built.
 - 2026-12-24 01:15 · set up this queue. Nothing in it started. The pull request for `launch-prep` passes the backend, compose and web checks.
