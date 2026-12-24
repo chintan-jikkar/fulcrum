@@ -9,5 +9,8 @@ import { presentContactPickerAsync } from "expo-contacts/legacy";
  *  Only the name: the API has no field for a phone or email yet, so nothing else is kept. */
 export async function pickContactName(): Promise<string | null> {
   const picked = await presentContactPickerAsync();
-  return picked?.name?.trim() || null;
+  if (!picked) return null;
+  // The picker fills in the name's parts but no `name` on iOS. A business has only `company`.
+  const parts = [picked.firstName, picked.middleName, picked.lastName].filter(Boolean).join(" ");
+  return (picked.name || parts || picked.company || "").trim() || null;
 }

@@ -100,7 +100,7 @@ export default function FriendsScreen() {
       }
     >
       <View style={styles.actions}>
-        <Pressable onPress={() => router.push("/split")} style={[styles.action, { backgroundColor: c.hero }]}>
+        <Pressable onPress={() => router.push("/split")} accessibilityRole="button" accessibilityLabel="Split a bill" style={[styles.action, { backgroundColor: c.hero }]}>
           <SymbolView name="divide.circle" size={18} tintColor="#fff" />
           <Text style={styles.actionText}>Split a bill</Text>
         </Pressable>
