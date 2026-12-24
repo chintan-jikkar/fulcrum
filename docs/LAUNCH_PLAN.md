@@ -35,10 +35,10 @@ screen, saving, dark mode, large text, iPad.
 
 ### B. App (one agent at a time)
 - [x] B1 Card vault (D-071, D-073), contacts picker, local reminders for due dates and subscriptions. Code reviewed, types and 5 tests pass; not yet run on a simulator or phone (see B4)
-- [ ] B2 Sign-in, sign-out, session storage, export and delete account in Profile, privacy and support links (needs A1, A2)
+- [~] B2 Sign-in, sign-out, session storage, export and delete account, privacy and support links (`dc4877d`, `3c2f41b`). Code reviewed, types and 20 tests pass; never run against a real provider. To log: an expired session erases saved cards, like sign-out
 - [ ] B3 Budgets, net worth trend, shifts and payday screens (needs A4 to A6)
 - [~] B4 Accessibility, empty and error states, iPad, light and dark, on the simulator
-- [~] B5 Release config: bundle id, version, privacy manifest, permission texts, encryption declaration, icon, EAS profiles
+- [~] B5 Release config (`f1c8e80`): reviewed. Waits for the final name and bundle id, and for a native build to check icon, privacy manifest and permission texts
 
 ### C. Store and legal
 - [x] C1 App Review rules checked against Apple's current pages, mapped to this app
