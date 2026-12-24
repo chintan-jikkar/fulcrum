@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorText, Group, LegalLinks } from "@/components/ui";
+import { APP_NAME } from "@/lib/appName";
 import { authProblem, sendCode, signInWithCode, signInWithPassword, useSession } from "@/lib/auth";
 import type { Why } from "@/lib/session";
 import { useColors } from "@/lib/theme";
@@ -88,7 +89,7 @@ export default function SignInScreen() {
       automaticallyAdjustKeyboardInsets
     >
       <Text accessibilityRole="header" style={[styles.title, { color: c.text }]}>
-        Parity
+        {APP_NAME}
       </Text>
       <Text style={[styles.text, { color: c.muted }]}>Accounts are by invitation. Sign in with the email that was invited.</Text>
       {why && <Text style={[styles.text, { color: c.text }]}>{NOTICE[why]}</Text>}

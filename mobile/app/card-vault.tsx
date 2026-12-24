@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Group, SectionTitle } from "@/components/ui";
+import { APP_NAME } from "@/lib/appName";
 import { useBook } from "@/lib/book";
 import { digits, expiry, grouped, luhn } from "@/lib/card";
 import { useColors } from "@/lib/theme";
@@ -206,7 +207,7 @@ function Vault({ id }: { id: string }) {
         </Text>
       )}
       <Text style={[styles.note, { color: c.muted }]}>
-        Kept only on this iPhone: never sent to Parity's server, backed up or synced. The security code is never asked for or stored.
+        Kept only on this iPhone: never sent to {APP_NAME}'s server, backed up or synced. The security code is never asked for or stored.
       </Text>
     </ScrollView>
   );

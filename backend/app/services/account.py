@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, aliased
 
+from app.config import APP_SLUG
 from app.db import Base
 from app.models.ledger import Account, AccountDeletion, Category, Posting, Transaction, User
 
@@ -17,7 +18,7 @@ def export(session: Session, user_id: uuid.UUID) -> dict[str, Any]:
     """Every row the user owns, by table, amounts in minor units. Tables come from the models,
     so a new one with a user_id is included without a change here."""
     out: dict[str, Any] = {
-        "format": "parity-export",
+        "format": f"{APP_SLUG}-export",
         "version": 1,
         "exported_at": datetime.now(UTC),
         "user": dict(

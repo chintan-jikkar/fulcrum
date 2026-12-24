@@ -20,7 +20,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import APP_SLUG, settings
 from app.db import get_engine
 from app.models.ledger import AccountDeletion
 from app.services.users import provision_user
@@ -51,7 +51,7 @@ class SigningKeys:
         self._fetched = self._tried = float("-inf")
 
     def _download(self) -> bytes:
-        request = urllib.request.Request(self.url, headers={"User-Agent": "parity-api"})
+        request = urllib.request.Request(self.url, headers={"User-Agent": f"{APP_SLUG}-api"})
         with urllib.request.urlopen(request, timeout=5) as r:  # noqa: S310 (configured URL)
             body: bytes = r.read(1_000_000)
             return body

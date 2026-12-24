@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from app.config import settings
+from app.config import APP_NAME, settings
 from app.idempotency import _ledger_error
 from app.logos import logo_file
 from app.routers import account, book, budgets, recurring, transactions, wage
@@ -13,7 +13,7 @@ from app.services.ledger import LedgerError
 
 # The schema is for development and the generated client; production does not publish it.
 app = FastAPI(
-    title="Parity API",
+    title=f"{APP_NAME} API",
     openapi_url=None if settings.environment == "production" else "/openapi.json",
 )
 # §7: exact origins only, and no credentials, because tokens travel in a header, never a cookie.

@@ -6,6 +6,7 @@ import { Field, FormSheet, Note, useSubmit } from "@/components/Form";
 import { Button, Calendar, Chip, ChipWrap, Group, Loading, SectionTitle } from "@/components/ui";
 import { plain, toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
+import { APP_NAME } from "@/lib/appName";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
 
@@ -96,7 +97,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
         <Field label="Hourly rate" value={f.rate} onText={set("rate")} placeholder="18.50" keyboardType="decimal-pad" />
         <Field label="Withholding %" value={f.withholding} onText={set("withholding")} keyboardType="decimal-pad" />
       </Group>
-      <Note>Withholding is your own rough figure for tax and deductions. Parity does not work out real payroll tax.</Note>
+      <Note>Withholding is your own rough figure for tax and deductions. {APP_NAME} does not work out real payroll tax.</Note>
 
       <SectionTitle>How often you are paid</SectionTitle>
       <ChipWrap>

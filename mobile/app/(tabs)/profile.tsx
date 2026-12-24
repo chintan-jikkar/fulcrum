@@ -11,6 +11,7 @@ import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Swit
 import { onScrollFab } from "@/components/Fab";
 import { Group, Mark, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
+import { APP_NAME } from "@/lib/appName";
 import { authOff, useSession } from "@/lib/auth";
 import { refreshBook, useBook } from "@/lib/book";
 import { shareExport } from "@/lib/export";
@@ -114,7 +115,7 @@ export default function ProfileScreen() {
     try {
       if (!(await setReminders(on, book))) {
         setRemindersState(false);
-        Alert.alert("Notifications are off", "Allow notifications for Parity in Settings, then turn reminders on.", [
+        Alert.alert("Notifications are off", `Allow notifications for ${APP_NAME} in Settings, then turn reminders on.`, [
           { text: "Cancel", style: "cancel" },
           { text: "Open Settings", onPress: () => Linking.openSettings() },
         ]);
@@ -261,7 +262,7 @@ export default function ProfileScreen() {
       </Group>
       <LegalLinks />
 
-      <Text style={[styles.foot, { color: c.muted }]}>Parity · every figure is worked out by the server, never on the phone.</Text>
+      <Text style={[styles.foot, { color: c.muted }]}>{APP_NAME} · every figure is worked out by the server, never on the phone.</Text>
     </ScrollView>
   );
 }

@@ -1,9 +1,14 @@
+import re
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import make_url
+
+# The product name (docs/RUNBOOK.md, "Renaming the app"). The slug goes in file names and headers.
+APP_NAME = "Parity"
+APP_SLUG = re.sub(r"[^a-z0-9]+", "-", APP_NAME.lower())
 
 
 class Settings(BaseSettings):

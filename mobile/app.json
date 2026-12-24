@@ -161,19 +161,19 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Parity opens your contacts so you can pick a person you lend to or borrow from. Only the person you pick is used, to fill in their name. The rest of your contacts are never read or uploaded."
+          "contactsPermission": "Opens your contacts so you can pick a person you lend to or borrow from. Only the person you pick is used, to fill in their name. The rest of your contacts are never read or uploaded."
         }
       ],
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Parity uses Face ID to show a card you saved on this iPhone."
+          "faceIDPermission": "Face ID is used to show a card you saved on this iPhone."
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Parity uses Face ID to show a card you saved on this iPhone."
+          "faceIDPermission": "Face ID is used to show a card you saved on this iPhone."
         }
       ]
     ],

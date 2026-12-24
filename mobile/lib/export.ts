@@ -4,12 +4,15 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
 import { getText } from "./api";
+import { APP_NAME } from "./appName";
+
+const SLUG = APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const KINDS = {
-  json: { path: "/me/export", name: "parity-export.json", mimeType: "application/json", UTI: "public.json" },
+  json: { path: "/me/export", name: `${SLUG}-export.json`, mimeType: "application/json", UTI: "public.json" },
   csv: {
     path: "/me/export/transactions.csv",
-    name: "parity-transactions.csv",
+    name: `${SLUG}-transactions.csv`,
     mimeType: "text/csv",
     UTI: "public.comma-separated-values-text",
   },

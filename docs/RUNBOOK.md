@@ -15,6 +15,17 @@ Two connections are used:
 The app's `DATABASE_URL` starts `postgresql+psycopg://`. `psql` and `pg_dump` want `postgresql://`
 (`$OWNER_URL` below). Keep passwords in the host's secret store or `~/.pgpass`, never in the repo.
 
+## Renaming the app
+
+- App: `mobile/app.json` `name`, `slug`, `scheme`, `ios.bundleIdentifier`.
+- Backend: `APP_NAME` in `backend/app/config.py`, then `npm run gen:api` in `web/`.
+- Legal pages and store text: `sed -i '' 's/Parity/NewName/g' docs/legal/*.html docs/APP_STORE.md`, then re-read R1.
+- Web: the title in `web/index.html` and `web/src/App.tsx`.
+
+Do not rename: the database role `parity_api` (grants and deployed `DATABASE_URL`s depend on it), the
+keychain services in `mobile/lib/vault.ts` (saved cards and sessions would be lost), the web
+`localStorage` keys (saved theme would be lost), old migrations (already applied).
+
 ## Deploy
 
 1. Back up (below).

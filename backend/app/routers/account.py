@@ -11,7 +11,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.auth import current_sub
-from app.config import settings
+from app.config import APP_SLUG, settings
 from app.identity import IdentityNotDeleted, delete_identity
 from app.routers.deps import Db, IdempotencyKeyHeader, UserId
 from app.services import account
@@ -37,7 +37,7 @@ def export(user_id: UserId, engine: Db) -> JSONResponse:
     with _snapshot(engine) as s:
         # Hours are the one non-integer number; as text, so they never pass through a float.
         body = jsonable_encoder(account.export(s, user_id), custom_encoder={Decimal: str})
-    return JSONResponse(body, headers=_download("parity-export.json"))
+    return JSONResponse(body, headers=_download(f"{APP_SLUG}-export.json"))
 
 
 @router.get(
@@ -50,7 +50,7 @@ def export_csv(user_id: UserId, engine: Db) -> Response:
     with _snapshot(engine) as s:
         # The byte order mark makes Excel read the file as UTF-8.
         body = account.transactions_csv(s, user_id).encode("utf-8-sig")
-    return Response(body, media_type="text/csv", headers=_download("parity-transactions.csv"))
+    return Response(body, media_type="text/csv", headers=_download(f"{APP_SLUG}-transactions.csv"))
 
 
 class DeleteIn(BaseModel):

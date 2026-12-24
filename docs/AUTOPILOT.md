@@ -51,7 +51,7 @@ and report. Do not invent work to fill the time.
 ## Queue
 
 - [x] **N1 App checks on GitHub.** A `mobile` job in `ci.yml`: install, type-check, the node tests, JS export. Today no job covers the app.
-- [~] **N2 Name in one place.** Next: an agent was editing `mobile/`, `backend/app` and `RUNBOOK.md` on 2026-12-24; read its diff. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
+- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Next: run the backend tests once the database is back; see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [~] **N3 Lock tests.** Next: `tests/test_locks.py` is written but NEVER RUN (database frozen, OrbStack needs a restart the owner must allow). Run it, then drop each lock in `ledger.py` in turn (`exclusive=True` in `opening` and `archive_account`, `with_for_update` in `_lock_account`) and see it fail, restore, repeat 10 times. Real concurrent tests for the I10 and archive-versus-post locks (D-049), which are only reasoned today.
 - [ ] **N4 Known app gaps.** Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
@@ -76,6 +76,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-24 02:00 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
 - 2026-12-24 01:55 · N1 · `mobile` job in CI. Its four steps passed in a clean copy with Node 22.24; not yet run on GitHub (nothing is pushed). N3 written, not run: OrbStack froze at 01:10.
 - 2026-12-24 01:45 · N8, N9 · study and proposal written, D-102 and D-103 wait for the owner. Apple facts read from Apple's pages today; nothing tried on a phone.
 - 2026-12-24 01:30 · N5 · import design written, D-101 logged. A document; nothing to run. N1 and N3 are being built.
