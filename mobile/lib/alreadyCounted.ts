@@ -13,7 +13,7 @@ export function typedAfter(accounts: Known[], entries: Entry[]): Typed[] {
 }
 
 /** "2026-12-25" → "Dec 25". Built from parts so no timezone shifts it. */
-function shortDay(iso: string): string {
+export function shortDay(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

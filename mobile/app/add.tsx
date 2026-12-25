@@ -5,7 +5,7 @@
 // letters; onChangeText still keeps a copy in state for saving.
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -18,12 +18,14 @@ import {
 
 import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
+import { shortDay } from "@/lib/alreadyCounted";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
 import type { Preset } from "@/lib/preset";
-import { METHODS, TEMPLATES } from "@/lib/templates";
+import { startPicks } from "@/lib/startPicks";
+import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { matchCard, readTap } from "@/lib/walletTap";
 
@@ -87,9 +89,14 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
   );
   const [amount, setAmount] = useState(p.amount ?? "");
-  const [a, setA] = useState(p.a ?? "");
-  const [b, setB] = useState(p.b ?? "");
-  const [category, setCategory] = useState(p.category ?? "");
+  const picksFor = (t: TemplateSpec) =>
+    startPicks(t, book.transactions, book.accounts, t.category ? pickable(book.categories, t.category).map((k) => k.id) : []);
+  // Opened empty, start as last time (D-113). A preset or Wallet tap is left as it came: an
+  // unmatched card must stay a question.
+  const [start] = useState(() => (preset === undefined && tap === undefined ? picksFor(TEMPLATES[0]) : p));
+  const [a, setA] = useState(start.a ?? "");
+  const [b, setB] = useState(start.b ?? "");
+  const [category, setCategory] = useState(start.category ?? "");
   const [person, setPerson] = useState(p.person ?? "");
   const [newPerson, setNewPerson] = useState("");
   const [picks, setPicks] = useState(0); // counts contact picks, to refresh the name field
@@ -119,16 +126,18 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     live.filter((x) => subtypes.includes(x.subtype) && x.id !== except);
 
   const choose = (id: typeof templateId) => {
+    if (id === templateId) return;
+    const next = picksFor(TEMPLATES.find((t) => t.id === id)!);
     setTemplateId(id);
-    setA("");
-    setB("");
-    setCategory("");
+    setA(next.a);
+    setB(next.b);
+    setCategory(next.category);
     setRefundOf(undefined); // another type unlinks the refund
-    setError(null);
   };
 
   const pickA = (id: string) => {
     setA(id);
+    if (id === b) setB("");
     // Paying a card starts from the bank it is tied to (D-075); it can still be changed.
     const linked = book.accounts.find((x) => x.id === id)?.credit?.linked_bank_id;
     if (templateId === "card_payment" && linked) setB(linked);
@@ -154,6 +163,23 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
                 : !ISO_DAY.test(day)
                   ? "Date must look like 2026-12-20"
                   : counted.missing;
+
+  // An error stays until something on the sheet changes or Save is tapped again.
+  useEffect(() => {
+    setError(null);
+  }, [templateId, amount, a, b, category, person, newPerson, memo, method, date, refundOf, counted.answer]);
+
+  // What Save will record, shown under the top bar.
+  const nameOf = (id: string) => book.accounts.find((x) => x.id === id)?.name;
+  const accountIds = spec.id === "card_payment" ? [b, a] : [a, spec.b ? b : ""]; // the way the money goes
+  const summary = [
+    accountIds.map(nameOf).filter(Boolean).join(" → "),
+    pickCategory && categories.find((k) => k.id === category)?.label,
+    spec.person && (person === "new" ? newPerson.trim() : book.people.find((x) => x.id === person)?.name),
+    day !== today && ISO_DAY.test(day) && shortDay(day),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const fill = (pick: Picked) => {
     setPicked(pick);
@@ -226,20 +252,31 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
   };
 
   return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {/* outside the scroll view, so Save is always in reach */}
+      <View style={styles.header}>
+        <View style={styles.topBar}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.barButton}>
+            <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
+          </Pressable>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={save} disabled={saving} style={[styles.barButton, { alignItems: "flex-end" }]}>
+            {saving ? <ActivityIndicator /> : <Text maxFontSizeMultiplier={1.4} style={{ color: missing ? c.muted : c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>}
+          </Pressable>
+        </View>
+        {error ? (
+          <ErrorText style={styles.status}>{error}</ErrorText>
+        ) : (
+          <Text style={[styles.status, { color: c.muted }]}>{missing ?? summary}</Text>
+        )}
+      </View>
       <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={{ flex: 1 }}
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.page}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-            <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
-          </Pressable>
-          <Text maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
-          <View style={{ width: 56 }} />
-        </View>
         <ChipWrap>
           {TEMPLATES.map((t) => (
             <Chip
@@ -363,32 +400,18 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
             <Chip key={value} label={label} on={method === value} onPress={() => setMethod(value)} />
           ))}
         </ChipWrap>
-
-        {error && <ErrorText>{error}</ErrorText>}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={save}
-          disabled={saving}
-          style={({ pressed }) => [
-            styles.save,
-            { backgroundColor: missing ? c.line : c.hero, opacity: pressed || saving ? 0.7 : 1 },
-          ]}
-        >
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={[styles.saveText, { color: missing ? c.muted : "#fff" }]}>{missing ?? `Save ${spec.label.toLowerCase()}`}</Text>
-          )}
-        </Pressable>
       </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 60 },
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14, marginTop: 4 },
+  header: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
+  topBar: { flexDirection: "row", alignItems: "center", gap: 8 },
+  barButton: { minWidth: 76, minHeight: 44, justifyContent: "center" },
   topTitle: { fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" },
+  status: { marginTop: 0, fontSize: 14, textAlign: "center" },
   blurb: { fontSize: 14, marginTop: 10, marginLeft: 4 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18 },
   dollar: { fontSize: 34, fontWeight: "600", marginRight: 4 },
@@ -396,7 +419,4 @@ const styles = StyleSheet.create({
   amount: { fontSize: 52, fontWeight: "700", minWidth: 240, textAlign: "center", fontVariant: ["tabular-nums"] },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 12 },
   contacts: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  error: { marginTop: 16, fontSize: 15, textAlign: "center" },
-  save: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
-  saveText: { fontSize: 17, fontWeight: "700" },
 });

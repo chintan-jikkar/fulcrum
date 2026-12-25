@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { typedAfter } from "./alreadyCounted";
 import type { Txn } from "./api";
 import type { Book } from "./book";
+import { accountsOf } from "./startPicks";
 import { TEMPLATES } from "./templates";
 
 export type Preset = {
@@ -21,8 +22,6 @@ export type Preset = {
   counted?: boolean; // the answer to "Is this already in your balance?"
 };
 
-const HIDDEN = ["world", "opening", "receivable", "payable"];
-
 /** How a spend is named where a refund points at it. */
 export const spendLabel = (t: Txn) => `${t.memo || "a spend"} (${t.amount.display}, ${t.occurred_on})`;
 
@@ -36,17 +35,8 @@ export function refundOfPreset(id: string | null, book: Book): Preset["refundOf"
 export function presetFrom(txn: Txn, book: Book): Preset | undefined {
   const spec = TEMPLATES.find((t) => t.id === txn.template);
   if (!spec) return undefined;
-  const mine = txn.legs.filter((l) => !HIDDEN.includes(l.subtype));
   const personLeg = txn.legs.find((l) => l.subtype === "receivable" || l.subtype === "payable");
-  let a: string | undefined = mine[0]?.account_id;
-  let b: string | undefined;
-  if (txn.template === "card_payment") {
-    a = mine.find((l) => l.subtype === "credit_card")?.account_id;
-    b = mine.find((l) => l.subtype !== "credit_card")?.account_id;
-  } else if (spec.b) {
-    a = mine.find((l) => l.amount.minor < 0)?.account_id;
-    b = mine.find((l) => l.amount.minor > 0)?.account_id;
-  }
+  const { a, b } = accountsOf(txn, spec);
   return {
     template: txn.template,
     a,
