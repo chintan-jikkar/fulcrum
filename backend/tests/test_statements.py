@@ -671,7 +671,7 @@ def test_pdf_form_text_that_would_be_skipped_is_refused() -> None:
 
 
 def test_pdf_form_without_text_changes_nothing() -> None:
-    logo = {20: (b"0 0 10 10 re f", [])}
+    logo: dict[int, tuple[bytes, list[int]]] = {20: (b"0 0 10 10 re f", [])}
     got = read("pdf", make_form_pdf(DIRECT, logo), False, TODAY)
     assert [r.amount_minor for r in got.rows] == [-100]
 

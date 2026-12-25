@@ -20,7 +20,7 @@ from app.main import app
 from app.models.ledger import Counterparty
 from app.routers import account as routes
 from app.routers import imports as import_routes
-from app.services import account, restore
+from app.services import account, ledger, restore
 from tests.test_account import DAY, Login, api, rows  # noqa: F401
 from tests.test_restore import Export, export, new_login, seeded, send
 
@@ -222,7 +222,7 @@ def test_a_restore_waits_for_a_write_in_flight_and_is_then_refused(
         restoring = pool.submit(send, who, data)
         blocked = waiting_on_a_lock(engine, restoring)
         # A writer that goes on to take the user's own lock must not deadlock with the restore.
-        restore.ledger.lock_user(s, who.uid)
+        ledger.lock_user(s, who.uid)
         s.commit()
         assert restoring.result(20).status_code == 409, restoring.result().text
 

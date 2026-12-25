@@ -16,6 +16,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import statements
 from app.config import settings
 from app.main import app
 from app.models.ledger import (
@@ -198,7 +199,7 @@ def test_a_file_that_cannot_be_read_says_so_without_quoting_it(
     def boom(*args: object) -> None:
         raise ValueError("SECRET-MARKER")
 
-    monkeypatch.setattr(imports.statements, "read", boom)
+    monkeypatch.setattr(statements, "read", boom)
     r = upload(me, bank)
     assert r.status_code == 422 and "SECRET" not in r.text + caplog.text
 
