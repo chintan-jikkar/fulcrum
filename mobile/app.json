@@ -161,7 +161,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Opens your contacts so you can pick a person you lend to or borrow from. Only the person you pick is used, to fill in their name. The rest of your contacts are never read or uploaded."
+          "contactsPermission": "Opens your contacts so you can pick a person you lend to or borrow from. Only that person's name and the phone number you choose are saved. The rest of your contacts are never read or uploaded."
         }
       ],
       [
