@@ -51,9 +51,9 @@ and report. Do not invent work to fill the time.
 ## Queue
 
 - [x] **N1 App checks on GitHub.** A `mobile` job in `ci.yml`: install, type-check, the node tests, JS export. Today no job covers the app.
-- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Next: run the backend tests once the database is back; see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
+- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Next: see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
-- [~] **N3 Lock tests.** Next: `tests/test_locks.py` is written but NEVER RUN (database frozen, OrbStack needs a restart the owner must allow). Run it, then drop each lock in `ledger.py` in turn (`exclusive=True` in `opening` and `archive_account`, `with_for_update` in `_lock_account`) and see it fail, restore, repeat 10 times. Real concurrent tests for the I10 and archive-versus-post locks (D-049), which are only reasoned today.
+- [x] **N3 Lock tests.** Done: `tests/test_locks.py`, 5 cases. Removing each lock makes at least one fail; passed 11 times in a row.
 - [~] **N4 Known app gaps.** Next: the calendar is changed (redrawn when text size changes) but not seen on the simulator. Statement day is already in the app. Left: `POST /counterparties/{id}/opening` (lock the person first), merge categories (move transactions, rules, jobs, budget and subcategories; archive the old one), category icon and colour (columns exist, API does not), `apr_bps` on a card; then their screens. Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
   card; the calendar clipping when text size changes while the app is open. Check the API for each first.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
@@ -78,6 +78,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 00:35 · N3 done, N2 backend checked · owner allowed the OrbStack restart. Lock tests pass 11 times, each fails when its lock is removed; full backend suite passes (611).
 - 2026-12-24 18:21 · no item · OrbStack was started again at 12:26 (not by this queue), logged `sleep` at 14:00 and has not answered since. Same freeze as 01:10, so a restart may only last until its next sleep. No Postgres is installed outside it. Nothing new built or tested.
 - 2026-12-24 01:45 · N6 part 1 · CSV and PDF reader with hostile-file limits; 112 tests on made-up statements pass. Never tried on a real statement. Database still frozen, so nothing else can be tested.
 - 2026-12-24 01:34 · N2 · the name comes from `app.json` and `APP_NAME`. Types, 23 app tests, lint and an unchanged API schema checked; backend tests wait for the database.
