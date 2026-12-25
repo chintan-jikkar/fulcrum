@@ -1115,6 +1115,17 @@
       "CounterpartyIn": {
         "additionalProperties": false,
         "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
           "name": {
             "title": "Name",
             "type": "string"

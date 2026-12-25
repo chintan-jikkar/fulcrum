@@ -23,3 +23,31 @@ export function toE164(typed: string): string {
   if (/^1\d{10}$/.test(s)) return `+${s}`;
   throw new Error("Start with + and the country code.");
 }
+
+/** A number as it is saved for a friend: international when that can be told, else as written. */
+export function friendNumber(typed: string): string {
+  try {
+    return toE164(typed);
+  } catch {
+    return typed.trim();
+  }
+}
+
+type Friend = { id: string; name: string; contact: string | null };
+
+/** A friend chosen from contacts: who is it among the people already there? Names are unique, so
+ *  the same name is the same person unless both have a number and the numbers differ.
+ *  `fill` is a number to add to a person who has nothing stored. */
+export function matchFriend(
+  people: Friend[],
+  name: string,
+  phone: string | null,
+): { kind: "new" } | { kind: "use"; id: string; fill: string | null } | { kind: "clash" } {
+  const same = people.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+  if (!same) return { kind: "new" };
+  const stored = same.contact?.trim() ?? "";
+  // The contact field can also hold an email or a note, which is no number to differ from.
+  const isNumber = /\d/.test(stored) && !stored.includes("@");
+  if (phone && isNumber && friendNumber(stored) !== friendNumber(phone)) return { kind: "clash" };
+  return { kind: "use", id: same.id, fill: stored ? null : phone };
+}

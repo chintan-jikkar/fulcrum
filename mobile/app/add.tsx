@@ -18,9 +18,9 @@ import {
 
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
-import { type Person, post } from "@/lib/api";
+import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
-import { pickContactName } from "@/lib/contacts";
+import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
 import type { Preset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
@@ -64,6 +64,7 @@ export default function AddScreen() {
   const [person, setPerson] = useState(p.person ?? "");
   const [newPerson, setNewPerson] = useState("");
   const [picks, setPicks] = useState(0); // counts contact picks, to refresh the name field
+  const [picked, setPicked] = useState<Picked | null>(null); // the contact the name came from
   const [memo, setMemo] = useState(p.memo ?? "");
   const [method, setMethod] = useState(p.method ?? "");
   const [date, setDate] = useState<string | null>(p.date ?? null); // null = today
@@ -125,12 +126,16 @@ export default function AddScreen() {
                   ? "Date must look like 2026-12-20"
                   : null;
 
+  const fill = (pick: Picked) => {
+    setPicked(pick);
+    setNewPerson(pick.name);
+    setPicks((n) => n + 1);
+  };
+
   const fromContacts = async () => {
     try {
-      const name = await pickContactName();
-      if (!name) return;
-      setNewPerson(name);
-      setPicks((n) => n + 1);
+      const pick = await pickContact();
+      if (pick) fill(pick);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -143,7 +148,12 @@ export default function AddScreen() {
     try {
       let personId = person;
       if (spec.person && person === "new") {
-        personId = (await post<Person>("/counterparties", { name: newPerson.trim() })).id;
+        const id = await saveFriend(book.people, newPerson, picked);
+        if (id === null) {
+          setSaving(false);
+          return askOtherName(picked!, fill); // then they tap Save again
+        }
+        personId = id;
         setPerson(personId); // a retry after a later failure must not create them twice
       }
       // Field names match the Python request models; the server rejects anything extra.

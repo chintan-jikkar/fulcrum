@@ -289,6 +289,7 @@ class CounterpartyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    contact: str | None = None
 
 
 @router.get("/counterparties")
@@ -303,7 +304,7 @@ def create_counterparty(
     body: CounterpartyIn, request: Request, user_id: UserId, engine: Db, key: IdempotencyKeyHeader
 ) -> JSONResponse:
     def work(s: Session) -> tuple[int, Any]:
-        person = ledger.create_counterparty(s, user_id, name=body.name)
+        person = ledger.create_counterparty(s, user_id, name=body.name, contact=body.contact)
         return 201, CounterpartyOut.model_validate(person).model_dump(mode="json")
 
     return idempotent(engine, user_id, key, request_id(request, body), work)

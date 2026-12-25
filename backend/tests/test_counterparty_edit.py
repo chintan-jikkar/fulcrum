@@ -48,6 +48,14 @@ def test_rename_keeps_the_account_names_in_step(me: Caller) -> None:
     assert me.get("/counterparties") == [r.json()]
 
 
+def test_a_person_can_be_added_with_a_contact(me: Caller, engine: Engine) -> None:
+    r = me.post_raw("/counterparties", name="Sam", contact="+14155550132")
+
+    assert r.status_code == 201, r.text
+    assert stored(engine, r.json()["id"]) == ("Sam", "+14155550132")
+    assert me.post_raw("/counterparties", name="Kim", contact="a\0b").status_code == 422
+
+
 def test_only_the_fields_sent_change_and_contact_can_be_cleared(me: Caller, engine: Engine) -> None:
     sam: str = me.post("/counterparties", name="Sam")["id"]
     me.post_raw(f"/counterparties/{sam}", contact="sam@example.com")

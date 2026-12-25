@@ -1534,6 +1534,8 @@ export interface components {
         };
         /** CounterpartyIn */
         CounterpartyIn: {
+            /** Contact */
+            contact?: string | null;
             /** Name */
             name: string;
         };

@@ -126,7 +126,7 @@ export default function ProfileScreen() {
     }
   };
 
-  const exportData = async (kind: "json" | "csv") => {
+  const exportData = async (kind: "xlsx" | "json" | "csv") => {
     if (exporting) return;
     setExporting(true);
     try {
@@ -256,10 +256,15 @@ export default function ProfileScreen() {
       </Group>
       <SectionTitle>Your data</SectionTitle>
       <Group>
-        <Row first icon="square.and.arrow.up" label="Export everything (JSON)" onPress={() => exportData("json")} />
-        <Row icon="tablecells" label="Export transactions (CSV)" onPress={() => exportData("csv")} />
+        <Row first icon="tablecells" label="Excel workbook" onPress={() => exportData("xlsx")} />
+        <Row icon="square.and.arrow.up" label="Full backup (JSON)" onPress={() => exportData("json")} />
+        <Row icon="doc.text.fill" label="Transactions (CSV)" onPress={() => exportData("csv")} />
+        <Row icon="square.and.arrow.down" label="Load a backup" onPress={() => router.push("/restore")} />
         <Row icon="trash.fill" label="Delete account" tint={c.out} onPress={() => router.push("/delete-account")} />
       </Group>
+      <Text style={[styles.note, { color: c.muted }]}>
+        The full backup is the file that can be loaded into a new account. It is not password-protected, and saved card numbers are not in it.
+      </Text>
       <LegalLinks />
 
       <Text style={[styles.foot, { color: c.muted }]}>{APP_NAME} · every figure is worked out by the server, never on the phone.</Text>
@@ -274,5 +279,6 @@ const styles = StyleSheet.create({
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
   icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  note: { fontSize: 13, lineHeight: 18, marginTop: 8, marginHorizontal: 4 },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });
