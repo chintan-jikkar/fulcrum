@@ -89,6 +89,12 @@ export default function AccountScreen() {
         </View>
       )}
 
+      {account.is_active && (
+        <View style={styles.actions}>
+          <Btn label={account.subtype === "cash" ? "Correct balance" : "Match my bank"} c={c} onPress={() => router.push({ pathname: "/match", params: { id } })} />
+        </View>
+      )}
+
       {isCard && account.is_active && (
         <View style={styles.actions}>
           <Btn label="Card details (on this iPhone)" c={c} onPress={() => router.push({ pathname: "/card-vault", params: { id } })} />

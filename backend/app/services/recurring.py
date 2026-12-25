@@ -177,12 +177,13 @@ def confirm(
     *,
     amount_minor: int | None = None,
     occurred_on: date | None = None,
+    already_counted: bool = False,
 ) -> RecurringRule:
     """The charge happened: write the spend (on its due date, or today if confirmed early,
     unless told otherwise; at the rule's amount unless the bill differed) and move on."""
     rule = _active(session, user_id, rule_id)
     when = occurred_on or min(rule.next_due_on, today(session, user_id))
-    ledger.spend(
+    txn = ledger.spend(
         session,
         user_id,
         funding_id=rule.funding_id,
@@ -191,6 +192,8 @@ def confirm(
         occurred_on=when,
         memo=rule.name,
     )
+    if already_counted:
+        ledger.mark_already_counted(session, user_id, txn)
     _advance(rule)
     session.flush()
     return rule

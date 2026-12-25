@@ -63,6 +63,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{account_id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Balance
+         * @description "Match my bank": record the difference from today's balance as a correction (D-112).
+         */
+        post: operations["match_balance_accounts__account_id__balance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account_id}/unarchive": {
         parameters: {
             query?: never;
@@ -783,7 +803,8 @@ export interface paths {
         };
         /**
          * List Transactions
-         * @description Newest first, voided ones included (§6: a void stays visible in history).
+         * @description Newest first, voided ones included (§6: a void stays visible in history). Linked
+         *     adjustments are not rows of their own: their entry says `already_counted`.
          */
         get: operations["list_transactions_transactions_get"];
         put?: never;
@@ -1241,6 +1262,8 @@ export interface components {
         /** AccountOut */
         AccountOut: {
             balance: components["schemas"]["Money"];
+            /** Balance Set On */
+            balance_set_on: string | null;
             brand: components["schemas"]["BrandOut"] | null;
             /** Counterparty Id */
             counterparty_id: string | null;
@@ -1264,8 +1287,18 @@ export interface components {
          * @enum {string}
          */
         AccountSubtype: "cash" | "bank" | "credit_card" | "receivable" | "payable" | "world" | "opening";
+        /** BalanceIn */
+        BalanceIn: {
+            /** Balance Minor */
+            balance_minor: number;
+        };
         /** BorrowIn */
         BorrowIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1392,6 +1425,11 @@ export interface components {
         };
         /** CardPaymentIn */
         CardPaymentIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1509,6 +1547,14 @@ export interface components {
             /** Share Bps */
             share_bps: number;
             total: components["schemas"]["Money"];
+        };
+        /** CommitIn */
+        CommitIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
         };
         /** CommitOut */
         CommitOut: {
@@ -1641,6 +1687,11 @@ export interface components {
          * @description lend, friend_repay, repay_friend: money moves between a person and `funding`.
          */
         FriendOutIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1772,6 +1823,11 @@ export interface components {
         };
         /** IncomeIn */
         IncomeIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2037,6 +2093,11 @@ export interface components {
         RecurringCadence: "weekly" | "monthly" | "yearly";
         /** RefundIn */
         RefundIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /** Category Id */
@@ -2275,6 +2336,11 @@ export interface components {
         };
         /** SpendIn */
         SpendIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2301,6 +2367,11 @@ export interface components {
         };
         /** SplitIn */
         SplitIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2431,6 +2502,8 @@ export interface components {
         };
         /** TransactionRow */
         TransactionRow: {
+            /** Already Counted */
+            already_counted: boolean;
             amount: components["schemas"]["Money"];
             brand: components["schemas"]["BrandOut"] | null;
             category: components["schemas"]["CategoryRef"] | null;
@@ -2461,9 +2534,14 @@ export interface components {
          * TransactionTemplate
          * @enum {string}
          */
-        TransactionTemplate: "spend" | "income" | "refund" | "transfer" | "card_payment" | "lend" | "friend_repay" | "borrow" | "repay_friend" | "opening";
+        TransactionTemplate: "spend" | "income" | "refund" | "transfer" | "card_payment" | "lend" | "friend_repay" | "borrow" | "repay_friend" | "opening" | "adjustment";
         /** TransferIn */
         TransferIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2510,6 +2588,11 @@ export interface components {
         };
         /** ConfirmIn */
         app__routers__recurring__ConfirmIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor?: number | null;
             /** Occurred On */
@@ -2519,6 +2602,11 @@ export interface components {
         app__routers__wage__ConfirmIn: {
             /** Account Id */
             account_id?: string | null;
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2665,6 +2753,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_balance_accounts__account_id__balance_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3416,7 +3541,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

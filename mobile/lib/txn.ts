@@ -5,10 +5,12 @@ import { TEMPLATES } from "./templates";
 const LABEL: Record<string, string> = {
   ...Object.fromEntries(TEMPLATES.map((t) => [t.id, t.label])),
   opening: "Opening balance",
+  adjustment: "Balance correction",
 };
 const ICON: Record<string, string> = {
   ...Object.fromEntries(TEMPLATES.map((t) => [t.id, t.icon])),
   opening: "flag",
+  adjustment: "plusminus",
 };
 
 export const templateLabel = (t: Txn["template"]) => LABEL[t] ?? t;

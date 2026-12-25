@@ -127,6 +127,7 @@ class ConfirmIn(BaseModel):
     amount_minor: StrictInt  # what actually arrived
     occurred_on: date
     account_id: uuid.UUID | None = None  # defaults to the job's account
+    already_counted: bool = False  # already in a typed balance (D-112)
 
 
 def _profile(p: WageProfile) -> ProfileOut:

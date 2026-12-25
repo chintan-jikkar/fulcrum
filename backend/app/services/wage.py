@@ -347,6 +347,7 @@ def confirm(
     amount_minor: int,
     occurred_on: date,
     account_id: uuid.UUID | None = None,
+    already_counted: bool = False,
 ) -> Period:
     """The money arrived: write the income at the actual amount and remember the projection."""
     start = period_start
@@ -388,6 +389,8 @@ def confirm(
         occurred_on=occurred_on,
         memo=profile.name,
     )
+    if already_counted:
+        ledger.mark_already_counted(session, user_id, txn)
     if row is None:  # else its income was voided, and this replaces it
         row = Payday(user_id=user_id, profile_id=profile_id, period_start=start)
         session.add(row)

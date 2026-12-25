@@ -99,7 +99,7 @@ export default function OverviewScreen() {
     <Pressable
       accessibilityRole="button"
       key={r.id}
-      onPress={() => ruleMenu(r)}
+      onPress={() => ruleMenu(r, book)}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: pressed ? c.line : "transparent" },

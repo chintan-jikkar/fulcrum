@@ -66,6 +66,7 @@ class AccountOut(BaseModel):
     is_active: bool
     counterparty_id: uuid.UUID | None
     balance: Money  # an asset's balance, or what a liability owes (§3.9)
+    balance_set_on: date | None  # cash, bank or card: when the user last said what is in it
     last4: str | None  # the only part of a card or account number Fulcrum keeps (D-071)
     credit: CardCredit | None  # active credit cards only
     brand: BrandOut | None  # a known bank in the name (D-066)
@@ -109,7 +110,12 @@ def _bank_names(s: Session, user_id: uuid.UUID) -> dict[str, str]:
 
 
 def _account_out(
-    acct: Account, raw: int, credit: figures.Credit | None, today: date, banks: dict[str, str]
+    acct: Account,
+    raw: int,
+    credit: figures.Credit | None,
+    today: date,
+    banks: dict[str, str],
+    set_on: date | None,
 ) -> AccountOut:
     due_day = acct.meta.get("due_day")
     due = None if due_day is None else figures.next_due(today, due_day)
@@ -125,6 +131,7 @@ def _account_out(
         if acct.counterparty_id is None
         else None,
         balance=money(-raw if acct.kind is AccountKind.LIABILITY else raw),
+        balance_set_on=set_on,
         last4=acct.meta.get("last4"),
         credit=None
         if credit is None
@@ -157,7 +164,11 @@ def list_accounts(user_id: UserId, engine: Db) -> list[AccountOut]:
         accounts = sorted(accounts, key=lambda a: (SUBTYPE_ORDER.index(a.subtype), a.name))
         today = figures.today(s, user_id)
         banks = _bank_names(s, user_id)
-        return [_account_out(a, raw[a.id], cards.get(a.id), today, banks) for a in accounts]
+        typed = ledger.balance_set_on(s, user_id)
+        return [
+            _account_out(a, raw[a.id], cards.get(a.id), today, banks, typed.get(a.id))
+            for a in accounts
+        ]
 
 
 @router.post("/accounts", status_code=201, response_model=AccountOut)
@@ -168,9 +179,8 @@ def create_account(
         meta = body.model_dump(mode="json", exclude_none=True, exclude={"name", "subtype"})
         acct = ledger.create_account(s, user_id, name=body.name, subtype=body.subtype, meta=meta)
         cards, _ = figures.credit(s, user_id)
-        out = _account_out(
-            acct, 0, cards.get(acct.id), figures.today(s, user_id), _bank_names(s, user_id)
-        )
+        today, banks = figures.today(s, user_id), _bank_names(s, user_id)
+        out = _account_out(acct, 0, cards.get(acct.id), today, banks, None)
         return 201, out.model_dump(mode="json")
 
     return idempotent(engine, user_id, key, request_id(request, body), work)
@@ -184,7 +194,9 @@ def _account_now(s: Session, user_id: uuid.UUID, acct: Account) -> dict[str, Any
     cards, _ = figures.credit(s, user_id)
     raw = figures.balances(s, user_id)[acct.id]
     today, banks = figures.today(s, user_id), _bank_names(s, user_id)
-    return _account_out(acct, raw, cards.get(acct.id), today, banks).model_dump(mode="json")
+    set_on = ledger.balance_set_on(s, user_id).get(acct.id)
+    out = _account_out(acct, raw, cards.get(acct.id), today, banks, set_on)
+    return out.model_dump(mode="json")
 
 
 @router.post("/accounts/{account_id}", response_model=AccountOut)
@@ -202,6 +214,33 @@ def edit_account(
     def work(s: Session) -> tuple[int, Any]:
         sent = body.model_dump(exclude_unset=True)
         acct = ledger.edit_account(s, user_id, account_id, **sent)
+        return 200, _account_now(s, user_id, acct)
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
+class BalanceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    balance_minor: StrictInt  # as shown: the balance, or what a card owes; may be negative
+
+
+@router.post("/accounts/{account_id}/balance", response_model=AccountOut)
+def match_balance(
+    account_id: uuid.UUID,
+    body: BalanceIn,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    """ "Match my bank": record the difference from today's balance as a correction (D-112)."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        today = figures.today(s, user_id)
+        acct = ledger.match_balance(
+            s, user_id, account_id, balance_minor=body.balance_minor, today=today
+        )
         return 200, _account_now(s, user_id, acct)
 
     return idempotent(engine, user_id, key, request_id(request, body), work)

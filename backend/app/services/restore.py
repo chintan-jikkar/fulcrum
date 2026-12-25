@@ -104,6 +104,7 @@ SHAPES: dict[T, list[tuple[frozenset[Sub], frozenset[Sub]]]] = {
     T.borrow: [(CASH_BANK, PAYABLE)],
     T.repay_friend: [(PAYABLE, CASH_BANK)],
     T.opening: [(CASH_BANK | RECEIVABLE, OPENING), (OPENING, CARD | PAYABLE)],
+    T.adjustment: [(CASH_BANK_CARD, OPENING), (OPENING, CASH_BANK_CARD)],
 }
 CATEGORY_KIND = {
     T.spend: CategoryKind.expense,
@@ -255,6 +256,10 @@ def _parse(data: bytes) -> tuple[Row, dict[str, list[Row]]]:
     for model, name in zip(MODELS, RESTORED, strict=True):
         if type(body[name]) is not list:
             _refuse(f"{name} is not a list")
+        if name == "transactions":  # exports from before D-112 have no offset_of_id
+            for raw in body[name]:
+                if type(raw) is dict:
+                    raw.setdefault("offset_of_id", None)
         tables[name] = [_row(model, raw, name, n) for n, raw in enumerate(body[name], 1)]
         seen: set[uuid.UUID] = set()
         for n, row in enumerate(tables[name], 1):
@@ -473,6 +478,30 @@ def _check_ledger(tables: dict[str, list[Row]]) -> dict[uuid.UUID, int]:
             _bad("transactions", n, "refunds come to more than the spend")
         refunded[spend["id"]] = total
 
+    offset: set[tuple[uuid.UUID, uuid.UUID]] = set()
+    for n, t in enumerate(tables["transactions"], 1):
+        if t["offset_of_id"] is None:
+            continue
+        if t["template"] is not T.adjustment:
+            _bad("transactions", n, "only an adjustment offsets an entry")
+        entry = _ref(txns, "transactions", n, t, "offset_of_id")
+        if entry["template"] in (T.adjustment, T.opening):
+            _bad("transactions", n, f"an {entry['template']} cannot be already in a balance")
+        if entry["occurred_on"] != t["occurred_on"]:
+            _bad("transactions", n, "is not on its entry's date")
+        if (entry["voided_at"] is None) != (t["voided_at"] is None):
+            _bad("transactions", n, "must be void exactly when its entry is")
+        leg = next(
+            p for p in legs[t["id"]] if accounts[p["account_id"]]["subtype"] is not Sub.opening
+        )
+        if (leg["account_id"], -leg["amount_minor"]) not in [
+            (p["account_id"], p["amount_minor"]) for p in legs[entry["id"]]
+        ]:
+            _bad("transactions", n, "does not reverse its entry")
+        if (entry["id"], leg["account_id"]) in offset:
+            _bad("transactions", n, "the entry is already offset on this account")
+        offset.add((entry["id"], leg["account_id"]))
+
     for n, row in enumerate(tables["accounts"], 1):
         if not row["is_active"] and raw[row["id"]] != 0:
             _bad("accounts", n, "an archived account must be at zero")
@@ -657,7 +686,8 @@ def _write(
     refs = {
         "counterparty_id": "counterparties", "category_id": "categories",
         "account_id": "accounts", "transaction_id": "transactions",
-        "refund_of_id": "transactions", "funding_id": "accounts", "profile_id": "wage_profiles",
+        "refund_of_id": "transactions", "offset_of_id": "transactions",
+        "funding_id": "accounts", "profile_id": "wage_profiles",
         "default_destination_account_id": "accounts",
     }  # fmt: skip
 
@@ -682,9 +712,11 @@ def _write(
                 if linked is not None:
                     new_bank = ids["accounts"][uuid.UUID(linked)]
                     r["meta"] = {**r["meta"], "linked_bank_id": str(new_bank)}
-        if model is Transaction:  # a spend before the refunds that point at it
-            _add(session, model, [r for r in out if r["refund_of_id"] is None])
-            out = [r for r in out if r["refund_of_id"] is not None]
+        if model is Transaction:  # a row before the rows that point at it
+            plain = [r for r in out if r["offset_of_id"] is None]
+            _add(session, model, [r for r in plain if r["refund_of_id"] is None])
+            _add(session, model, [r for r in plain if r["refund_of_id"] is not None])
+            out = [r for r in out if r["offset_of_id"] is not None]
         _add(session, model, out)
     return ids["accounts"]
 

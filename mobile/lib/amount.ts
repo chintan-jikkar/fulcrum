@@ -12,3 +12,11 @@ export function toMinor(text: string): number | null {
 
 /** A server display string back to what a text box holds: "$1,500.00" → "1500.00". Text only. */
 export const plain = (display?: string | null) => (display ? display.replace(/[^0-9.]/g, "") : "");
+
+/** toMinor, allowing a leading minus: an overdrawn account or a card in credit. */
+export function toSignedMinor(text: string): number | null {
+  const typed = text.trim();
+  if (!typed.startsWith("-")) return toMinor(typed);
+  const minor = toMinor(typed.slice(1));
+  return minor === null ? null : 0 - minor;
+}

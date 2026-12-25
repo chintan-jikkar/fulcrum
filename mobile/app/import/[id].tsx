@@ -5,6 +5,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
+import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
 import { useSubmit } from "@/components/Form";
 import ImportRowSheet from "@/components/ImportRowSheet";
 import { Button, ErrorText, Loading } from "@/components/ui";
@@ -36,6 +37,11 @@ export default function ImportScreen() {
     load().catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
   }, [load]);
   useEffect(reload, [reload]);
+  const waiting = imp && !imp.committed_at ? imp.rows.filter((r) => r.included) : [];
+  const counted = useAlreadyCounted(
+    book?.accounts ?? [],
+    waiting.map((r) => ({ day: r.occurred_on, ids: [imp?.account_id, r.other_account_id] })),
+  );
 
   if (!book) return <Loading error={bookError} />;
   if (!imp) {
@@ -56,7 +62,7 @@ export default function ImportScreen() {
   const account = book.accounts.find((a) => a.id === imp.account_id);
   const adding = imp.rows.filter((r) => r.included).length;
   const duplicates = imp.rows.filter((r) => r.duplicate).length;
-  const reason = imp.committed_at ? "This import was already added." : blocked(imp.rows);
+  const reason = imp.committed_at ? "This import was already added." : (blocked(imp.rows) ?? (counted.missing && `${counted.missing}.`));
   const done = () => router.dismissTo({ pathname: "/account/[id]", params: { id: imp.account_id } });
 
   const saveRow = async (rowId: string, changes: RowEdit) => {
@@ -92,7 +98,8 @@ export default function ImportScreen() {
         text: "Add",
         onPress: () =>
           run(async () => {
-            await post(`/imports/${id}/commit`);
+            await post(`/imports/${id}/commit`, counted.yes ? { already_counted: true } : undefined);
+            counted.keep();
             await refreshBook();
             done();
           }),
@@ -147,6 +154,7 @@ export default function ImportScreen() {
       />
       <View style={[styles.bar, { backgroundColor: c.bg, borderTopColor: c.line }]}>
         {error && <ErrorText style={{ marginTop: 0 }}>{error}</ErrorText>}
+        <AlreadyCounted counted={counted} after="after some of these rows" />
         {reason && <Text style={{ color: c.muted, fontSize: 13, textAlign: "center" }}>{reason}</Text>}
         <Button label={addLabel(adding)} filled onPress={commit} disabled={busy || !!reason} />
       </View>

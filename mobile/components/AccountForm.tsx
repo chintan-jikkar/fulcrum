@@ -127,6 +127,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
           {isCard
             ? "What you owe on it today becomes its opening balance. Leave empty if nothing."
             : "What's in it today becomes its opening balance; it doesn't count as income."}
+          {" Older entries will ask if they're already in it."}
         </Text>
       )}
 

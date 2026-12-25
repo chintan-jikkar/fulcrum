@@ -97,8 +97,9 @@ export const TEMPLATES: TemplateSpec[] = [
 
 export const LABELS: Record<Template, { label: string; glyph: string }> = {
   ...(Object.fromEntries(TEMPLATES.map((t) => [t.id, t])) as Record<
-    Exclude<Template, "opening">,
+    Exclude<Template, "opening" | "adjustment">,
     TemplateSpec
   >),
   opening: { label: "Opening balance", glyph: "◆" },
+  adjustment: { label: "Balance correction", glyph: "◇" },
 };

@@ -2,6 +2,7 @@
 // Same rules as web/src/EditTransaction.tsx presetFrom.
 import { router } from "expo-router";
 
+import { typedAfter } from "./alreadyCounted";
 import type { Txn } from "./api";
 import type { Book } from "./book";
 import { TEMPLATES } from "./templates";
@@ -17,6 +18,7 @@ export type Preset = {
   category?: string;
   method?: string;
   refundOf?: { id: string; label: string };
+  counted?: boolean; // the answer to "Is this already in your balance?"
 };
 
 const HIDDEN = ["world", "opening", "receivable", "payable"];
@@ -29,7 +31,8 @@ export function refundOfPreset(id: string | null, book: Book): Preset["refundOf"
   return spend ? { id: spend.id, label: spendLabel(spend) } : undefined;
 }
 
-/** The add sheet's fields for entering `txn` again. Undefined for opening balances. */
+/** The add sheet's fields for entering `txn` again. Undefined for opening balances and
+ *  balance corrections. */
 export function presetFrom(txn: Txn, book: Book): Preset | undefined {
   const spec = TEMPLATES.find((t) => t.id === txn.template);
   if (!spec) return undefined;
@@ -56,6 +59,8 @@ export function presetFrom(txn: Txn, book: Book): Preset | undefined {
     category: txn.category?.id,
     method: txn.method ?? "",
     refundOf: refundOfPreset(txn.refund_of_id, book),
+    // "No" only if the question applied to it: an entry moved to an older date is asked afresh.
+    counted: txn.already_counted || (typedAfter(book.accounts, [{ day: txn.occurred_on, ids: [a, b] }]).length ? false : undefined),
   };
 }
 

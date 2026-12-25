@@ -92,6 +92,7 @@ function RootLayoutNav() {
           <Stack.Screen name="import/[id]" options={{ title: 'Check statement', headerBackTitle: 'Back' }} />
           <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="match" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="category-edit" options={{ presentation: 'modal', headerShown: false }} />

@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 
+import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
@@ -39,6 +40,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function readPreset(text?: string): Preset {
   try {
     const kept = Object.entries(JSON.parse(text ?? "{}") ?? {}).filter(([k, v]) => {
+      if (k === "counted") return typeof v === "boolean";
       if (k !== "refundOf") return typeof v === "string" && (k !== "date" || ISO_DAY.test(v));
       const spend = v as Preset["refundOf"];
       return typeof spend?.id === "string" && typeof spend.label === "string";
@@ -132,6 +134,8 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     if (templateId === "card_payment" && linked) setB(linked);
   };
 
+  const counted = useAlreadyCounted(book.accounts, [{ day, ids: [a, spec.b ? b : undefined] }], p.counted);
+
   // What is still missing, in the order the screen asks for it.
   const amountMinor = toMinor(amount);
   const missing =
@@ -149,7 +153,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
                 ? "Choose a category"
                 : !ISO_DAY.test(day)
                   ? "Date must look like 2026-12-20"
-                  : null;
+                  : counted.missing;
 
   const fill = (pick: Picked) => {
     setPicked(pick);
@@ -192,7 +196,9 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
         ...(linked && { refund_of_id: linked.id }),
         ...(spec.person && { counterparty_id: personId }),
         ...(method && { method }),
+        ...(counted.yes && { already_counted: true }),
       });
+      counted.keep();
       await refreshBook();
       router.back();
     } catch (e) {
@@ -348,6 +354,8 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
           <Chip label="Other…" on={other} onPress={() => setPickDay(true)} />
         </ChipWrap>
         {other && <Calendar value={day} max={today} onChange={setDate} />}
+
+        <AlreadyCounted counted={counted} />
 
         <SectionTitle>How it was paid</SectionTitle>
         <ChipWrap>

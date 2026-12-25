@@ -100,6 +100,7 @@ function Detail({ id }: { id: string }) {
     ["Accounts", route(txn) || "—"],
     ...(txn.brand ? ([["Shop", txn.brand.name]] as [string, string][]) : []),
     ...(refundOf ? ([["Refund of", refundOf]] as [string, string][]) : []),
+    ...(txn.already_counted ? ([["Already in your balance", "Yes"]] as [string, string][]) : []),
     // Only once part of it has come back (an equality check, not money maths).
     ...(txn.refundable && txn.refundable.minor !== txn.amount.minor
       ? ([["Not yet refunded", txn.refundable.display]] as [string, string][])

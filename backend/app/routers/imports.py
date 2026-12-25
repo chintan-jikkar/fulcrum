@@ -92,6 +92,12 @@ class RowEdit(BaseModel):
     include: StrictBool | None = None
 
 
+class CommitIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    already_counted: StrictBool = False  # the rows are already in typed balances (D-112)
+
+
 class CommitOut(BaseModel):
     id: uuid.UUID
     added: int
@@ -243,12 +249,14 @@ def commit(
     user_id: UserId,
     engine: Db,
     key: IdempotencyKeyHeader,
+    body: CommitIn | None = None,
 ) -> JSONResponse:
     def work(s: Session) -> tuple[int, Any]:
-        added, left_out = imports.commit(s, user_id, import_id)
+        counted = bool(body and body.already_counted)
+        added, left_out = imports.commit(s, user_id, import_id, already_counted=counted)
         return 200, {"id": str(import_id), "added": added, "left_out": left_out}
 
-    return idempotent(engine, user_id, key, request_id(request), work)
+    return idempotent(engine, user_id, key, request_id(request, body), work)
 
 
 @router.post("/{import_id}/discard", response_model=DiscardOut)

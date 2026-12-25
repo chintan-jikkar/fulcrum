@@ -1,11 +1,12 @@
 """Property tests P-1 to P-7, P-9 and P-10 (SCENARIOS.md §E). P-8 is in test_idempotency.py.
 
-Hypothesis generates sequences of template calls, voids and recategorisations spread over two
-users. Each call is replayed into a plain-Python model that writes its own postings straight from
-the §4 table, without the service code, and every figure is compared with the model. Calls the
-rules would reject (a second opening, a refund over the cap, voiding a spend with live refunds)
-are skipped before they are made, so any exception from the service is a failure. Every call is
-committed, so the deferred database checks (I1, I2, I5) run on everything written.
+Hypothesis generates sequences of template calls (balance matches and "already in your balance"
+entries included), voids and recategorisations spread over two users. Each call is replayed into a
+plain-Python model that writes its own postings straight from the §4 table, without the service
+code, and every figure is compared with the model. Calls the rules would reject (a second opening,
+a refund over the cap, voiding a spend with live refunds) are skipped before they are made, so any
+exception from the service is a failure. Every call is committed, so the deferred database checks
+(I1, I2, I5) run on everything written.
 """
 
 import uuid
@@ -41,6 +42,7 @@ NO_CATEGORY = {
     "borrow",
     "repay_friend",
     "opening",
+    "adjustment",
 }
 VERBS = sorted(NO_CATEGORY | {"spend", "income", "refund", "void", "recategorise"})
 
@@ -58,6 +60,7 @@ class MTxn:
     legs: list[tuple[uuid.UUID, int]]
     category: uuid.UUID | None = None
     refund_of: "MTxn | None" = None
+    offset_of: "MTxn | None" = None
     voided: bool = False
 
     @property
@@ -114,6 +117,8 @@ def apply(s: Session, u: User, txns: list[MTxn], op: Op) -> str | None:
     mine = [t for t in txns if t.uid == u.uid]
     live = [t for t in mine if not t.voided]
     kw: dict[str, Any] = {"amount_minor": x, "occurred_on": on}
+
+    before = len(txns)
 
     def add(t: Transaction, legs: list[tuple[uuid.UUID, int]], **extra: Any) -> None:
         txns.append(MTxn(u.uid, t.id, verb, on, legs, **extra))
@@ -176,14 +181,30 @@ def apply(s: Session, u: User, txns: list[MTxn], op: Op) -> str | None:
         t = ledger.opening(s, u.uid, account_id=acct, **kw)
         asset = name in CASH_BANK or name.startswith("recv:")
         add(t, [(acct, x), (o, -x)] if asset else [(o, x), (acct, -x)])
+    elif verb == "adjustment":  # match my bank, on the op's day
+        name = FUNDING[a % 5]
+        acct = A[name]
+        shown = x - 50000  # either sign
+        raw = -shown if name in CARDS else shown
+        change = raw - sum(n for t in live if t.on <= on for i, n in t.legs if i == acct)
+        ledger.match_balance(s, u.uid, acct, balance_minor=shown, today=on)
+        if change:
+            q = select(Transaction).where(
+                Transaction.user_id == u.uid,
+                Transaction.template == "adjustment",
+                Transaction.id.not_in([t.id for t in mine]),
+            )
+            add(s.scalars(q).one(), [(acct, change), (o, -change)])
     elif verb == "void":
-        if not live:
+        voidable = [t for t in live if t.offset_of is None]
+        if not voidable:
             return None
-        target = live[pick % len(live)]
+        target = voidable[pick % len(voidable)]
         if any(r.refund_of is target for r in live):
             return None  # R-10
         ledger.void(s, u.uid, target.id)
-        target.voided = True
+        for m in [target, *(t for t in mine if t.offset_of is target)]:
+            m.voided = True
     elif verb == "recategorise":
         spends = [t for t in mine if t.template == "spend"]
         if not spends:
@@ -194,6 +215,29 @@ def apply(s: Session, u: User, txns: list[MTxn], op: Op) -> str | None:
             m.category = c
     else:
         raise AssertionError(verb)
+    written = txns[before:]
+    if written and verb not in ("opening", "adjustment") and pick % 2:  # already in the balance
+        (entry,) = written
+        ledger.mark_already_counted(s, u.uid, s.get_one(Transaction, entry.id))
+        for acct, n in entry.legs:
+            if acct not in {A[name] for name in FUNDING}:
+                continue
+            typed = [
+                t.on
+                for t in live
+                if t.template in ("opening", "adjustment")
+                and t.offset_of is None
+                and acct in dict(t.legs)
+            ]
+            if typed and entry.on < max(typed):
+                q = (
+                    select(Transaction)
+                    .join(Posting, Posting.transaction_id == Transaction.id)
+                    .where(Transaction.offset_of_id == entry.id, Posting.account_id == acct)
+                )
+                t = s.scalars(q).one()
+                legs = [(acct, -n), (o, n)]
+                txns.append(MTxn(u.uid, t.id, "adjustment", entry.on, legs, offset_of=entry))
     s.commit()
     return verb
 

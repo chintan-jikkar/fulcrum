@@ -46,7 +46,10 @@ class OpeningIn(_In):
 
 
 class _WithMethod(_In):
+    """Every entry but an opening, which may also already be in a typed balance (D-112)."""
+
     method: PaymentMethod | None = None
+    already_counted: bool = False
 
 
 class SpendIn(_WithMethod):
@@ -142,7 +145,12 @@ def _add_template_route(template: TransactionTemplate, body_model: type[_In]) ->
     ) -> JSONResponse:
         def work(s: Session) -> tuple[int, Any]:
             # Looked up at call time so the service stays the single place the rules live.
-            return 201, _out(getattr(ledger, template)(s, user_id, **dict(body)))
+            fields: dict[str, Any] = dict(body)
+            counted = fields.pop("already_counted", False)
+            txn = getattr(ledger, template)(s, user_id, **fields)
+            if counted:
+                ledger.mark_already_counted(s, user_id, txn)
+            return 201, _out(txn)
 
         return idempotent(engine, user_id, key, request_id(request, body), work)
 
@@ -235,8 +243,11 @@ def split_bill(
             raise ledger.NotFound(f"counterparty {missing.pop()}")
         written = []
         if not body.preview:
-            fields = body.model_dump(exclude={"items", "preview"})
+            fields = body.model_dump(exclude={"items", "preview", "already_counted"})
             written = split.split(s, user_id, items=items, **fields)
+            if body.already_counted:
+                for txn in written:
+                    ledger.mark_already_counted(s, user_id, txn)
         out = SplitOut(
             mine=money(mine),
             shares=[
@@ -277,6 +288,7 @@ class TransactionRow(BaseModel):
     category: CategoryRef | None
     refund_of_id: uuid.UUID | None
     voided_at: datetime | None
+    already_counted: bool  # already in a typed balance; its linked adjustments are not listed
     refundable: Money | None  # a live spend: what live linked refunds have not covered (D-083)
     brand: BrandOut | None  # a known merchant in the memo (D-066)
     amount: Money  # X, always positive
@@ -286,11 +298,12 @@ class TransactionRow(BaseModel):
 
 @router.get("")
 def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[TransactionRow]:
-    """Newest first, voided ones included (§6: a void stays visible in history)."""
+    """Newest first, voided ones included (§6: a void stays visible in history). Linked
+    adjustments are not rows of their own: their entry says `already_counted`."""
     with Session(engine) as s:
         txns = s.scalars(
             select(Transaction)
-            .where(Transaction.user_id == user_id)
+            .where(Transaction.user_id == user_id, Transaction.offset_of_id.is_(None))
             .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc())
             .limit(max(1, min(limit, 1000)))
         ).all()
@@ -323,6 +336,13 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 .group_by(refund.c.refund_of_id)
             ).all()
         )
+        counted = set(
+            s.scalars(
+                select(Transaction.offset_of_id).where(
+                    Transaction.user_id == user_id, Transaction.offset_of_id.in_(legs)
+                )
+            )
+        )
         amounts = {t.id: max(n for _, n in legs[t.id]) for t in txns}
         return [
             TransactionRow(
@@ -334,6 +354,7 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 category=refs[t.category_id] if t.category_id else None,
                 refund_of_id=t.refund_of_id,
                 voided_at=t.voided_at,
+                already_counted=t.id in counted,
                 refundable=(
                     money(amounts[t.id] - int(refunded.get(t.id, 0))) if t.id in spends else None
                 ),

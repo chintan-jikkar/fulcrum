@@ -67,6 +67,7 @@ class ConfirmIn(BaseModel):
 
     amount_minor: StrictInt | None = None  # when this bill differed from the usual
     occurred_on: date | None = None  # defaults to the due date
+    already_counted: bool = False  # already in a typed balance (D-112)
 
 
 def _rules(s: Session, user_id: uuid.UUID, rule_id: uuid.UUID | None = None) -> list[RuleOut]:

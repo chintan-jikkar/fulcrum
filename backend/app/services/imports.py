@@ -171,7 +171,7 @@ def _duplicates(
             Transaction.user_id == imp.user_id,
             Posting.account_id == imp.account_id,
             Transaction.voided_at.is_(None),
-            Transaction.template != T.opening,  # not a line of any statement
+            Transaction.template.not_in((T.opening, T.adjustment)),  # not lines of a statement
             Transaction.occurred_on >= min(r.occurred_on for r in rows) - NEAR,
             Transaction.occurred_on <= max(r.occurred_on for r in rows) + NEAR,
             Posting.amount_minor.in_({r.amount_minor for r in rows}),
@@ -437,9 +437,11 @@ def _write(session: Session, account: Account, r: StatementRow) -> Transaction:
     return txn
 
 
-def commit(session: Session, user_id: uuid.UUID, import_id: uuid.UUID) -> tuple[int, int]:
+def commit(
+    session: Session, user_id: uuid.UUID, import_id: uuid.UUID, *, already_counted: bool = False
+) -> tuple[int, int]:
     """Write every included row, all or none (the caller's transaction). Returns how many were
-    added and left out."""
+    added and left out. `already_counted` applies to each row written (D-112)."""
     imp = _draft(session, user_id, import_id)
     target = imp.account_id
     # Every account to be posted to, locked before anything is read: the statement's FOR UPDATE,
@@ -467,7 +469,10 @@ def commit(session: Session, user_id: uuid.UUID, import_id: uuid.UUID) -> tuple[
         ledger.person_account(session, user_id, person, subtype)
     for s in adding:
         try:
-            s.row.transaction_id = _write(session, account, s.row).id
+            txn = _write(session, account, s.row)
+            if already_counted:
+                ledger.mark_already_counted(session, user_id, txn)
+            s.row.transaction_id = txn.id
         except RuleViolation as e:
             reason = str(e).removeprefix(f"{e.rule}: ")
             raise RuleViolation(e.rule, f"row {s.row.position}: {reason}") from None

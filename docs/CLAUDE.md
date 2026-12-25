@@ -111,12 +111,13 @@ Categories are user-editable labels on transactions. Keeping them out of the cha
 |---|---|---|
 | `id` | uuid | unique together with `user_id` |
 | `user_id` | uuid | |
-| `template` | enum | `spend` / `income` / `refund` / `transfer` / `card_payment` / `lend` / `friend_repay` / `borrow` / `repay_friend` / `opening` — the verb that created it (§4) |
+| `template` | enum | `spend` / `income` / `refund` / `transfer` / `card_payment` / `lend` / `friend_repay` / `borrow` / `repay_friend` / `opening` / `adjustment` — the verb that created it (§4) |
 | `occurred_on` | date | local calendar date, no timezone |
 | `memo` | text | |
 | `category_id` | uuid null | **null unless exactly one leg is `world`** |
 | `method` | enum null | `cash` / `bank_transfer` / `card` / `other` — mainly for the friends ledger. Zelle is `bank_transfer`. |
 | `refund_of_id` | uuid null | only on `refund`, points at the spend being refunded |
+| `offset_of_id` | uuid null | only on `adjustment`: the entry, already in a typed balance, that this one reverses (§4, D-112) |
 | `voided_at` | timestamptz null | soft void; see §6 |
 | `created_at` | timestamptz | UTC |
 
@@ -159,6 +160,8 @@ Enforced in the service layer always, and as DB constraints or triggers wherever
 - LIABILITY → display *owed* = `-balance_raw`
 - EXTERNAL → never displayed as a balance
 
+An account's `balance_set_on` (cash, bank, card) is the latest `occurred_on` of its live `opening` and live unlinked `adjustment` transactions, or null.
+
 **No balance floors.** Overdrafts, card credit balances, and overpaid receivables are real states. The ledger accepts them; the UI may warn.
 
 Never cache running totals. Always replay. Add materialized snapshots only when a real query gets slow, and only behind the same function signature.
@@ -181,13 +184,16 @@ These are the user-facing verbs. Each is a service function that emits the posti
 | `borrow` | `dest +X`, `payable:P −X` | dest: cash, bank | forbidden |
 | `repay_friend` | `payable:P +X`, `funding −X` | funding: cash, bank | forbidden |
 | `opening` | asset: `acct +X`, `opening −X` · liability (X = amount owed): `opening +X`, `acct −X` | any non-EXTERNAL account | forbidden |
+| `adjustment` | `acct +X`, `opening −X`, or the reverse | cash, bank, credit_card; either direction, any number per account | forbidden |
 
 Notes:
 
 - **Lending on a credit card is allowed.** It is how bill-splitting works: record your own share as a `spend`, then the friend's share as a `lend` on the same card. Net worth is unchanged by the `lend`.
 - **Refund rules.** If `refund_of_id` is given, the original must be a non-voided `spend` of the same user, the refund takes the original's category, and the sum of non-voided refunds against it may not exceed its amount. A spend with live refunds cannot be voided until its refunds are voided.
 - **Person accounts.** `lend` and `friend_repay` resolve the counterparty's `receivable`; `borrow` and `repay_friend` resolve their `payable`. The service creates the account on first use.
-- **Opening balances** are the only way to give an account a starting balance. They are not spending and not income.
+- **Opening balances and adjustments** are never spending or income. An opening gives an account its starting balance.
+- **Match my bank** (D-112): the user types what the account says now (for a card, what is owed; negative allowed) and the difference from today's balance is written as one `adjustment` dated today. No difference, nothing written.
+- **Already counted** (D-112): any entry but an opening may be marked already in the balance. For each cash, bank or card leg whose account has `balance_set_on` later than the entry's date, a linked `adjustment` of the same date exactly reverses that leg, in the same database transaction. People's accounts are never adjusted. The entry still counts as spending, in budgets and in friend positions. Voiding the entry voids its linked adjustments; a linked one cannot be voided on its own, and is not listed as a row of its own.
 - **Not in v1, but the model supports it:** writing off a friend's debt (`world +X`, `receivable −X`, expense category), a friend forgiving what you owe (income), split transactions (N postings), multi-currency.
 
 Worked examples (also test fixtures; full set in `SCENARIOS.md`):
@@ -212,10 +218,10 @@ All server-side, all Python, all integer arithmetic.
 
 **Time.** Every figure takes `as_of` (default: today in the user's timezone) and includes non-voided transactions with `occurred_on <= as_of`. Period figures take an inclusive `[start, end]` date range; "this month" is the calendar month in the user's timezone.
 
-- **Net worth** = Σ(ASSET balances) − Σ(LIABILITY owed). Equivalent form: `−(raw(world) + raw(opening))`. Both forms must always agree; that agreement is a property test.
+- **Net worth** = Σ(ASSET balances) − Σ(LIABILITY owed). Equivalent form: `−(raw(world) + raw(opening))` (adjustments go against `opening`, so they keep it true). Both forms must always agree; that agreement is a property test.
 - **Available credit** = `limit_minor − owed`. May exceed the limit if the card has a credit balance.
 - **Utilization** = `max(owed, 0) × 10000 / limit_minor`, in integer basis points, rounded half up. Per card, and aggregate over cards that have a limit. Null when there is no limit.
-- **Category spend for a period** = Σ `amount_minor` of the `world` posting on non-voided transactions in the period whose category is an expense category (or a child of it). Refunds carry a negative `world` leg, so they reduce the total. **Category income** = −Σ of the same for income categories. Transfers, payments, loans, and openings are structurally absent.
+- **Category spend for a period** = Σ `amount_minor` of the `world` posting on non-voided transactions in the period whose category is an expense category (or a child of it). Refunds carry a negative `world` leg, so they reduce the total. **Category income** = −Σ of the same for income categories. Transfers, payments, loans, openings, and adjustments are structurally absent.
 - **Friend position** per counterparty = `raw(receivable:P) + raw(payable:P)`. Positive: they owe you. Negative: you owe them. The UI shows the position and the transaction list behind it; a person's two accounts may each show a balance while the position is zero.
 - **Hours equivalent** — **PARKED.** Not in v1 scope until the owner decides (see `DECISIONS.md`, O-4).
 

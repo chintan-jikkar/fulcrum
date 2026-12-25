@@ -210,9 +210,34 @@ Run on randomly generated sequences of valid template calls, across at least two
 | P-2 | For every account, the balance function equals an independent replay of its postings |
 | P-3 | The category rule holds: `category_id` is set if and only if exactly one posting is on `world` |
 | P-4 | Net worth (assets − owed) equals −(raw(world) + raw(opening)) at every `as_of` |
-| P-5 | Appending any `transfer`, `card_payment`, `lend`, `friend_repay`, `borrow`, `repay_friend`, or `opening` never changes any category total |
+| P-5 | Appending any `transfer`, `card_payment`, `lend`, `friend_repay`, `borrow`, `repay_friend`, `opening`, or `adjustment` never changes any category total |
 | P-6 | Operations by user A never change any figure for user B |
 | P-7 | Voiding a transaction gives the same figures as if it had never been entered |
 | P-8 | Replaying any request with its `Idempotency-Key` leaves the database unchanged |
 | P-9 | Category spend for a range equals the sum of its sub-ranges |
 | P-10 | Utilization uses integer arithmetic only; the same inputs always give the same basis points |
+
+---
+
+## F. A balance typed as today's (D-112)
+
+Checking is opened with 21200 today. "Before" means dated before today. Tests in `test_balance.py`.
+
+| ID | Given / when | Then |
+|---|---|---|
+| B-01 | Spend 4000 before, already counted | Checking 21200 at every date from the spend's; category spend 4000; net worth unchanged |
+| B-02 | Spend 4000 before, not counted | Checking 17200 |
+| B-03 | Entry dated the same day as the balance, marked counted | No adjustment: 17200 |
+| B-04 | Card payment or transfer before, counted, both balances typed | Both sides unchanged |
+| B-05 | Transfer before, counted, only the source's balance typed | Source unchanged; destination moves |
+| B-06 | Lend 2000 before, counted | Checking unchanged; they owe you 2000; net worth 23200 |
+| B-07 | Void a counted entry | Its linked adjustment is voided with it; balance unchanged; category spend gone |
+| B-08 | Void a linked adjustment on its own | Refused: void the entry |
+| B-09 | Match to 25000, 17000, 0 or -500 | Balance is that; one unlinked adjustment; no spending or income |
+| B-10 | Match a card owing 8000 to 9000, 100, 0 or -2500 (in credit) | Owed is that |
+| B-11 | Match with no difference | Nothing written |
+| B-12 | Balance matched today; a spend before it, counted | Adjusted against the match date |
+| B-13 | Match an archived, person or outside account; another user's | Refused; 404 |
+| B-14 | Import with rows before and on the balance date, counted | Only the earlier rows are reversed |
+| B-15 | Export, then restore (also an export with no `offset_of_id`) | Same book |
+| B-16 | A file whose adjustment does not exactly reverse its entry | Refused |

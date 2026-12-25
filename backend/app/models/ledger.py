@@ -55,6 +55,7 @@ class TransactionTemplate(StrEnum):
     borrow = "borrow"
     repay_friend = "repay_friend"
     opening = "opening"
+    adjustment = "adjustment"
 
 
 class RecurringCadence(StrEnum):
@@ -144,6 +145,7 @@ class Transaction(Base):
     category_id: Mapped[uuid.UUID | None]
     method: Mapped[PaymentMethod | None] = mapped_column(Enum(PaymentMethod, name="payment_method"))
     refund_of_id: Mapped[uuid.UUID | None]
+    offset_of_id: Mapped[uuid.UUID | None]  # the entry this adjustment reverses (D-112)
     voided_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = _created_at()
 

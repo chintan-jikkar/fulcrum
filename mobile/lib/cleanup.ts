@@ -2,6 +2,7 @@
 import { clearRetryKeys } from "./api";
 import { onWipe } from "./auth";
 import { resetBook } from "./book";
+import { forgetAnswers } from "./countedMemory";
 import { deleteExports } from "./export";
 import { cancelReminders } from "./reminders";
 import { wipeVault } from "./vault";
@@ -10,5 +11,5 @@ onWipe(async () => {
   clearRetryKeys();
   resetBook();
   // Each one runs even if another fails.
-  await Promise.allSettled([wipeVault(), cancelReminders(), (async () => deleteExports())()]);
+  await Promise.allSettled([wipeVault(), cancelReminders(), (async () => deleteExports())(), (async () => forgetAnswers())()]);
 });
