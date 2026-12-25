@@ -1,4 +1,4 @@
-// Local reminders for card payments and subscriptions: scheduled on the phone, no push server.
+// Local reminders for card payments and recurring payments: scheduled on the phone, no push server.
 // The dates come from the data the app already loaded (GET /recurring and GET /accounts), which
 // reaches further ahead than GET /reminders/upcoming (only what is already in its window).
 import { File, Paths } from "expo-file-system";

@@ -45,7 +45,7 @@ export default function DeleteAccountScreen() {
     >
       <Text style={text}>
         This deletes your sign-in and everything you have recorded in {APP_NAME}: accounts and cards, every transaction, the people
-        you lend to and borrow from, categories, budgets, jobs and shifts, subscriptions and your profile. Card details saved on this iPhone are erased too.
+        you lend to and borrow from, categories, budgets, jobs and shifts, recurring payments and your profile. Card details saved on this iPhone are erased too.
       </Text>
       <Text style={[text, { color: c.out, fontWeight: "700" }]}>It cannot be undone.</Text>
       <Text style={[styles.text, { color: c.muted }]}>The privacy policy says how long backups are kept.</Text>

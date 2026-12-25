@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Mark as BrandMark, accountFallback, ErrorText, Loading, CategoryMark } from "@/components/ui";
-import type { Account } from "@/lib/api";
+import type { Account, Rule } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
 import { BudgetSummary } from "@/components/BudgetSummary";
@@ -85,10 +85,37 @@ export default function OverviewScreen() {
 
   const { summary, accounts } = book;
   const active = accounts.filter((a) => a.is_active);
-  const due = book.rules.filter((r) => r.is_active && r.remind);
+  const tracked = book.rules.filter((r) => r.is_active);
+  const due = tracked.filter((r) => r.remind);
+  const upcoming = tracked
+    .filter((r) => !r.remind)
+    .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
+    .slice(0, 3);
   // Each row is its own total (subcategories aren't folded into parents); the server sorts biggest first.
   const parentName = (id?: string | null) => book.categories.find((k) => k.id === id)?.name;
   const spending = summary.month.categories.filter((k) => k.kind === "expense").slice(0, 6);
+
+  const ruleRow = (r: Rule, sub: string, last: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      key={r.id}
+      onPress={() => ruleMenu(r)}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? c.line : "transparent" },
+        !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
+      ]}
+    >
+      <BrandMark brand={r.brand} fallback={r.name[0] ?? "?"} />
+      <View style={styles.rowBody}>
+        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{r.name}</Text>
+        <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]} numberOfLines={1}>
+          {sub}
+        </Text>
+      </View>
+      <Text style={[styles.rowAmount, { color: c.text }]}>{r.amount.display}</Text>
+    </Pressable>
+  );
 
   return (
     <ScrollView
@@ -117,27 +144,7 @@ export default function OverviewScreen() {
         <View>
           <Text style={[styles.sectionTitle, { color: c.muted }]}>DUE SOON</Text>
           <View style={[styles.group, { backgroundColor: c.card }]}>
-            {due.map((r, i) => (
-              <Pressable
-                accessibilityRole="button"
-                key={r.id}
-                onPress={() => ruleMenu(r)}
-                style={({ pressed }) => [
-                  styles.row,
-                  { backgroundColor: pressed ? c.line : "transparent" },
-                  i < due.length - 1 && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
-                ]}
-              >
-                <BrandMark brand={r.brand} fallback={r.name[0] ?? "?"} />
-                <View style={styles.rowBody}>
-                  <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{r.name}</Text>
-                  <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]} numberOfLines={1}>
-                    {`${dueText(r.days_until_due)} · tap for Paid or Skip`}
-                  </Text>
-                </View>
-                <Text style={[styles.rowAmount, { color: c.text }]}>{r.amount.display}</Text>
-              </Pressable>
-            ))}
+            {due.map((r, i) => ruleRow(r, `${dueText(r.days_until_due)} · tap for Paid or Skip`, i === due.length - 1))}
           </View>
         </View>
       )}
@@ -166,6 +173,22 @@ export default function OverviewScreen() {
       )}
 
       <BudgetSummary budgets={book.budgets} />
+
+      <View>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: c.muted }]}>RECURRING PAYMENTS</Text>
+        <View style={[styles.group, { backgroundColor: c.card }]}>
+          {upcoming.map((r) => ruleRow(r, dueText(r.days_until_due), false))}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(tracked.length ? "/subscriptions" : "/subscription-new")}
+            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.line : "transparent" }]}
+          >
+            <Text style={{ color: c.a, fontSize: 16, fontWeight: "600", flexShrink: 1 }}>
+              {tracked.length ? "See all" : "Add a subscription, transit pass or rent"}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
 
       <TrendChart points={book.trend} />
 

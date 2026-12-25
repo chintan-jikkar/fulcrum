@@ -1,4 +1,4 @@
-// Track a new subscription or recurring charge (D-079). Nothing posts by itself; on the due
+// Track a new recurring payment: a subscription, transit pass, rent… (D-079). Nothing posts by itself; on the due
 // date it shows as a reminder with Paid / Skip.
 import { router } from "expo-router";
 import { useState } from "react";
@@ -80,7 +80,7 @@ export default function NewSubscription() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
-        <Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" }}>New subscription</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" }}>New recurring payment</Text>
         <View style={{ width: 56 }} />
       </View>
 
@@ -89,7 +89,7 @@ export default function NewSubscription() {
           style={[styles.input, { color: c.text }]}
           defaultValue={name}
           onChangeText={setName}
-          placeholder="Name (Netflix, rent, gym…)"
+          placeholder="Name (Netflix, transit pass, rent…)"
           placeholderTextColor={c.muted}
           autoFocus
         />

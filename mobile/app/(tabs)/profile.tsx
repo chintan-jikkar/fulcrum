@@ -1,6 +1,6 @@
 // Profile: who you are at the top, then everything you can set, in groups:
 // Account (name, timezone) · Money (accounts and cards, archived) · Spending (categories,
-// subscriptions) · App (appearance, server, version) · Your data (export, delete, privacy).
+// recurring payments) · App (appearance, server, version) · Your data (export, delete, privacy).
 // Colours follow the phone.
 import Constants from "expo-constants";
 import { useState } from "react";
@@ -225,7 +225,7 @@ export default function ProfileScreen() {
         />
         <Row
           icon="arrow.triangle.2.circlepath"
-          label="Subscriptions"
+          label="Recurring payments"
           detail={`${book.rules.filter((r) => r.is_active).length} active`}
           onPress={() => router.push("/subscriptions")}
         />
@@ -247,7 +247,7 @@ export default function ProfileScreen() {
             <Switch
               value={reminders}
               onValueChange={toggleReminders}
-              accessibilityLabel="Reminders for card payments and subscriptions"
+              accessibilityLabel="Reminders for card payments and recurring payments"
             />
           }
         />

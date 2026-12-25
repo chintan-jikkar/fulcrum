@@ -1,4 +1,4 @@
-// Subscription actions shared by the Subscriptions page and the Overview reminders (D-079).
+// Recurring-payment actions shared by the Recurring payments page and the Overview reminders (D-079).
 import { ActionSheetIOS, Alert } from "react-native";
 
 import { post, type Rule } from "./api";

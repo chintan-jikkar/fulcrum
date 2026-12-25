@@ -55,7 +55,7 @@ export default function RootLayout() {
   );
 }
 
-/** Tapping a reminder opens the card or the subscriptions list, even if the app was closed. */
+/** Tapping a reminder opens the card or the recurring payments list, even if the app was closed. */
 function ReminderTaps() {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
@@ -95,7 +95,7 @@ function RootLayoutNav() {
           <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="category-edit" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="subscriptions" options={{ title: 'Recurring payments', headerBackTitle: 'Back' }} />
           <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="budgets" options={{ title: 'Budgets', headerBackTitle: 'Back' }} />
           <Stack.Screen name="budget-edit" options={{ presentation: 'modal', headerShown: false }} />

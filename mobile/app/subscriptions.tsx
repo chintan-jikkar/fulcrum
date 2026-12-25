@@ -1,4 +1,4 @@
-// Subscriptions and other recurring charges (D-079). Nothing posts by itself: on the due date
+// Recurring payments: subscriptions, transit passes, rent and other repeating charges (D-079). Nothing posts by itself: on the due date
 // you confirm it was charged (Paid, which writes the spend), Skip this time, or Stop tracking it.
 import { router, Stack } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Group, Mark, SectionTitle, Loading } from "@/components/ui";
 import type { Rule } from "@/lib/api";
 import { useBook } from "@/lib/book";
+import { groupRules } from "@/lib/groupRules";
 import { CADENCE, ruleMenu } from "@/lib/rules";
 import { useColors } from "@/lib/theme";
 import { dueText } from "@/lib/txn";
@@ -46,7 +47,7 @@ export default function SubscriptionsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: "Subscriptions",
+          title: "Recurring payments",
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={() => router.push("/subscription-new")} hitSlop={12}>
               <Text maxFontSizeMultiplier={1.3} style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
@@ -57,10 +58,15 @@ export default function SubscriptionsScreen() {
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} contentInsetAdjustmentBehavior="automatic">
         {active.length === 0 && (
           <Text style={{ color: c.muted, textAlign: "center", marginTop: 20, lineHeight: 21 }}>
-            Nothing tracked yet. Tap Add for Netflix, rent, a gym…
+            Nothing tracked yet. Tap Add for Netflix, a monthly transit pass, rent…
           </Text>
         )}
-        {active.length > 0 && <Group>{active.map((r, i) => row(r, i === 0))}</Group>}
+        {groupRules(active).map(([category, list]) => (
+          <View key={category}>
+            <SectionTitle>{category}</SectionTitle>
+            <Group>{list.map((r, i) => row(r, i === 0))}</Group>
+          </View>
+        ))}
         {stopped.length > 0 && (
           <>
             <SectionTitle>Stopped</SectionTitle>
