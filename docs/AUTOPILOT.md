@@ -54,11 +54,11 @@ and report. Do not invent work to fill the time.
 - [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Next: see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [x] **N3 Lock tests.** Done: `tests/test_locks.py`, 5 cases. Removing each lock makes at least one fail; passed 11 times in a row.
-- [~] **N4 Known app gaps.** The API is done: `POST /counterparties/{id}/opening`, `POST /categories/{id}/merge` (refused when both have a budget), category `icon` (keys in `categories.ICONS`) and `color`, `apr_bps` on a card. Next: their screens in the app, then see them and the calendar (redrawn when text size changes) on the simulator.
+- [x] **N4 Known app gaps.** Done and seen on the simulator: opening balance for a person, merging categories (refused when both have a budget), category icon and colour, card APR, and the calendar when the text size changes.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
-- [~] **N6 Statement import, backend.** Built: migration 0009, `services/imports.py`, `routers/imports.py`; check tables are now counted as unread. Next: the independent security review and its fixes, including the PDF memory limit on Linux (macOS ignores it).
+- [~] **N6 Statement import, backend.** Built (migration 0009, `services/imports.py`, `routers/imports.py`). The security review found no way to another user's data and eight faults: PDF rows in form XObjects lost silently, an index missing for account deletion, two deadlocks, one user blocking PDF reads, extreme dates giving 500, slow duplicate matching, card numbers with odd separators kept. The PDF memory limit was seen working on Linux. Next: finish and review the fixes.
 - [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
 - [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
   FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
@@ -74,6 +74,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 01:01 · N4 done · screens seen on the iPhone 18 Pro simulator against a copy of the demo database (`simcheck`): a merge moved the transaction and changed no total; $35.01 owed became $25.01; a second opening is refused; APR saved as 2499. Not tried: VoiceOver itself, a real iPhone, the budget refusal on screen.
 - 2026-12-25 00:52 · N4 API, N6 backend · read in full; 681 backend tests, lint and types pass; client regenerated. Not checked: app types (iCloud emptied 644 files in `mobile/node_modules`, disk 99% full), a PDF upload over HTTP, any real statement.
 - 2026-12-25 00:35 · N3 done, N2 backend checked · owner allowed the OrbStack restart. Lock tests pass 11 times, each fails when its lock is removed; full backend suite passes (611).
 - 2026-12-24 18:21 · no item · OrbStack was started again at 12:26 (not by this queue), logged `sleep` at 14:00 and has not answered since. Same freeze as 01:10, so a restart may only last until its next sleep. No Postgres is installed outside it. Nothing new built or tested.

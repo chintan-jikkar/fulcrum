@@ -57,7 +57,7 @@ function apiError(text: string, status: number): ApiError {
       : status === 401
         ? "The server didn't accept your sign-in. Sign out and sign in again."
         : typeof detail === "string"
-          ? detail
+          ? detail.replace(`${body?.code}: `, "") // the rule's own name, "I10: ...", is not for people
           : Array.isArray(detail) && detail[0]?.msg
             ? String(detail[0].msg)
             : `The server answered ${status}.`;
