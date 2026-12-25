@@ -360,6 +360,27 @@ def test_pdf_line_with_no_amount_is_counted() -> None:
 # --- Limits and hostile files ----------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "1042 03/05 125.00",
+        "1042* 03/05/2026 $125.00 1043 03/06/2026 $8.00",
+        "#1042 * 03/05 1,125.00",
+        "1042 125.00 03/05",
+    ],
+)
+def test_pdf_check_table_lines_are_counted_as_unread(line: str) -> None:
+    got = read_pdf(f"Checks\n03/02/2026 Corner Grocer 12.00\n{line}")
+    assert (len(got.rows), got.unread_lines) == (1, 1)
+
+
+def test_pdf_other_lines_that_start_with_a_number_are_not_counted() -> None:
+    got = read_pdf(
+        "03/02/2026 Corner Grocer 12.00\n2026 Year to date fees 4.00\n100 Main Street Suite 5"
+    )
+    assert got.unread_lines == 0
+
+
 def test_file_size_limit() -> None:
     refused("csv", b"x" * (5 * 1024 * 1024 + 1), "5 MB")
     refused("pdf", b"x" * (5 * 1024 * 1024 + 1), "5 MB")

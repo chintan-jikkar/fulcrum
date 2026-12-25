@@ -54,15 +54,11 @@ and report. Do not invent work to fill the time.
 - [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Next: see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [x] **N3 Lock tests.** Done: `tests/test_locks.py`, 5 cases. Removing each lock makes at least one fail; passed 11 times in a row.
-- [~] **N4 Known app gaps.** Next: the calendar is changed (redrawn when text size changes) but not seen on the simulator. Statement day is already in the app. Left: `POST /counterparties/{id}/opening` (lock the person first), merge categories (move transactions, rules, jobs, budget and subcategories; archive the old one), category icon and colour (columns exist, API does not), `apr_bps` on a card; then their screens. Opening balance for a person; merge categories; category icon and colour; statement and APR fields on a
-  card; the calendar clipping when text size changes while the app is open. Check the API for each first.
+- [~] **N4 Known app gaps.** The API is done: `POST /counterparties/{id}/opening`, `POST /categories/{id}/merge` (refused when both have a budget), category `icon` (keys in `categories.ICONS`) and `color`, `apr_bps` on a card. Next: their screens in the app, then see them and the calendar (redrawn when text size changes) on the simulator.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
-- [~] **N6 Statement import, backend.** The reader is done (`app/statements.py`, `app/pdftext.py`). Next, with the database: migration 0009, `services/imports.py`,
-  routes, two-tenant tests, export and deletion. The upload route reads the body with a 5 MB cap (413) and allows two PDF reads at once (each may use 512 MB).
-  Then the security review, including the PDF memory limit on Linux (macOS ignores it). Known gap to settle: check tables that start with the check number are skipped without being counted. Migration, CSV and text-PDF parsing, staging, dedupe, commit through the existing templates with
-  idempotency. Tests on made-up statements, including hostile files. Then an independent security review.
+- [~] **N6 Statement import, backend.** Built: migration 0009, `services/imports.py`, `routers/imports.py`; check tables are now counted as unread. Next: the independent security review and its fixes, including the PDF memory limit on Linux (macOS ignores it).
 - [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
 - [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
   FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
@@ -78,6 +74,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 00:55 · N4 API, N6 backend · read in full; 681 backend tests, lint and types pass; client regenerated. Not checked: app types (iCloud emptied 644 files in `mobile/node_modules`, disk 99% full), a PDF upload over HTTP, any real statement.
 - 2026-12-25 00:35 · N3 done, N2 backend checked · owner allowed the OrbStack restart. Lock tests pass 11 times, each fails when its lock is removed; full backend suite passes (611).
 - 2026-12-24 18:21 · no item · OrbStack was started again at 12:26 (not by this queue), logged `sleep` at 14:00 and has not answered since. Same freeze as 01:10, so a restart may only last until its next sleep. No Postgres is installed outside it. Nothing new built or tested.
 - 2026-12-24 01:45 · N6 part 1 · CSV and PDF reader with hostile-file limits; 112 tests on made-up statements pass. Never tried on a real statement. Database still frozen, so nothing else can be tested.

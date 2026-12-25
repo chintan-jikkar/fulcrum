@@ -23,10 +23,11 @@ from app.models.ledger import (
     Category,
     CategoryKind,
     RecurringRule,
+    StatementRow,
     Transaction,
     WageProfile,
 )
-from app.services.ledger import NotFound, RuleViolation
+from app.services.ledger import NotFound, RuleViolation, lock_user
 
 _UNSET = object()  # "not given", as opposed to None ("move to the top", or clear)
 
@@ -169,6 +170,7 @@ def edit(
 def set_archived(
     session: Session, user_id: uuid.UUID, category_id: uuid.UUID, archived: bool
 ) -> Category:
+    lock_user(session, user_id)
     cat = get(session, user_id, category_id)
     if archived:
         for child in _children(session, user_id, cat):
@@ -184,8 +186,10 @@ def merge(
     session: Session, user_id: uuid.UUID, category_id: uuid.UUID, into_id: uuid.UUID
 ) -> Category:
     """Move everything filed under `category_id` (transactions, voided ones and refunds
-    included, recurring rules, wage profiles, subcategories, a budget) to `into_id`, then
-    archive it. Only labels move, so no balance or total changes. Returns the target."""
+    included, recurring rules, wage profiles, staged statement rows, subcategories, a budget) to
+    `into_id`, then archive it. Only labels move, so no balance or total changes. Returns the
+    target."""
+    lock_user(session, user_id)
     # The rows that are locked before their category elsewhere (refund, set_category, confirming
     # a rule or a payday) are locked in that order here too, so neither side deadlocks.
     for model in (RecurringRule, WageProfile, Transaction):
@@ -214,10 +218,10 @@ def merge(
         raise RuleViolation("category", "both have a budget; delete one first")
     if source.id in budgets:
         budgets[source.id].category_id = into.id
-    for model in (Transaction, RecurringRule, WageProfile):
+    for filed in (Transaction, RecurringRule, WageProfile, StatementRow):
         session.execute(
-            update(model)
-            .where(model.user_id == user_id, model.category_id == source.id)
+            update(filed)
+            .where(filed.user_id == user_id, filed.category_id == source.id)
             .values(category_id=into.id)
         )
     for child in children:

@@ -194,6 +194,11 @@ def _direction(text: str, is_card: bool) -> int:
     return bool(money_in) - bool(money_out)
 
 
+def says_payment(description: str) -> bool:
+    """Whether a card line calls itself a payment."""
+    return bool(_words(description) & _PAID)
+
+
 def _charges_are_positive(rows: list[_Raw]) -> bool:
     votes = lean = 0
     for r in rows:
@@ -308,6 +313,9 @@ _CARD_TAIL = re.compile(rf"(?:^| )({_MONEY})$", re.ASCII | re.IGNORECASE)
 # A bank line may end with the running balance; a card line does not have one.
 _BANK_TAIL = re.compile(rf"(?:^| )({_MONEY})(?: {_MONEY})?$", re.ASCII | re.IGNORECASE)
 
+# A line of a table of checks starts with the number, not the date.
+_CHECK_LINE = re.compile(rf"#?\d{{3,10}} ?\*? (?=.*?{_DAY})(?=.*?\.\d\d(?!\d)).*", re.ASCII)
+
 _MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 _FULL_DAY = (
     r"(\d{4}-\d\d-\d\d|\d{1,2}/\d{1,2}/(?:\d{4}|\d\d)"
@@ -360,6 +368,8 @@ def _pdf(data: bytes, is_card: bool, today: date) -> Iterator[_Raw | None]:
             if words and words <= _HEADING:
                 section = _direction(line, is_card)
                 balances = "balance" in words and "transfer" not in words
+            elif len(line) <= MAX_LINE and _CHECK_LINE.fullmatch(line):
+                yield None  # not read, but counted, so the gap shows
             continue
         rest = m[2] or ""
         has_letters = re.search(r"[^\W\d_]", rest[:MAX_LINE])

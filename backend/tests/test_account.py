@@ -30,7 +30,7 @@ from app.db import Base
 from app.idempotency import _user_exists
 from app.main import app
 from app.models.ledger import AccountSubtype, Category, CategoryKind, RecurringCadence
-from app.services import budgets, ledger, recurring, wage
+from app.services import budgets, imports, ledger, recurring, wage
 from app.services.account import CSV_COLUMNS, csv_text
 from app.services.users import provision_user
 from tests.conftest import as_api_role
@@ -153,6 +153,8 @@ def make_login(api: TestClient, engine: Engine) -> Login:
         )  # fmt: skip
         wage.create_shift(s, uid, profile_id=job.id, worked_on=DAY, hours=Decimal("8"))
         wage.confirm(s, uid, job.id, period_start=DAY, amount_minor=10000, occurred_on=DAY)
+        statement = b"Date,Description,Amount\n03/02/2026,Corner Grocer,-1.00\n"
+        imports.create(s, uid, bank, "csv", statement)
         s.commit()
     login = Login(api, sub, uid, bank, spend_id)
     assert login.post("/me", {"display_name": "Alex"}).status_code < 300  # leaves a stored key

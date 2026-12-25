@@ -270,3 +270,37 @@ class Payday(Base):
     actual_minor: Mapped[int] = mapped_column(BigInteger)
     transaction_id: Mapped[uuid.UUID]
     created_at: Mapped[datetime] = _created_at()
+
+
+class StatementImport(Base):
+    """A statement read and not yet, or just, added (docs/IMPORT.md, migration 0009)."""
+
+    __tablename__ = "statement_imports"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    account_id: Mapped[uuid.UUID]
+    source: Mapped[str]
+    unread_lines: Mapped[int]
+    committed_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = _created_at()
+
+
+class StatementRow(Base):
+    __tablename__ = "statement_rows"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _user_id()
+    import_id: Mapped[uuid.UUID]
+    position: Mapped[int]  # from 1, in file order
+    occurred_on: Mapped[date]
+    amount_minor: Mapped[int] = mapped_column(BigInteger)  # signed; positive = money in
+    description: Mapped[str]
+    template: Mapped[TransactionTemplate] = mapped_column(
+        Enum(TransactionTemplate, name="transaction_template")
+    )
+    category_id: Mapped[uuid.UUID | None]
+    other_account_id: Mapped[uuid.UUID | None]
+    counterparty_id: Mapped[uuid.UUID | None]
+    include: Mapped[bool | None]  # null: added unless it looks like a duplicate
+    transaction_id: Mapped[uuid.UUID | None]
