@@ -11,6 +11,19 @@ import { useColors } from "@/lib/theme";
 const MAX_BYTES = 20 * 1024 * 1024; // the API's limit
 const TIMEOUT_MS = 120_000; // a large book takes a while to check and write
 
+// What the user calls each table. Postings are left out: they are the two sides of a transaction.
+const NAMES: Record<string, string> = {
+  accounts: "Accounts",
+  transactions: "Transactions",
+  counterparties: "People",
+  categories: "Categories",
+  budgets: "Budgets",
+  recurring_rules: "Recurring payments",
+  wage_profiles: "Jobs",
+  shift_logs: "Shifts",
+  paydays: "Paydays",
+};
+
 export default function RestoreScreen() {
   const c = useColors();
   const { book, error: loadError } = useBook();
@@ -55,7 +68,7 @@ export default function RestoreScreen() {
 
   const text = [styles.text, { color: c.text }];
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} contentInsetAdjustmentBehavior="automatic">
       <Text style={text}>Choose a full backup (the JSON file) to fill this account with what is in it.</Text>
       <Text style={text}>
         It only works while the account is empty, and replaces nothing. It is all or nothing: if anything in the file is wrong, nothing is loaded.
@@ -64,10 +77,10 @@ export default function RestoreScreen() {
       {done ? (
         <>
           <Text style={[text, { fontWeight: "700" }]}>Backup loaded.</Text>
-          {Object.entries(done.counts)
-            .filter(([, n]) => n > 0)
-            .map(([table, n]) => (
-              <Text key={table} style={text}>{`${table.replaceAll("_", " ")}: ${n}`}</Text>
+          {Object.entries(NAMES)
+            .filter(([table]) => done.counts[table] > 0)
+            .map(([table, name]) => (
+              <Text key={table} style={text}>{`${name}: ${done.counts[table]}`}</Text>
             ))}
           <Text style={[text, { fontWeight: "700" }]}>{`Net worth: ${done.net_worth.display}`}</Text>
         </>

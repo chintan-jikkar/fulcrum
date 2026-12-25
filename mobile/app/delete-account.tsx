@@ -42,6 +42,7 @@ export default function DeleteAccountScreen() {
       contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
+      contentInsetAdjustmentBehavior="automatic"
     >
       <Text style={text}>
         This deletes your sign-in and everything you have recorded in {APP_NAME}: accounts and cards, every transaction, the people

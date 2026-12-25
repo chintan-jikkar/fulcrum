@@ -4,7 +4,7 @@
 // ponytail: the "legacy" import on purpose. The newer Contact.presentPicker() returns only an id,
 // and reading its name then needs access to all contacts. Recheck when upgrading the SDK.
 import { type PhoneNumber, presentContactPickerAsync } from "expo-contacts/legacy";
-import { ActionSheetIOS, Alert } from "react-native";
+import { Alert } from "react-native";
 
 import { type Person, post } from "./api";
 import { friendNumber, matchFriend } from "./phone";
@@ -20,11 +20,14 @@ function chooseNumber(numbers: PhoneNumber[]): Promise<string | null | undefined
   }
   const all = [...found.keys()];
   if (all.length < 2) return Promise.resolve(all[0] ?? null);
+  // An alert, not an action sheet: the contact picker is still closing, and iOS silently drops a
+  // sheet shown over it. An alert has its own window.
   return new Promise((done) =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: "Which number?", options: [...found.values(), "No number", "Cancel"], cancelButtonIndex: all.length + 1 },
-      (i) => done(i > all.length ? undefined : (all[i] ?? null)),
-    ),
+    Alert.alert("Which number?", undefined, [
+      ...[...found].map(([number, line]) => ({ text: line, onPress: () => done(number) })),
+      { text: "No number", onPress: () => done(null) },
+      { text: "Cancel", style: "cancel" as const, onPress: () => done(undefined) },
+    ]),
   );
 }
 
