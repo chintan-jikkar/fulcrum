@@ -61,6 +61,8 @@ from app.services.ledger import (
     CARD,
     CASH_BANK,
     CASH_BANK_CARD,
+    FIRST_YEAR,
+    LAST_YEAR,
     MAX_MINOR,
     Conflict,
     RuleViolation,
@@ -79,9 +81,9 @@ RESTORED = tuple(m.__tablename__ for m in MODELS)
 # Saved request keys and unfinished statement imports: in the export, never restored.
 SKIPPED = ("idempotency_keys", "statement_imports", "statement_rows")
 
-# The ledger itself takes any date; outside these years the date arithmetic elsewhere can
-# overflow, and the wage engine already refuses them.
-FIRST_YEAR, LAST_YEAR = 1900, 2999
+# Nested lists and objects cost many times their bytes once parsed. This counts `[`, `{` and `,`,
+# those inside text too; 20 MB of a genuine export has well under half as many.
+MAX_PARTS = 1_500_000
 
 PERSON = frozenset({Sub.receivable, Sub.payable})
 OUTSIDE = frozenset({Sub.world, Sub.opening})
@@ -219,6 +221,8 @@ def _no_constant(_: str) -> NoReturn:
 
 def _parse(data: bytes) -> tuple[Row, dict[str, list[Row]]]:
     """(the user row, table name -> typed rows)."""
+    if sum(map(data.count, (b"[", b"{", b","))) > MAX_PARTS:
+        _refuse("the file has far more parts than an export of its size")
     try:
         body = json.loads(data.decode("utf-8-sig"), parse_constant=_no_constant)
     except (ValueError, RecursionError):
@@ -344,12 +348,6 @@ def _check_people_and_categories(session: Session, tables: dict[str, list[Row]])
                 _bad("categories", n, "subcategories go one level only")
             if parent["kind"] is not row["kind"]:
                 _bad("categories", n, "its parent is of the other kind")
-    lower = _lowered(session, [c["name"] for c in tables["categories"]])
-    _unique(
-        "categories",
-        [(c["kind"], name) for c, name in zip(tables["categories"], lower, strict=True)],
-        "another category of this kind has this name",
-    )
 
 
 def _check_meta(accounts: dict[uuid.UUID, Row], n: int, row: Row) -> None:
@@ -575,15 +573,19 @@ def _categories(
     session: Session, user_id: uuid.UUID, rows: list[Row], ids: dict[uuid.UUID, uuid.UUID]
 ) -> None:
     """The caller's category of the same kind and name is reused and made like the file's (the
-    API cannot delete one). The rest are added. A default the file lacks is archived."""
+    API cannot delete one). The rest are added. A default the file lacks is archived.
+    A name can be there more than once on either side: each is used at most once."""
     mine = list(session.scalars(select(Category).where(Category.user_id == user_id)))
     keys = zip(mine, _lowered(session, [c.name for c in mine]), strict=True)
-    existing = {(c.kind, name): c for c, name in keys}
+    existing: dict[tuple[CategoryKind, str], list[Category]] = {}
+    for c, name in keys:
+        existing.setdefault((c.kind, name), []).append(c)
     lower = _lowered(session, [r["name"] for r in rows])
     matched: list[tuple[Category, Row]] = []
     new: list[Row] = []
     for row, name in zip(rows, lower, strict=True):
-        found = existing.pop((row["kind"], name), None)
+        same = existing.get((row["kind"], name))
+        found = same.pop() if same else None
         if found is None:
             ids[row["id"]] = uuid.uuid4()
             new.append(row)
@@ -609,11 +611,12 @@ def _categories(
 
     defaults = {(kind, name.lower()) for name, kind in DEFAULT_CATEGORIES}
     by_id = {c.id: c for c in mine}
-    for key, cat in existing.items():
+    for key, left in existing.items():
         if key in defaults:
-            cat.is_archived = True
+            for cat in left:
+                cat.is_archived = True
     parent_rows = {ids[r["id"]]: r for r in rows}
-    for cat in existing.values():  # the caller's own, which the file does not know
+    for cat in (c for left in existing.values() for c in left):  # the file does not know these
         if cat.parent_id is None:
             continue
         theirs = parent_rows.get(cat.parent_id)
@@ -689,7 +692,9 @@ def _write(
 def restore(session: Session, user_id: uuid.UUID, data: bytes) -> tuple[dict[str, int], int]:
     """(rows restored per table, net worth). Conflict unless the account is empty;
     RuleViolation for anything wrong with the file."""
-    ledger.lock_user(session, user_id)  # one restore at a time
+    # No other write of this user's between the emptiness check and the commit. Over the API
+    # idempotent() holds it already; taking it after a share lock could deadlock.
+    session.execute(select(User.id).where(User.id == user_id).with_for_update())
     _check_empty(session, user_id)
     user, tables = _parse(data)
     try:

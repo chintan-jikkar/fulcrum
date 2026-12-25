@@ -1,6 +1,8 @@
 """Export, restore and account deletion (CLAUDE.md §7)."""
 
+import asyncio
 import hashlib
+from contextlib import AbstractContextManager
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
@@ -17,7 +19,7 @@ from app.config import APP_SLUG, settings
 from app.idempotency import idempotent
 from app.identity import IdentityNotDeleted, delete_identity
 from app.money import Money, money
-from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body
+from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body, slot
 from app.services import account, restore
 
 router = APIRouter(prefix="/me", tags=["account"])
@@ -73,6 +75,14 @@ def export_xlsx(user_id: UserId, engine: Db) -> Response:
 
 
 RESTORE_MAX_BYTES = 20 * 1024 * 1024
+RESTORE_BODY_SECONDS = 60  # for the whole body, so a trickle cannot keep the place
+# A file takes many times its size in memory, so one at a time, whoever's it is.
+RESTORE_LIMIT = 1
+_RESTORES: set[object] = set()
+
+
+def restore_slot() -> AbstractContextManager[bool]:
+    return slot(_RESTORES, object(), RESTORE_LIMIT)  # any caller
 
 
 class Restored(BaseModel):
@@ -94,9 +104,6 @@ async def restore_me(
     request: Request, user_id: UserId, engine: Db, key: IdempotencyKeyHeader
 ) -> JSONResponse:
     """Fill an empty account from the JSON export, all or nothing. 409 if it has data already."""
-    data = await read_body(request, RESTORE_MAX_BYTES)
-    if data is None:
-        return JSONResponse({"code": "too_large", "detail": "the file is over 20 MB"}, 413)
 
     def work(s: Session) -> tuple[int, Any]:
         counts, net_worth = restore.restore(s, user_id, data)
@@ -105,9 +112,23 @@ async def restore_me(
 
     def run() -> JSONResponse:  # hashing, parsing and writing all off the event loop
         what = f"POST /me/restore\n{hashlib.sha256(data).hexdigest()}"
-        return idempotent(engine, user_id, key, what, work)
+        return idempotent(engine, user_id, key, what, work, exclusive=True)
 
-    return await run_in_threadpool(run)
+    # Refusals are outside idempotent(), so the same key can try again.
+    with restore_slot() as free:
+        if not free:
+            detail = "another file is being restored; try again in a moment"
+            return JSONResponse({"code": "busy", "detail": detail}, 429)
+        try:
+            async with asyncio.timeout(RESTORE_BODY_SECONDS):
+                body = await read_body(request, RESTORE_MAX_BYTES)
+        except TimeoutError:
+            detail = "the file took too long to arrive; try again"
+            return JSONResponse({"code": "timeout", "detail": detail}, 408)
+        if body is None:
+            return JSONResponse({"code": "too_large", "detail": "the file is over 20 MB"}, 413)
+        data = body
+        return await run_in_threadpool(run)
 
 
 class DeleteIn(BaseModel):

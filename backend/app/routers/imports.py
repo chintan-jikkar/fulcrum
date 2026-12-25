@@ -5,10 +5,8 @@ holds only ids and counts, never a description.
 """
 
 import hashlib
-import threading
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -22,31 +20,18 @@ from app import statements
 from app.idempotency import idempotent
 from app.models.ledger import StatementImport, TransactionTemplate
 from app.money import Money, money
-from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body
+from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body, slot
 from app.routers.transactions import request_id
 from app.services import imports
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 # One PDF read a user and two in all, so one person cannot hold both.
-# ponytail: per process; a shared limit when there is more than one.
 _PDF_READERS: set[uuid.UUID] = set()
-_PDF_LOCK = threading.Lock()
 
 
-@contextmanager
-def pdf_slot(user_id: uuid.UUID) -> Iterator[bool]:
-    """Whether this user may read a PDF now; if so, the place is held until the block ends."""
-    with _PDF_LOCK:
-        free = user_id not in _PDF_READERS and len(_PDF_READERS) < 2
-        if free:
-            _PDF_READERS.add(user_id)
-    try:
-        yield free
-    finally:
-        if free:
-            with _PDF_LOCK:
-                _PDF_READERS.remove(user_id)
+def pdf_slot(user_id: uuid.UUID) -> AbstractContextManager[bool]:
+    return slot(_PDF_READERS, user_id, 2)
 
 
 class ImportCounts(BaseModel):

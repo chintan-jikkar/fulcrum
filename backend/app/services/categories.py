@@ -84,7 +84,7 @@ def _check_name(
         select(Category.id).where(
             Category.user_id == user_id,
             Category.kind == kind,
-            func.lower(Category.name) == name.lower(),
+            func.lower(Category.name) == func.lower(name),  # both folded by the database
             Category.id.is_distinct_from(skip),  # true for every row when skip is None
         )
     ).first()
@@ -120,8 +120,8 @@ def create(
 ) -> Category:
     kind = CategoryKind(kind)
     color = _check_looks(icon, color)
-    if parent_id is not None:
-        lock_user(session, user_id)  # before the parent's row, as merge and archive do
+    # No index keeps names unique, so creates run one at a time; also before the parent's row.
+    lock_user(session, user_id)
     name = _check_name(session, user_id, name, kind)
     if parent_id is not None:
         _check_parent(session, user_id, parent_id, kind)

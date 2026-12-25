@@ -13,8 +13,8 @@ Locking, so concurrent requests cannot break a rule between check and write:
 - A category a transaction is filed under is read FOR SHARE, and a merge takes FOR UPDATE.
 - `refund`, `void` and `set_category` take FOR UPDATE on the spend involved, so refund totals,
   live-refund checks and category changes are serialised.
-- `lock_user` is taken first by statement import writes, by editing, merging, archiving or
-  nesting a category, and by `set_category`, which can touch several accounts, categories or
+- `lock_user` is taken first by statement import writes, by creating, editing, merging or
+  archiving a category, and by `set_category`, which can touch several accounts, categories or
   transactions at once, so those run one at a time per user. A caller that locks a transaction
   before `set_category` takes it before that lock.
 """
@@ -50,6 +50,7 @@ T = TransactionTemplate
 Sub = AccountSubtype
 
 MAX_MINOR = 2**63 - 1  # bigint
+FIRST_YEAR, LAST_YEAR = 1900, 2999  # of any date a user writes (check_year)
 
 KIND_OF = {
     Sub.cash: AccountKind.ASSET,
@@ -231,6 +232,13 @@ def _category(
     return cat
 
 
+def check_year(rule: str, day: date) -> date:
+    """`day`, for every date a user writes: far outside these years, date arithmetic overflows."""
+    if not FIRST_YEAR <= day.year <= LAST_YEAR:
+        raise RuleViolation(rule, f"the year must be from {FIRST_YEAR} to {LAST_YEAR}")
+    return day
+
+
 def _check_inputs(amount_minor: int, occurred_on: date) -> None:
     # type() rather than isinstance: bool is an int and datetime is a date, and neither is valid.
     if type(amount_minor) is not int or not 0 < amount_minor <= MAX_MINOR:
@@ -239,6 +247,7 @@ def _check_inputs(amount_minor: int, occurred_on: date) -> None:
         )
     if type(occurred_on) is not date:
         raise RuleViolation("occurred_on", f"must be a bare date, got {occurred_on!r}")
+    check_year("occurred_on", occurred_on)
 
 
 def _write(

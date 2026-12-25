@@ -253,3 +253,10 @@ def test_recategorising_a_spend_and_merging_its_category_do_not_deadlock(
         responses = [edit.result(20), merge.result(20)]
 
     assert [r.status_code for r in responses] == [200, 200], [r.text for r in responses]
+
+
+def test_two_new_categories_of_one_name_give_one(engine: Engine, book: Book) -> None:
+    def new(name: str) -> Call:
+        return lambda s: categories.create(s, book.uid, name=name, kind=CategoryKind.expense)
+
+    assert race(engine, new("Pets"), new("pets")) == ("category", True)

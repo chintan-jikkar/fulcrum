@@ -30,7 +30,14 @@ from app.models.ledger import (
     WageProfile,
 )
 from app.services import figures, ledger
-from app.services.ledger import CASH_BANK, MAX_MINOR, Conflict, NotFound, RuleViolation
+from app.services.ledger import (
+    CASH_BANK,
+    MAX_MINOR,
+    Conflict,
+    NotFound,
+    RuleViolation,
+    check_year,
+)
 
 PERIOD_DAYS = {PayFrequency.weekly: 7, PayFrequency.biweekly: 14}
 
@@ -70,9 +77,9 @@ def pay(profile: WageProfile, shifts: list[ShiftLog]) -> tuple[int, int, int]:
 
 
 def _check_date(rule: str, day: date) -> None:
-    # Keeps the period arithmetic well inside what `date` can hold.
-    if type(day) is not date or not 1900 <= day.year <= 2999:
+    if type(day) is not date:
         raise RuleViolation(rule, f"not a usable date: {day}")
+    check_year(rule, day)
 
 
 def _check_minor(rule: str, amount: int) -> None:

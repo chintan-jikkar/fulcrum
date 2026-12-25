@@ -411,10 +411,6 @@ BROKEN: dict[str, tuple[Callable[[Export], Any], str]] = {
         lambda d: again(d, "counterparties", find(d, "counterparties", name="Sam"), name="SAM"),
         "counterparties row",
     ),
-    "two categories one name": (
-        lambda d: again(d, "categories", find(d, "categories", name="Travel"), name="travel"),
-        "categories row",
-    ),
     "unknown icon": (lambda d: d["categories"][0].update(icon="SECRET"), "categories row 1"),
     "bad colour": (lambda d: d["categories"][0].update(color="red"), "categories row 1"),
     "blank category": (lambda d: d["categories"][0].update(name=""), "categories row 1"),
@@ -488,7 +484,10 @@ BROKEN: dict[str, tuple[Callable[[Export], Any], str]] = {
         lambda d: again(d, "postings", legs(d, "spend")[0]),
         "row",
     ),
-    "unbalanced": (lambda d: d["postings"][0].update(amount_minor=1), "transactions row"),
+    "unbalanced": (  # doubled, so it always changes: one posting here is for a single cent
+        lambda d: d["postings"][0].update(amount_minor=2 * d["postings"][0]["amount_minor"]),
+        "transactions row",
+    ),
     "same account twice": (
         lambda d: repoint(d, "transfer", True, account(d, "cash")),
         "transactions row",
@@ -777,7 +776,7 @@ def test_two_restores_at_once_give_one_success(
     with ThreadPoolExecutor(2) as pool:
         codes = sorted(r.status_code for r in pool.map(lambda _: send(new, shared), range(2)))
 
-    assert codes == [200, 409]
+    assert codes in ([200, 409], [200, 429])  # 429 if the second came while the first ran
     assert len(rows(engine, new.uid)["transactions"]) == len(shared["transactions"])
 
 
@@ -849,3 +848,39 @@ def test_ten_thousand_transactions(api: TestClient, engine: Engine) -> None:
     with Session(engine) as s:
         q = select(func.count()).select_from(Transaction).where(Transaction.user_id == new.uid)
         assert s.scalar(q) == 10_000
+
+
+@pytest.mark.parametrize("mine", [0, 1, 2])
+def test_categories_of_one_name_are_all_restored(
+    api: TestClient, engine: Engine, mine: int
+) -> None:
+    """Nothing in the database forbids them, so a genuine export can hold them."""
+    old, new = new_login(api, engine), new_login(api, engine)
+    with Session(engine) as s:
+        twins = [
+            Category(user_id=old.uid, name=n, kind=CategoryKind.expense) for n in ("Pets", "Pets")
+        ]
+        s.add_all(twins)
+        s.add_all(
+            Category(user_id=new.uid, name="pets", kind=CategoryKind.expense) for _ in range(mine)
+        )
+        s.flush()
+        bank = ledger.create_account(s, old.uid, name="Chase", subtype=AccountSubtype.bank).id
+        for amount, cat in zip((100, 200), twins, strict=True):
+            ledger.spend(
+                s, old.uid, funding_id=bank, amount_minor=amount, category_id=cat.id,
+                occurred_on=DAY,
+            )  # fmt: skip
+        s.commit()
+    data = export(old)
+
+    r = send(new, data)
+
+    assert r.status_code == 200, r.text
+    after = rows(engine, new.uid)
+    pets = [c for c in after["categories"] if c.name.lower() == "pets"]
+    assert len(pets) == max(2, mine)
+    named = [c for c in pets if c.name == "Pets"]
+    assert len(named) == 2
+    used = {t.category_id for t in after["transactions"]}
+    assert used == {c.id for c in named}

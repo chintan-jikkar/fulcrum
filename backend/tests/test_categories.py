@@ -219,3 +219,11 @@ def test_another_tenants_icon_cannot_be_set(me: Caller, api: TestClient, engine:
 
     assert r.status_code == 404
     assert _cat(them, "Groceries")["icon"] is None
+
+
+def test_a_name_is_compared_as_the_database_folds_it(me: Caller) -> None:
+    me.post("/categories", name="İstanbul", kind="expense")
+
+    r = me.post_raw("/categories", name="İstanbul", kind="expense")
+
+    assert r.status_code == 422, r.text
