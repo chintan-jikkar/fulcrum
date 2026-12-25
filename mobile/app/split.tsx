@@ -4,13 +4,15 @@
 // ponytail: one shared item per bill; itemised splits ("water ×12 split 7/2/3, the rest mine")
 // stay on the desktop site until someone asks for them here.
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post, type Schemas } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
+import { confirmOdd } from "@/lib/confirmOdd";
+import { oddAmount } from "@/lib/oddAmount";
 import { useColors } from "@/lib/theme";
 
 type SplitOut = Schemas["SplitOut"];
@@ -41,6 +43,7 @@ export default function SplitScreen() {
   const [review, setReview] = useState<SplitOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // set at once, so a second tap cannot open a second question
 
   if (!book) return <Loading error={loadError} />;
 
@@ -81,7 +84,14 @@ export default function SplitScreen() {
     });
 
   const go = async () => {
-    if (missing) return setError(missing);
+    if (missing || !minor) return setError(missing);
+    if (running.current) return;
+    running.current = true;
+    // Saving only: the whole bill leaves the paying account.
+    if (review && !(await confirmOdd(oddAmount(minor, accounts.find((x) => x.id === funding) ?? null)))) {
+      running.current = false;
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -97,6 +107,7 @@ export default function SplitScreen() {
       setError(e instanceof Error ? e.message : String(e));
     }
     setBusy(false);
+    running.current = false;
   };
 
   return (

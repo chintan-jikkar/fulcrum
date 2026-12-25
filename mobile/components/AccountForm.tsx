@@ -2,7 +2,7 @@
 // Cards also get a limit, due and statement days, last four digits and the bank that pays them.
 // The server checks every rule; this only shows its message when it says no.
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
 import { Field, FormSheet } from "@/components/Form";
@@ -11,6 +11,8 @@ import { plain, toMinor } from "@/lib/amount";
 import { type Account, post } from "@/lib/api";
 import { bpsText, toBps } from "@/lib/apr";
 import { refreshBook, useBook } from "@/lib/book";
+import { confirmOdd } from "@/lib/confirmOdd";
+import { oddLimit } from "@/lib/oddAmount";
 import { useColors } from "@/lib/theme";
 
 type Kind = "cash" | "bank" | "credit_card";
@@ -36,6 +38,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
   const [created, setCreated] = useState<string | null>(null); // a failed opening balance must not create the account twice
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // set at once, so a second tap cannot open a second question
 
   if (!book) return <Loading error={loadError} />;
   const isCard = kind === "credit_card";
@@ -53,6 +56,20 @@ export default function AccountForm({ editing }: { editing?: Account }) {
     if (last4 && !/^\d{4}$/.test(last4)) return setError("Last four digits: exactly 4 numbers.");
     const aprBps = isCard ? toBps(apr) : null;
     if (aprBps === undefined) return setError("Interest rate: 0 to 100, like 24.99.");
+    if (running.current) return;
+    running.current = true;
+    // New card: what was typed as owed. Edit: what the server says is owed, if the limit changed.
+    const question = !isCard
+      ? null
+      : !editing
+        ? oddLimit(limitMinor || null, openingMinor) // a limit of 0 is not sent
+        : limit !== plain(credit?.limit?.display)
+          ? oddLimit(limitMinor, editing.balance.minor)
+          : null;
+    if (!(await confirmOdd(question))) {
+      running.current = false;
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -96,6 +113,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
+      running.current = false;
     }
   };
 

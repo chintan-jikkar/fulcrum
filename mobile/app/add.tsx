@@ -5,7 +5,7 @@
 // letters; onChangeText still keeps a copy in state for saving.
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -21,8 +21,10 @@ import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, L
 import { shortDay } from "@/lib/alreadyCounted";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
+import { confirmOdd } from "@/lib/confirmOdd";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
+import { oddAmount } from "@/lib/oddAmount";
 import type { Preset } from "@/lib/preset";
 import { startPicks } from "@/lib/startPicks";
 import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
@@ -109,6 +111,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
   const [refundOf, setRefundOf] = useState(p.refundOf);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const running = useRef(false); // set at once, so a second tap cannot open a second question
 
   const spec = TEMPLATES.find((t) => t.id === templateId)!;
   const linked = spec.id === "refund" ? refundOf : undefined;
@@ -198,6 +201,15 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
 
   const save = async () => {
     if (missing || amountMinor === null) return setError(missing);
+    if (running.current) return;
+    running.current = true;
+    // The account the money leaves. Already in the balance: the balance will not change.
+    const fromId = spec.id === "card_payment" ? b : ["spend", "transfer", "lend", "repay_friend"].includes(spec.id) ? a : "";
+    const from = counted.yes ? null : (book.accounts.find((x) => x.id === fromId) ?? null);
+    if (!(await confirmOdd(oddAmount(amountMinor, from)))) {
+      running.current = false;
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -206,6 +218,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
         const id = await saveFriend(book.people, newPerson, picked);
         if (id === null) {
           setSaving(false);
+          running.current = false;
           return askOtherName(picked!, fill); // then they tap Save again
         }
         personId = id;
@@ -230,6 +243,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
+      running.current = false;
     }
   };
 
