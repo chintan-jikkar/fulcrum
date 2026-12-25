@@ -7,6 +7,8 @@ holds only ids and counts, never a description.
 import hashlib
 import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -26,8 +28,25 @@ from app.services import imports
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
+# One PDF read a user and two in all, so one person cannot hold both.
 # ponytail: per process; a shared limit when there is more than one.
-PDF_SLOTS = threading.BoundedSemaphore(2)
+_PDF_READERS: set[uuid.UUID] = set()
+_PDF_LOCK = threading.Lock()
+
+
+@contextmanager
+def pdf_slot(user_id: uuid.UUID) -> Iterator[bool]:
+    """Whether this user may read a PDF now; if so, the place is held until the block ends."""
+    with _PDF_LOCK:
+        free = user_id not in _PDF_READERS and len(_PDF_READERS) < 2
+        if free:
+            _PDF_READERS.add(user_id)
+    try:
+        yield free
+    finally:
+        if free:
+            with _PDF_LOCK:
+                _PDF_READERS.remove(user_id)
 
 
 class ImportCounts(BaseModel):
@@ -173,13 +192,11 @@ async def create_import(
         if source != "pdf":
             return idempotent(engine, user_id, key, what, work)
         # Refused, not queued, and outside idempotent(), so the same key can try again.
-        if not PDF_SLOTS.acquire(blocking=False):
-            detail = "other statements are being read; try again in a moment"
-            return JSONResponse({"code": "busy", "detail": detail}, 429)
-        try:
+        with pdf_slot(user_id) as free:
+            if not free:
+                detail = "another statement is being read; try again in a moment"
+                return JSONResponse({"code": "busy", "detail": detail}, 429)
             return idempotent(engine, user_id, key, what, work)
-        finally:
-            PDF_SLOTS.release()
 
     return await run_in_threadpool(run)
 

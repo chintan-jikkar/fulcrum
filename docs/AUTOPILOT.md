@@ -51,15 +51,15 @@ and report. Do not invent work to fill the time.
 ## Queue
 
 - [x] **N1 App checks on GitHub.** A `mobile` job in `ci.yml`: install, type-check, the node tests, JS export. Today no job covers the app.
-- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Next: see sign-in and Profile on the simulator, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
+- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Profile seen on the simulator. Next: see the sign-in page there, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [x] **N3 Lock tests.** Done: `tests/test_locks.py`, 5 cases. Removing each lock makes at least one fail; passed 11 times in a row.
 - [x] **N4 Known app gaps.** Done and seen on the simulator: opening balance for a person, merging categories (refused when both have a budget), category icon and colour, card APR, and the calendar when the text size changes.
 - [x] **N5 Statement import, design.** (`docs/IMPORT.md`, D-101) The owner's request of 2026-11-17 (P5). Web is frozen (D-084), so it goes in the app. Write a short
   design: staged rows, dedupe on (date, amount, normalised description), file limits, uploaded file never stored, rows expire,
   no statement sent to an outside service. Log the decision.
-- [~] **N6 Statement import, backend.** Built (migration 0009, `services/imports.py`, `routers/imports.py`). The security review found no way to another user's data and eight faults: PDF rows in form XObjects lost silently, an index missing for account deletion, two deadlocks, one user blocking PDF reads, extreme dates giving 500, slow duplicate matching, card numbers with odd separators kept. The PDF memory limit was seen working on Linux. Next: finish and review the fixes.
-- [ ] **N7 Statement import, app.** Pick a file, correct the rows, confirm. See it working on the simulator.
+- [x] **N6 Statement import, backend.** Done: migration 0009, `services/imports.py`, `routers/imports.py`. Independent security review: no way to another user's data; its eight faults are fixed with tests. The PDF memory limit was seen working on Linux. Known limits: a PDF whose table is drawn inside form objects is refused when its rows look broken up, by a heuristic; never tried on a real statement.
+- [x] **N7 Statement import, app.** Done and seen on the simulator with a made-up CSV: pick, duplicates left out, unread line shown, correct a row, leave one out, add. Not tried on screen: a card, swapping in and out, discarding, a PDF, 1,000 rows, a real iPhone.
 - [x] **N8 Wallet screenshots and tap-to-pay, study.** (`docs/WALLET.md`, D-102) Check Apple's current documentation for on-device text recognition and
   FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
 - [x] **N9 Two-sided splits, proposal.** (`docs/TWO_SIDED_SPLITS.md`, D-103) What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
@@ -74,6 +74,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 01:06 · N6, N7 done · 716 backend tests, 27 app tests, lint and types pass. On the simulator an import of one $8.40 row took the balance from $4,361.60 to $4,353.20; the original file stayed and the app kept no copy. A made-up PDF was read over HTTP.
 - 2026-12-25 01:01 · N4 done · screens seen on the iPhone 18 Pro simulator against a copy of the demo database (`simcheck`): a merge moved the transaction and changed no total; $35.01 owed became $25.01; a second opening is refused; APR saved as 2499. Not tried: VoiceOver itself, a real iPhone, the budget refusal on screen.
 - 2026-12-25 00:52 · N4 API, N6 backend · read in full; 681 backend tests, lint and types pass; client regenerated. Not checked: app types (iCloud emptied 644 files in `mobile/node_modules`, disk 99% full), a PDF upload over HTTP, any real statement.
 - 2026-12-25 00:35 · N3 done, N2 backend checked · owner allowed the OrbStack restart. Lock tests pass 11 times, each fails when its lock is removed; full backend suite passes (611).

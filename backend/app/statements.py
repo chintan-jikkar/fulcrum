@@ -160,6 +160,19 @@ def _date(text: str, latest: date) -> date | None:
     return day if 2000 <= day.year <= latest.year + 1 else None
 
 
+# A card number split by more than a space or hyphen. Only in the card's own groups (4-4-4 and
+# on, or 4-6-4/5), so that dates and amounts beside each other are not taken for one.
+_SEP = r"[ \-./_*]{1,3}"
+_CARD = re.compile(
+    rf"(?<!\d)(?:\d{{4}}(?:{_SEP}\d{{4}}){{2,}}(?:{_SEP}\d{{1,4}})?"
+    rf"|\d{{4}}{_SEP}\d{{6}}{_SEP}\d{{4,5}})(?!\d)"
+)
+
+
+def _last_four(m: re.Match[str]) -> str:
+    return re.sub(r"\D", "", m[0])[-4:]
+
+
 def _clean(text: str) -> str:
     """One line of printable text, card numbers cut to their last four (D-071), at most 200 long."""
     text = "".join(
@@ -167,12 +180,9 @@ def _clean(text: str) -> str:
         for ch in text[:2000].translate(_DASHES)
         if ch.isspace() or unicodedata.category(ch)[0] != "C"
     )
+    text = _CARD.sub(_last_four, " ".join(text.split()))
     # 12 digits or more, not 12 to 19: a store number after a card number must not hide it.
-    text = re.sub(
-        r"\d(?:[ -]?\d){11,}",
-        lambda m: re.sub(r"\D", "", m[0])[-4:],
-        " ".join(text.split()),
-    )
+    text = re.sub(r"\d(?:[ -]?\d){11,}", _last_four, text)
     return text[:MAX_DESCRIPTION].strip()
 
 
@@ -303,6 +313,7 @@ def _csv_row(
 _PDF_ERRORS = {
     "encrypted": "this PDF is locked with a password; download the CSV instead",
     "damaged": "this PDF is damaged or is not a PDF; download it again",
+    "layout": "part of this PDF is laid out in a way that cannot be read; download the CSV instead",
     "pages": f"this PDF has over {pdftext.MAX_PAGES} pages; choose a shorter period",
     "picture": "this PDF is a picture, with no text to read; download the CSV instead",
 }

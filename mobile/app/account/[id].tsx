@@ -3,6 +3,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
+import Imports from "@/components/Imports";
 import TxnList from "@/components/TxnList";
 import { Mark, accountFallback, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
@@ -101,6 +102,8 @@ export default function AccountScreen() {
         <Btn label="Edit" c={c} onPress={() => router.push({ pathname: "/account-edit", params: { id } })} />
         <Btn label={account.is_active ? "Archive" : "Restore"} c={c} onPress={archive} />
       </View>
+
+      <Imports accountId={id} canImport={account.is_active} accounts={book.accounts} />
     </View>
   );
 

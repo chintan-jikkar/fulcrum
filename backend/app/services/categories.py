@@ -120,6 +120,8 @@ def create(
 ) -> Category:
     kind = CategoryKind(kind)
     color = _check_looks(icon, color)
+    if parent_id is not None:
+        lock_user(session, user_id)  # before the parent's row, as merge and archive do
     name = _check_name(session, user_id, name, kind)
     if parent_id is not None:
         _check_parent(session, user_id, parent_id, kind)
@@ -144,6 +146,7 @@ def edit(
 ) -> Category:
     """Rename, move under a parent (`parent_id`) or back to the top (`parent_id=None`), or set
     or clear (None) the icon and color."""
+    lock_user(session, user_id)
     cat = get(session, user_id, category_id)
     if kind is not None and CategoryKind(kind) is not cat.kind:
         raise RuleViolation("category", "a category's kind cannot change; make a new one")

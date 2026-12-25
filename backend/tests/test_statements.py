@@ -580,3 +580,128 @@ def test_many_hostile_lines(monkeypatch: pytest.MonkeyPatch) -> None:
     started = time.monotonic()
     refused("pdf", b"", "1,000")
     assert time.monotonic() - started < 2
+
+
+# --- Text inside form XObjects (layout mode does not look there) ------------------------------
+
+
+def make_form_pdf(
+    direct: bytes, forms: dict[int, tuple[bytes, list[int]]], resources: bool = True
+) -> bytes:
+    """One page that draws `direct`, then the first of `forms`. A form is its content and the
+    forms it can draw; they are named /X<object number>, listed in indirect dictionaries."""
+
+    def named(numbers: list[int]) -> bytes:
+        return b"".join(b"/X%d %d 0 R" % (n, n) for n in numbers)
+
+    first = next(iter(forms))
+    out = [
+        b"%%PDF-1.4\n1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n"
+        b"2 0 obj <</Type/Pages/Count 1/Kids[10 0 R]>> endobj\n"
+        b"3 0 obj <</Type/Font/Subtype/Type1/BaseFont/Courier>> endobj\n"
+        b"4 0 obj <<%s>> endobj\n" % named([first]),
+        b"10 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 11 0 R"
+        b"/Resources<</Font<</F1 3 0 R>>/XObject 4 0 R>>>> endobj\n",
+    ]
+    content = direct + b"/X%d Do\n" % first
+    out.append(b"11 0 obj <</Length %d>> stream\n%s\nendstream endobj\n" % (len(content), content))
+    for number, (body, inner) in forms.items():
+        own = b"/Resources<</Font<</F1 3 0 R>>/XObject<<%s>>>>" % named(inner)
+        out.append(
+            b"%d 0 obj <</Type/XObject/Subtype/Form/BBox[0 0 612 792]%s/Length %d>> stream\n"
+            b"%s\nendstream endobj\n" % (number, own if resources else b"", len(body), body)
+        )
+    out.append(b"trailer <</Root 1 0 R/Size 200>>\nstartxref\n0\n%%EOF\n")
+    return b"".join(out)
+
+
+DIRECT = show(30, 750, "03/02/2026 Direct Shop 1.00")
+IN_ROWS = show(30, 700, "03/03/2026 Form Shop 2.00") + show(30, 688, "03/04/2026 Form Cafe 3.00")
+
+
+@pytest.mark.parametrize(
+    "forms",
+    [{20: (IN_ROWS, [])}, {20: (b"/X21 Do", [21]), 21: (IN_ROWS, [])}],
+    ids=["one", "nested"],
+)
+def test_pdf_rows_inside_a_form_are_read(forms: dict[int, tuple[bytes, list[int]]]) -> None:
+    got = read("pdf", make_form_pdf(DIRECT, forms), False, TODAY)
+    assert [r.amount_minor for r in got.rows] == [-100, -200, -300]
+    assert got.unread_lines == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # drawn column by column
+        show(30, 700, "03/03/2026")
+        + show(30, 688, "03/04/2026")
+        + show(100, 700, "Form Shop")
+        + show(400, 700, "2.00"),
+        # the amount drawn before its date
+        show(400, 700, "2.00") + show(30, 700, "03/03/2026 Form Shop"),
+        # the description, then a store number, drawn before the date
+        show(100, 700, "Form Shop") + show(30, 700, "03/03/2026") + show(400, 700, "2.00"),
+        show(100, 700, "Shop 0042") + show(30, 700, "03/03/2026") + show(400, 700, "2.00"),
+    ],
+    ids=["columns", "amount-first", "words-first", "number-first"],
+)
+def test_pdf_form_text_that_comes_out_in_pieces_is_refused(body: bytes) -> None:
+    refused("pdf", make_form_pdf(DIRECT, {20: (body, [])}), "cannot be read")
+
+
+def test_pdf_form_text_that_would_be_skipped_is_refused() -> None:
+    refused("pdf", make_form_pdf(DIRECT, {20: (IN_ROWS, [])}, resources=False), "cannot be read")
+    cycle = {20: (IN_ROWS + b"/X20 Do", [20])}
+    refused("pdf", make_form_pdf(DIRECT, cycle), "cannot be read")
+
+
+def test_pdf_form_without_text_changes_nothing() -> None:
+    logo = {20: (b"0 0 10 10 re f", [])}
+    got = read("pdf", make_form_pdf(DIRECT, logo), False, TODAY)
+    assert [r.amount_minor for r in got.rows] == [-100]
+
+
+# --- Card numbers with other separators -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "number",
+    [
+        "4111 - 1111 - 1111 - 1234",
+        "4111.1111.1111.1234",
+        "4111/1111/1111/1234",
+        "4111_1111_1111_1234",
+        "4111*1111*1111*1234",
+        "4111 . 1111 . 1111 . 1234",
+        "3711.111111.11234",
+        "4111--1111--1111--1234",
+    ],
+)
+def test_card_numbers_with_other_separators_are_cut(number: str) -> None:
+    assert statements._clean(f"PAY {number} OK") == "PAY 1234 OK"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "PAID 03/02/2026 1234.56",
+        "03/02/2026 - 03/31/2026",
+        "2026.03.02 2026.03.31",
+        "1,234.56 / 2,345.67 / 3,456.78",
+        "REF 123456 - 789012",
+        "INV 2026/000123/45",
+        "TEL 800.555.0100 ID 4455.66",
+        "ORDER 112-1234567.1234567",
+    ],
+)
+def test_dates_amounts_and_references_are_left_alone(text: str) -> None:
+    assert statements._clean(text) == text
+
+
+@pytest.mark.parametrize("day", ["0001-01-01", "9999-12-31"])
+def test_a_date_far_outside_is_unread(day: str) -> None:
+    got = read(
+        "csv", f"Date,Description,Amount\n{day},A,1.00\n03/02/2026,B,1.00\n".encode(), False, TODAY
+    )
+    assert (len(got.rows), got.unread_lines) == (1, 1)

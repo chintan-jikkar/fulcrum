@@ -13,8 +13,9 @@ Locking, so concurrent requests cannot break a rule between check and write:
 - A category a transaction is filed under is read FOR SHARE, and a merge takes FOR UPDATE.
 - `refund`, `void` and `set_category` take FOR UPDATE on the spend involved, so refund totals,
   live-refund checks and category changes are serialised.
-- `lock_user` is taken first by statement import writes and by merging or archiving a category,
-  which all touch several accounts or categories at once, so they run one at a time per user.
+- `lock_user` is taken first by statement import writes and by editing, merging, archiving or
+  nesting a category, which can touch several accounts or categories at once, so those run one
+  at a time per user.
 """
 
 import uuid

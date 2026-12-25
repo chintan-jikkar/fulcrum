@@ -1,6 +1,8 @@
 """Statement import over HTTP and in the service (docs/IMPORT.md). All data here is made up."""
 
 import asyncio
+import random
+import time
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import Engine, create_engine, func, inspect, select, text
+from sqlalchemy import Connection, Engine, create_engine, delete, func, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -24,6 +26,7 @@ from app.models.ledger import (
     StatementImport,
     StatementRow,
     Transaction,
+    User,
 )
 from app.routers import imports as routes
 from app.services import categories, imports, ledger
@@ -550,19 +553,91 @@ def test_a_long_body_is_cut_off_before_it_is_all_read(me: Caller, length: bytes 
     assert taken <= 7
 
 
-def test_at_most_two_pdf_reads(me: Caller) -> None:
+def test_at_most_two_pdf_reads_and_one_a_user(me: Caller, them: Caller) -> None:
     bank = me.account("Chase", "bank")
-    assert routes.PDF_SLOTS.acquire(blocking=False) and routes.PDF_SLOTS.acquire(blocking=False)
-    try:
+    theirs = them.account("Theirs", "bank")
+
+    def pdf(who: Caller, account: str, key: str | None = None) -> int:
+        return upload(who, account, b"%PDF", source="pdf", key=key).status_code
+
+    with routes.pdf_slot(uuid.uuid4()) as one, routes.pdf_slot(uuid.uuid4()) as two:
+        assert one and two
         r = upload(me, bank, b"%PDF", source="pdf", key="p")
         assert (r.status_code, r.json()["code"]) == (429, "busy")
         assert upload(me, bank).status_code == 201  # a CSV needs no slot
-    finally:
-        routes.PDF_SLOTS.release()
-        routes.PDF_SLOTS.release()
-    assert upload(me, bank, b"%PDF", source="pdf", key="p").status_code == 422
+    with routes.pdf_slot(me.uid) as mine:
+        assert mine
+        assert pdf(me, bank, "p") == 429  # one of mine is being read
+        assert pdf(them, theirs) == 422  # the other slot is for someone else
+    assert pdf(me, bank, "p") == 422  # not stored
     for _ in range(3):  # a refused file gives its slot back
-        assert upload(me, bank, b"%PDF", source="pdf").status_code == 422
+        assert pdf(me, bank) == 422
+
+
+def test_a_pdf_slot_is_given_back_after_an_error() -> None:
+    user = uuid.uuid4()
+    for _ in range(3):
+        with pytest.raises(ZeroDivisionError), routes.pdf_slot(user) as got:
+            assert got
+            1 / 0  # noqa: B018
+
+
+@pytest.mark.parametrize("day", ["0001-01-01", "9999-12-31", "1999-12-31"])
+def test_a_date_far_outside_is_refused(me: Caller, day: str) -> None:
+    i = start(me, me.account("Chase", "bank"))
+    r = edit(me, i, rows(me, i)[0], occurred_on=day)
+    assert (r.status_code, r.json()["code"]) == (422, "occurred_on")
+    assert len(rows(me, i)) == 3
+
+
+# --- Matching --------------------------------------------------------------------------------
+
+
+def brute(found_rows: list[imports.Row], txns: list[imports.Txn]) -> dict[uuid.UUID, str]:
+    """Every pair, best first: what `_match` must agree with."""
+    pairs = []
+    for row in found_rows:
+        for txn in txns:
+            apart = abs((row.day - txn.day).days)
+            if row.amount == txn.amount and apart <= 3:
+                rank = -1 if not apart and row.words == txn.words else apart
+                pairs.append((rank, row.position, row.id, txn.id))
+    found: dict[uuid.UUID, str] = {}
+    used: set[uuid.UUID] = set()
+    for rank, _, row_id, txn_id in sorted(pairs, key=lambda p: p[:2]):
+        if row_id not in found and txn_id not in used:
+            found[row_id] = "same" if rank < 0 else "likely"
+            used.add(txn_id)
+    return found
+
+
+def made_up(rng: random.Random, n: int, m: int) -> tuple[list[imports.Row], list[imports.Txn]]:
+    def day() -> date:
+        return DAY + timedelta(days=rng.randrange(12))
+
+    found = [
+        imports.Row(uuid.uuid4(), p, day(), rng.choice([100, -200]), rng.choice("abc"))
+        for p in range(1, n + 1)
+    ]
+    txns = [
+        imports.Txn(uuid.uuid4(), day(), rng.choice([100, -200]), rng.choice("abc"))
+        for _ in range(m)
+    ]
+    return found, sorted(txns, key=lambda t: (t.day, t.id))
+
+
+def test_matching_agrees_with_trying_every_pair() -> None:
+    rng = random.Random(7)
+    for _ in range(2000):
+        found, txns = made_up(rng, rng.randrange(1, 12), rng.randrange(12))
+        assert imports._match(found, txns) == brute(found, txns)
+
+
+def test_matching_many_equal_amounts_is_quick() -> None:
+    found, txns = made_up(random.Random(1), 1000, 100_000)
+    began = time.perf_counter()
+    imports._match(found, txns)
+    assert time.perf_counter() - began < 2
 
 
 # --- With other writes at the same time ------------------------------------------------------
@@ -719,3 +794,61 @@ def test_migration_0009_goes_down_and_up() -> None:
     assert state() == before
     migrate(url, "upgrade", "head")
     assert state() == after
+
+
+def test_editing_or_nesting_a_category_waits_for_a_commit(engine: Engine, book: Book) -> None:
+    """Neither category is one the commit touches, so only the user's lock can make them wait."""
+    b = book
+    parent = b.category("Eating out")
+    lone = categories.create(b.s, b.uid, name="Pets", kind=CategoryKind.expense).id
+    b.s.commit()
+    one, two = staged(b, b.chase), staged(b, b.chase, CSV.replace("2026", "2025"))
+
+    def rename(s: Session) -> None:
+        categories.edit(s, b.uid, lone, name="Animals")
+
+    def nest(s: Session) -> None:
+        categories.create(s, b.uid, name="Snacks", kind=CategoryKind.expense, parent_id=parent)
+
+    assert race(engine, commit_as(b, one), rename) == ("written", True)
+    assert race(engine, commit_as(b, two), nest) == ("written", True)
+
+
+def test_account_deletion_does_not_deadlock_with_the_sweep(me: Caller, engine: Engine) -> None:
+    start(me, me.account("Chase", "bank"))
+    with Session(engine) as s:
+        sub = s.scalars(select(User.auth_sub).where(User.id == me.uid)).one()
+
+    def delete_account() -> None:
+        with engine.begin() as c:
+            c.execute(text("SELECT delete_account(:s)"), {"s": sub})
+
+    mine = StatementImport.user_id == me.uid
+    with ThreadPoolExecutor(1) as pool, Session(engine) as sweep:
+        sweep.execute(select(StatementImport.id).where(mine).with_for_update())
+        holder = sweep.scalars(select(func.pg_backend_pid())).one()
+        deletion = pool.submit(delete_account)
+        blocked = text(
+            "SELECT count(*) FROM pg_stat_activity WHERE :h = ANY (pg_blocking_pids(pid))"
+        )
+        with engine.connect() as c:
+            deadline = time.monotonic() + 10
+            while not c.execute(blocked, {"h": holder}).scalar_one():
+                assert time.monotonic() < deadline and not deletion.done()
+                time.sleep(0.01)
+        sweep.execute(delete(StatementImport).where(mine))
+        sweep.commit()
+        deletion.result(10)
+
+
+def test_every_foreign_key_of_the_drafts_is_indexed(conn: Connection) -> None:
+    """Deleting a parent looks its children up by these; without an index, everyone's."""
+    q = text("""
+        SELECT c.conname FROM pg_constraint c
+        WHERE c.contype = 'f'
+          AND c.conrelid IN ('statement_rows'::regclass, 'statement_imports'::regclass)
+          AND NOT EXISTS (
+              SELECT 1 FROM pg_index i
+              WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])
+    """)
+    assert list(conn.execute(q).scalars()) == []

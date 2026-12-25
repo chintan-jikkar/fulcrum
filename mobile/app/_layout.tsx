@@ -89,6 +89,7 @@ function RootLayoutNav() {
           <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
           <Stack.Screen name="person-opening" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="import/[id]" options={{ title: 'Check statement', headerBackTitle: 'Back' }} />
           <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />

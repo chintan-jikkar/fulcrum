@@ -68,7 +68,7 @@ function apiError(text: string, status: number): ApiError {
 const TIMEOUT_MS = 30_000;
 
 /** One request as the signed-in user (lib/session.ts adds the token and refreshes it). */
-async function call(path: string, init: { method?: string; headers?: Record<string, string>; body?: string }, since?: number) {
+async function call(path: string, init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array<ArrayBuffer> }, since?: number) {
   if (server.problem) throw new Error(server.problem);
   return session.request(async (token) => {
     const stop = new AbortController();
@@ -119,9 +119,20 @@ export const clearRetryKeys = () => unanswered.clear();
  * POST with an Idempotency-Key (CLAUDE.md §6). One key per call; if the network drops, the same
  * request is sent again with the SAME key, so a retry can never write a second transaction.
  */
-export async function post<T>(path: string, body?: object): Promise<T> {
+export function post<T>(path: string, body?: object): Promise<T> {
+  const json = body ? JSON.stringify(body) : undefined;
+  return send<T>(path, `${path} ${json ?? ""}`, "application/json", json);
+}
+
+/** POST a file as the raw body. `digest` stands for its contents, so sending the same file again
+ *  after a lost connection carries the same key. */
+export function postFile<T>(path: string, bytes: Uint8Array<ArrayBuffer>, digest: string): Promise<T> {
+  return send<T>(path, `${path} ${digest}`, "application/octet-stream", bytes);
+}
+
+/** `request` names what is being sent: the same request reuses its key until the API answers. */
+async function send<T>(path: string, request: string, type: string, body?: string | Uint8Array<ArrayBuffer>): Promise<T> {
   const since = session.epoch(); // a retry must never go out as a different user
-  const request = `${path} ${body ? JSON.stringify(body) : ""}`;
   const key = unanswered.get(request) ?? newKey();
   unanswered.set(request, key);
   for (let attempt = 1; ; attempt++) {
@@ -131,8 +142,8 @@ export async function post<T>(path: string, body?: object): Promise<T> {
         path,
         {
           method: "POST",
-          headers: { "Idempotency-Key": key, "Content-Type": "application/json" },
-          body: body ? JSON.stringify(body) : undefined,
+          headers: { "Idempotency-Key": key, "Content-Type": type },
+          body,
         },
         since,
       );

@@ -107,12 +107,20 @@ def upgrade() -> None:
             CONSTRAINT row_amount_not_zero CHECK (amount_minor <> 0)
         );
 
+        CREATE INDEX statement_imports_account ON statement_imports (account_id);
+        -- Deleting a parent looks its rows up by these. import_id leads the unique index.
+        CREATE INDEX statement_rows_user ON statement_rows (user_id);
+        CREATE INDEX statement_rows_category ON statement_rows (category_id);
+        CREATE INDEX statement_rows_account ON statement_rows (other_account_id);
+        CREATE INDEX statement_rows_counterparty ON statement_rows (counterparty_id);
+        CREATE INDEX statement_rows_transaction ON statement_rows (transaction_id);
+
         GRANT SELECT, INSERT, UPDATE, DELETE ON statement_imports TO parity_api;
         GRANT SELECT, INSERT, UPDATE ON statement_rows TO parity_api;  -- deletes cascade
     """)
     op.execute(
-        _delete_account("""DELETE FROM statement_rows WHERE user_id = uid;
-            DELETE FROM statement_imports WHERE user_id = uid;""")
+        # Imports only, their rows cascading: the sweep locks in that order too.
+        _delete_account("DELETE FROM statement_imports WHERE user_id = uid;")
     )
 
 

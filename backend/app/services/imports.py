@@ -6,6 +6,7 @@ Another user's id is NotFound, as in the ledger. The caller commits. Every write
 """
 
 import uuid
+from collections import deque
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal, NamedTuple
@@ -110,15 +111,61 @@ def _rows(session: Session, imp: StatementImport) -> Sequence[StatementRow]:
     return session.scalars(q).all()
 
 
+class Row(NamedTuple):
+    id: uuid.UUID
+    position: int
+    day: date
+    amount: int
+    words: str  # normalised
+
+
+class Txn(NamedTuple):
+    id: uuid.UUID
+    day: date
+    amount: int
+    words: str
+
+
+def _match(rows: Sequence[Row], txns: Sequence[Txn]) -> dict[uuid.UUID, Duplicate]:
+    """Each transaction explains one row at most: exact matches first, then the nearest day.
+    Rows come in position order and txns by (day, id). Linear: a used transaction is dropped from
+    the front of a queue and not looked at again."""
+    exact: dict[tuple[int, date, str], deque[uuid.UUID]] = {}
+    daily: dict[tuple[int, date], deque[uuid.UUID]] = {}
+    for t in txns:
+        exact.setdefault((t.amount, t.day, t.words), deque()).append(t.id)
+        daily.setdefault((t.amount, t.day), deque()).append(t.id)
+    found: dict[uuid.UUID, Duplicate] = {}
+    used: set[uuid.UUID] = set()
+
+    def take(row: Row, queue: deque[uuid.UUID] | None, how: Duplicate) -> bool:
+        while queue and queue[0] in used:
+            queue.popleft()
+        if not queue:
+            return False
+        found[row.id] = how
+        used.add(queue.popleft())
+        return True
+
+    for row in rows:
+        take(row, exact.get((row.amount, row.day, row.words)), "same")
+    for apart in range(NEAR.days + 1):
+        step = timedelta(days=apart)
+        for row in rows:
+            if row.id not in found:
+                if not take(row, daily.get((row.amount, row.day - step)), "likely") and apart:
+                    take(row, daily.get((row.amount, row.day + step)), "likely")
+    return found
+
+
 def _duplicates(
     session: Session, imp: StatementImport, rows: Sequence[StatementRow]
 ) -> dict[uuid.UUID, Duplicate]:
-    """Which rows a live transaction on the account already explains: each transaction explains
-    one row at most, exact matches first, then the nearest day."""
+    """Which rows a live transaction on the account already explains."""
     if not rows:
         return {}
     q = (
-        select(Transaction.id, Transaction.occurred_on, Transaction.memo, Posting.amount_minor)
+        select(Transaction.id, Transaction.occurred_on, Posting.amount_minor, Transaction.memo)
         .join(Posting, Posting.transaction_id == Transaction.id)
         .where(
             Transaction.user_id == imp.user_id,
@@ -131,24 +178,19 @@ def _duplicates(
         )
         .order_by(Transaction.occurred_on, Transaction.id)
     )
-    by_amount: dict[int, list[tuple[uuid.UUID, date, str]]] = {}
-    for txn_id, day, memo, amount in session.execute(q):
-        by_amount.setdefault(amount, []).append((txn_id, day, statements.normalise(memo)))
-    pairs = []
-    for row in rows:
-        words = statements.normalise(row.description)
-        for txn_id, day, memo in by_amount.get(row.amount_minor, []):
-            apart = abs(row.occurred_on - day)
-            if apart <= NEAR:
-                rank = -1 if not apart and memo == words else apart.days
-                pairs.append((rank, row.position, row.id, txn_id))
-    found: dict[uuid.UUID, Duplicate] = {}
-    used: set[uuid.UUID] = set()
-    for rank, _, row_id, txn_id in sorted(pairs, key=lambda p: p[:2]):
-        if row_id not in found and txn_id not in used:
-            found[row_id] = "same" if rank < 0 else "likely"
-            used.add(txn_id)
-    return found
+    return _match(
+        [
+            Row(
+                r.id,
+                r.position,
+                r.occurred_on,
+                r.amount_minor,
+                statements.normalise(r.description),
+            )
+            for r in rows
+        ],
+        [Txn(i, day, n, statements.normalise(memo)) for i, day, n, memo in session.execute(q)],
+    )
 
 
 def view(session: Session, imp: StatementImport) -> list[Seen]:
@@ -320,7 +362,12 @@ def edit_row(
             raise RuleViolation("template", f"money {way} here cannot be a {template}")
         template = (T.refund if card else T.income) if amount > 0 else T.spend
     row.amount_minor, row.template = amount, template
-    row.occurred_on = sent.get("occurred_on") or row.occurred_on
+    day = sent.get("occurred_on")
+    if day:  # the years the reader accepts; far outside them, date arithmetic overflows
+        last = figures.today(session, user_id).year + 1
+        if not 2000 <= day.year <= last:
+            raise RuleViolation("occurred_on", f"the date must be from 2000 to {last}")
+        row.occurred_on = day
 
     if category:
         if template not in CATEGORISED:
