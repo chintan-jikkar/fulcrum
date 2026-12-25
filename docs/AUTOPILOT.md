@@ -65,7 +65,7 @@ and report. Do not invent work to fill the time.
 - [x] **N9 Two-sided splits, proposal.** (`docs/TWO_SIDED_SPLITS.md`, D-103) What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
   owner to decide on; no code (D-078).
 - [x] **N10 App Store screenshots.** Six for iPhone at 1206x2622 in `docs/store/`: made-up data, no app name, no real brands. The iPad set waits on the owner's choice about `supportsTablet`; retake if the screens change.
-- [~] **N11 Close.** Documents done. Next: act on the whole-branch review, then a last full test run. Full tests, review of the whole branch, `APP_STORE.md`, privacy text and `CHECKPOINT.md` updated for what was added.
+- [x] **N11 Close.** Done. Independent review of the whole branch: nothing serious; its four small findings are fixed. Not checked: the new "Swap money in and out?" question on a screen.
 
 Waiting on the owner (details in `LAUNCH_PLAN.md`): name and logo, Apple Developer Program, Supabase and host, iPad, logos or tiles,
 D-035, D-048, D-061, D-093, semimonthly pay (O-5).
@@ -74,6 +74,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 01:18 · N11 done, queue finished · a category change can no longer deadlock with a merge, oddly named shops are no longer skipped, a busy PDF upload keeps its retry key, swapping asks first. 719 backend and 27 app tests, lint and types pass.
 - 2026-12-25 01:12 · N11 part · `CHECKPOINT.md`, `APP_STORE.md` and the privacy text brought up to date and read against the code. Whole-branch review running.
 - 2026-12-25 01:10 · N2, N10 done · sign-in page seen with made-up settings; six store pictures taken in Expo Go. Scratch databases and servers removed.
 - 2026-12-25 01:06 · N6, N7 done · 716 backend tests, 27 app tests, lint and types pass. On the simulator an import of one $8.40 row took the balance from $4,361.60 to $4,353.20; the original file stayed and the app kept no copy. A made-up PDF was read over HTTP.

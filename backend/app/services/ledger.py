@@ -13,9 +13,10 @@ Locking, so concurrent requests cannot break a rule between check and write:
 - A category a transaction is filed under is read FOR SHARE, and a merge takes FOR UPDATE.
 - `refund`, `void` and `set_category` take FOR UPDATE on the spend involved, so refund totals,
   live-refund checks and category changes are serialised.
-- `lock_user` is taken first by statement import writes and by editing, merging, archiving or
-  nesting a category, which can touch several accounts or categories at once, so those run one
-  at a time per user.
+- `lock_user` is taken first by statement import writes, by editing, merging, archiving or
+  nesting a category, and by `set_category`, which can touch several accounts, categories or
+  transactions at once, so those run one at a time per user. A caller that locks a transaction
+  before `set_category` takes it before that lock.
 """
 
 import uuid
@@ -866,6 +867,7 @@ def set_category(
 ) -> Transaction:
     """Subject to I5 and I8. A linked refund keeps its spend's category; recategorising the
     spend moves its refunds with it (D-010)."""
+    lock_user(session, user_id)  # before the spend and its refunds, which merge locks by id
     txn = _transaction(session, user_id, transaction_id)
     if txn.template not in (T.spend, T.income, T.refund):
         if category_id is not None:

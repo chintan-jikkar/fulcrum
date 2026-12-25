@@ -72,11 +72,19 @@ export default function ImportScreen() {
         setToggling(null);
       }
     });
-  const flip = () =>
+  const swap = () =>
     run(async () => {
       await post(`/imports/${id}/flip`);
       await load();
     });
+  // Swapping resets every row's choices, so ask first when there is one to lose.
+  const flip = () => {
+    if (!imp.rows.some((r) => r.category_id || r.other_account_id || r.counterparty_id)) return swap();
+    Alert.alert("Swap money in and out?", "Every row's type, category, account and person are reset.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Swap", style: "destructive", onPress: swap },
+    ]);
+  };
   const commit = () =>
     Alert.alert(`${addLabel(adding)}?`, `They are added to ${account?.name ?? "the account"} together.`, [
       { text: "Cancel", style: "cancel" },

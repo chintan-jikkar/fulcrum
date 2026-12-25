@@ -208,6 +208,20 @@ def test_unread_csv_lines_are_counted_and_blank_ones_are_not() -> None:
     assert (len(got.rows), got.unread_lines) == (1, 5)
 
 
+def test_csv_rows_that_look_like_headings_are_kept() -> None:
+    names = ["To 1/2 Price Books", "Totals for you", "Through 3/4 Cafe", "Total for Men"]
+    text = "Date,Description,Amount\n" + "".join(f"03/02/2026,{n},-5.00\n" for n in names)
+    got = read("csv", text.encode(), False, TODAY)
+    assert ([r.description for r in got.rows], got.unread_lines) == (names, 0)
+
+
+def test_range_and_total_lines_are_still_skipped() -> None:
+    lines = ["- 01/04/2026", "thru 01/04", "to 2026-01-04", "Totals for this period"]
+    text = "Date,Description,Amount\n" + "".join(f"03/02/2026,{n},-5.00\n" for n in lines)
+    assert read("csv", f"{text}03/02/2026,A,-1.00\n".encode(), False, TODAY).unread_lines == 0
+    assert csv_rows(f"{text}03/02/2026,A,-1.00\n") == [("2026-03-02", -100, "A")]
+
+
 def test_a_row_with_both_debit_and_credit_is_not_guessed() -> None:
     text = (
         b"Date,Name,Debit,Credit\n03/02/2026,A,1.00,\n03/02/2026,B,1.00,2.00\n03/02/2026,C,x,2.00\n"

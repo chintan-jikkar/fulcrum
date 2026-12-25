@@ -381,6 +381,8 @@ def edit(
 ) -> JSONResponse:
     def work(s: Session) -> tuple[int, Any]:
         sent = body.model_dump(exclude_unset=True)
+        if "category_id" in sent:
+            ledger.lock_user(s, user_id)  # before the transaction's row, as set_category does
         txn = ledger._transaction(s, user_id, transaction_id)  # 404 before anything else
         if "memo" in sent:
             txn = ledger.set_memo(s, user_id, transaction_id, (sent["memo"] or "").strip())

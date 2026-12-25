@@ -120,9 +120,10 @@ _DAY = r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/(?:\d{4}|\d{2}))?)"
 _NOT_A_LINE = re.compile(
     r"(?:beginning|starting|opening|previous|closing|ending|daily|ledger) (?:\w{1,9} )?balance\b"
     r"|balance (?:brought |carried )?(?:forward|as of)\b"
-    r"|totals? (?:of|for|fees|interest|charges|purchases|payments|deposits|withdrawals|credits"
+    r"|totals? (?:of|fees|interest|charges|purchases|payments|deposits|withdrawals|credits"
     r"|debits|amount)\b"
-    rf"|(?:-|to|through|thru) ?{_DAY}|page \d+ of \d",
+    r"|totals? for (?:this|the) (?:billing )?(?:period|statement|month|year|cycle)\b"
+    rf"|(?:-|to|through|thru) ?{_DAY}$|page \d+ of \d",
     re.ASCII | re.IGNORECASE,
 )
 

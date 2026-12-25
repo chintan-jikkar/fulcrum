@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.models.ledger import Account, Budget, Category, CategoryKind, Posting, Transaction
 from app.services import budgets, categories, ledger
 from app.services.ledger import RuleViolation
+from tests.test_api import Caller
 from tests.test_ledger_service import DAY, Book, make_book
 
 Call = Callable[[Session], object]
@@ -216,3 +217,39 @@ def test_a_new_budget_waits_for_a_merge_and_is_refused(
     with Session(engine) as s:
         assert s.get_one(Category, source).kind is CategoryKind.expense
         assert list(s.scalars(select(Budget).where(Budget.user_id == book.uid))) == []
+
+
+def test_recategorising_a_spend_and_merging_its_category_do_not_deadlock(
+    me: Caller, engine: Engine
+) -> None:
+    """The refund's id sorts before its spend's, so a merge, locking by id, reaches it first. A
+    third category is held, to stop the recategorisation between the spend and the refund."""
+    cash = me.account("Wallet", "cash", opening=10000)
+    food, out, other = (me.cat[n] for n in ("Groceries", "Eating out", "Shopping"))
+    while True:
+        sp = me.txn("spend", 100, funding_id=cash, category_id=food)["id"]
+        rf = me.txn("refund", 50, funding_id=cash, refund_of_id=sp)["id"]
+        if uuid.UUID(rf) < uuid.UUID(sp):
+            break
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+
+    def queued(n: int) -> None:
+        deadline = time.monotonic() + 10
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+            while c.execute(waiting).scalar_one() < n:
+                assert time.monotonic() < deadline, f"never saw {n} waiting"
+                time.sleep(0.01)
+
+    with ThreadPoolExecutor(2) as pool, Session(engine) as holder:
+        holder.execute(select(Category).where(Category.id == uuid.UUID(other)).with_for_update())
+        edit = pool.submit(me.post_raw, f"/transactions/{sp}", category_id=other)
+        queued(1)
+        merge = pool.submit(me.post_raw, f"/categories/{food}/merge", into_id=out)
+        queued(2)
+        holder.commit()
+        responses = [edit.result(20), merge.result(20)]
+
+    assert [r.status_code for r in responses] == [200, 200], [r.text for r in responses]
