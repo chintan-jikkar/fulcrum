@@ -6,19 +6,50 @@ touches a posting. Rules:
 - the kind is fixed once made (transactions on it were checked against it, I8);
 - one level of nesting: a parent is a top-level category of the same kind, not archived, and a
   category with subcategories cannot itself become one;
+- icon is one of ICONS, color is #rrggbb (stored lower-case), or either is unset;
+- merging moves everything filed under one category to another and archives the first;
 - archiving only stops new use (I8); history keeps the label. Archiving a parent archives its
   subcategories, and a subcategory comes back only while its parent is active.
 """
 
+import re
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.models.ledger import Category, CategoryKind
+from app.models.ledger import (
+    Budget,
+    Category,
+    CategoryKind,
+    RecurringRule,
+    Transaction,
+    WageProfile,
+)
 from app.services.ledger import NotFound, RuleViolation
 
-_UNSET = object()  # "parent_id not given", as opposed to None ("move to the top")
+_UNSET = object()  # "not given", as opposed to None ("move to the top", or clear)
+
+# Plain keys; each client maps them to its own drawings.
+ICONS = frozenset(
+    {
+        "bag", "bank", "beauty", "bike", "book", "bus", "cafe", "car", "cart", "clothes",
+        "drink", "education", "food", "fuel", "fun", "gift", "gym", "health", "home", "money",
+        "music", "other", "pet", "phone", "plane", "repair", "subscription", "train",
+        "utilities", "work",
+    }
+)  # fmt: skip
+
+
+def _check_looks(icon: object, color: object) -> str | None:
+    """Refuses an unknown icon or a bad color; returns the color as stored."""
+    if icon is not None and icon is not _UNSET and icon not in ICONS:
+        raise RuleViolation("category", f"icon is not one from the list: {icon!r}")
+    if color is None or color is _UNSET:
+        return None
+    if not (isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color)):
+        raise RuleViolation("category", f"color must be #rrggbb, got {color!r}")
+    return color.lower()
 
 
 def get(session: Session, user_id: uuid.UUID, category_id: uuid.UUID) -> Category:
@@ -83,12 +114,17 @@ def create(
     name: str,
     kind: CategoryKind,
     parent_id: uuid.UUID | None = None,
+    icon: str | None = None,
+    color: str | None = None,
 ) -> Category:
     kind = CategoryKind(kind)
+    color = _check_looks(icon, color)
     name = _check_name(session, user_id, name, kind)
     if parent_id is not None:
         _check_parent(session, user_id, parent_id, kind)
-    cat = Category(user_id=user_id, name=name, kind=kind, parent_id=parent_id)
+    cat = Category(
+        user_id=user_id, name=name, kind=kind, parent_id=parent_id, icon=icon, color=color
+    )
     session.add(cat)
     session.flush()
     return cat
@@ -102,11 +138,19 @@ def edit(
     name: str | None = None,
     parent_id: uuid.UUID | None | object = _UNSET,
     kind: CategoryKind | None = None,
+    icon: str | None | object = _UNSET,
+    color: str | None | object = _UNSET,
 ) -> Category:
-    """Rename, or move under a parent (`parent_id`) or back to the top (`parent_id=None`)."""
+    """Rename, move under a parent (`parent_id`) or back to the top (`parent_id=None`), or set
+    or clear (None) the icon and color."""
     cat = get(session, user_id, category_id)
     if kind is not None and CategoryKind(kind) is not cat.kind:
         raise RuleViolation("category", "a category's kind cannot change; make a new one")
+    lower = _check_looks(icon, color)
+    if icon is not _UNSET:
+        cat.icon = icon  # type: ignore[assignment]  # checked above
+    if color is not _UNSET:
+        cat.color = lower
     if name is not None:
         cat.name = _check_name(session, user_id, name, cat.kind, skip=cat.id)
     if parent_id is not _UNSET and parent_id is not None:
@@ -134,3 +178,50 @@ def set_archived(
     cat.is_archived = archived
     session.flush()
     return cat
+
+
+def merge(
+    session: Session, user_id: uuid.UUID, category_id: uuid.UUID, into_id: uuid.UUID
+) -> Category:
+    """Move everything filed under `category_id` (transactions, voided ones and refunds
+    included, recurring rules, wage profiles, subcategories, a budget) to `into_id`, then
+    archive it. Only labels move, so no balance or total changes. Returns the target."""
+    # The rows that are locked before their category elsewhere (refund, set_category, confirming
+    # a rule or a payday) are locked in that order here too, so neither side deadlocks.
+    for model in (RecurringRule, WageProfile, Transaction):
+        session.execute(
+            select(model.id)
+            .where(model.user_id == user_id, model.category_id == category_id)
+            .order_by(model.id)
+            .with_for_update()
+        )
+    cats = {i: get(session, user_id, i) for i in sorted({category_id, into_id})}
+    source, into = cats[category_id], cats[into_id]
+    if source is into:
+        raise RuleViolation("category", "pick a different category to merge into")
+    if source.kind is not into.kind:
+        raise RuleViolation("category", "spending and income categories cannot be merged")
+    if into.is_archived:
+        raise RuleViolation("category", f"{into.name} is archived")
+    children = _children(session, user_id, source)
+    if children and into.parent_id is not None:
+        raise RuleViolation(
+            "category", f"{source.name} has subcategories; merge into a top-level category"
+        )
+    q = select(Budget).where(Budget.user_id == user_id, Budget.category_id.in_(list(cats)))
+    budgets = {b.category_id: b for b in session.scalars(q.with_for_update())}
+    if len(budgets) == 2:
+        raise RuleViolation("category", "both have a budget; delete one first")
+    if source.id in budgets:
+        budgets[source.id].category_id = into.id
+    for model in (Transaction, RecurringRule, WageProfile):
+        session.execute(
+            update(model)
+            .where(model.user_id == user_id, model.category_id == source.id)
+            .values(category_id=into.id)
+        )
+    for child in children:
+        child.parent_id = into.id
+    source.is_archived = True
+    session.flush()
+    return into

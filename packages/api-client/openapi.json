@@ -4,6 +4,17 @@
       "AccountEdit": {
         "additionalProperties": false,
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "card_design": {
             "anyOf": [
               {
@@ -100,6 +111,17 @@
       "AccountIn": {
         "additionalProperties": false,
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "card_design": {
             "anyOf": [
               {
@@ -524,6 +546,17 @@
       },
       "CardCredit": {
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "available": {
             "anyOf": [
               {
@@ -653,6 +686,7 @@
           "utilization_display",
           "due_day",
           "statement_day",
+          "apr_bps",
           "next_due_on",
           "days_until_due",
           "design",
@@ -711,8 +745,30 @@
       },
       "CategoryEdit": {
         "additionalProperties": false,
-        "description": "Only the fields sent change; `parent_id: null` moves it back to the top.",
+        "description": "Only the fields sent change; `parent_id: null` moves it back to the top, and a null icon\nor color clears it.",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "kind": {
             "anyOf": [
               {
@@ -753,6 +809,28 @@
       "CategoryIn": {
         "additionalProperties": false,
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "kind": {
             "$ref": "#/components/schemas/CategoryKind"
           },
@@ -788,8 +866,45 @@
         "title": "CategoryKind",
         "type": "string"
       },
+      "CategoryMerge": {
+        "additionalProperties": false,
+        "properties": {
+          "into_id": {
+            "format": "uuid",
+            "title": "Into Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "into_id"
+        ],
+        "title": "CategoryMerge",
+        "type": "object"
+      },
       "CategoryOut": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -824,13 +939,37 @@
           "name",
           "kind",
           "parent_id",
-          "is_archived"
+          "is_archived",
+          "icon",
+          "color"
         ],
         "title": "CategoryOut",
         "type": "object"
       },
       "CategoryRef": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -843,13 +982,37 @@
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "icon",
+          "color"
         ],
         "title": "CategoryRef",
         "type": "object"
       },
       "CategoryTotal": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -887,6 +1050,8 @@
           "name",
           "kind",
           "parent_id",
+          "icon",
+          "color",
           "total",
           "share_bps"
         ],
@@ -1595,6 +1760,40 @@
           "transaction_id"
         ],
         "title": "PeriodOut",
+        "type": "object"
+      },
+      "PersonOpeningIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "owes_me",
+              "i_owe"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "memo": {
+            "default": "",
+            "title": "Memo",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "amount_minor",
+          "occurred_on"
+        ],
+        "title": "PersonOpeningIn",
         "type": "object"
       },
       "Profile": {
@@ -3818,6 +4017,76 @@
         ]
       }
     },
+    "/categories/{category_id}/merge": {
+      "post": {
+        "description": "Move everything from this category into `into_id` and archive this one. Answers with\nthe category merged into.",
+        "operationId": "merge_category_categories__category_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryMerge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge Category",
+        "tags": [
+          "book"
+        ]
+      }
+    },
     "/categories/{category_id}/unarchive": {
       "post": {
         "operationId": "unarchive_category_categories__category_id__unarchive_post",
@@ -4137,6 +4406,76 @@
           }
         ],
         "summary": "Friend Ledger",
+        "tags": [
+          "book"
+        ]
+      }
+    },
+    "/counterparties/{counterparty_id}/opening": {
+      "post": {
+        "description": "What was already owed, either way, before the first transaction. Once per direction.",
+        "operationId": "open_with_counterparty_counterparties__counterparty_id__opening_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterparty_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Counterparty Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonOpeningIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open With Counterparty",
         "tags": [
           "book"
         ]

@@ -256,6 +256,8 @@ def split_bill(
 class CategoryRef(BaseModel):
     id: uuid.UUID
     name: str
+    icon: str | None
+    color: str | None
 
 
 class Leg(BaseModel):
@@ -301,9 +303,10 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
         )
         for txn_id, acct, amount in s.execute(q):
             legs[txn_id].append((acct, amount))
-        names = dict(
-            s.execute(select(Category.id, Category.name).where(Category.user_id == user_id)).all()
-        )
+        refs = {
+            c.id: CategoryRef(id=c.id, name=c.name, icon=c.icon, color=c.color)
+            for c in s.scalars(select(Category).where(Category.user_id == user_id))
+        }
         # Live refunds per spend, summed as ledger._refunded does: X is each refund's + leg.
         spends = [t.id for t in txns if t.template is TransactionTemplate.spend and not t.voided_at]
         refund = Transaction.__table__.alias("refund")
@@ -328,11 +331,7 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 occurred_on=t.occurred_on,
                 memo=t.memo,
                 method=t.method,
-                category=(
-                    CategoryRef(id=t.category_id, name=names[t.category_id])
-                    if t.category_id
-                    else None
-                ),
+                category=refs[t.category_id] if t.category_id else None,
                 refund_of_id=t.refund_of_id,
                 voided_at=t.voided_at,
                 refundable=(

@@ -4,7 +4,7 @@ import calendar
 import datetime as dt
 import uuid
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -27,7 +27,7 @@ from app.models.ledger import (
 )
 from app.money import Money, money, percent
 from app.routers.deps import Db, IdempotencyKeyHeader, UserId
-from app.routers.transactions import request_id
+from app.routers.transactions import TransactionOut, request_id
 from app.services import categories, figures, ledger, users
 
 router = APIRouter(tags=["book"])
@@ -50,6 +50,7 @@ class CardCredit(BaseModel):
     utilization_display: str | None
     due_day: int | None
     statement_day: int | None
+    apr_bps: int | None  # display only
     next_due_on: date | None  # today in the user's timezone counts as not yet passed
     days_until_due: int | None  # 0 means due today
     design: str | None  # the drawn design the user picked for this card (D-072)
@@ -80,6 +81,7 @@ class _Details(BaseModel):
     last4: str | None = None
     due_day: StrictInt | None = None
     statement_day: StrictInt | None = None
+    apr_bps: StrictInt | None = None  # credit cards only, 0 to 10000
     card_design: str | None = None
     linked_bank_id: uuid.UUID | None = None
     issuer: str | None = None  # a key from GET /brands/issuers
@@ -133,6 +135,7 @@ def _account_out(
             utilization_display=_pct(credit.utilization_bps),
             due_day=due_day,
             statement_day=acct.meta.get("statement_day"),
+            apr_bps=acct.meta.get("apr_bps"),
             next_due_on=due,
             days_until_due=None if due is None else (due - today).days,
             design=acct.meta.get("card_design"),
@@ -349,6 +352,35 @@ def erase_counterparty(
     return idempotent(engine, user_id, key, request_id(request), work)
 
 
+class PersonOpeningIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    direction: Literal["owes_me", "i_owe"]
+    amount_minor: StrictInt
+    occurred_on: date
+    memo: str = ""
+
+
+@router.post(
+    "/counterparties/{counterparty_id}/opening", status_code=201, response_model=TransactionOut
+)
+def open_with_counterparty(
+    counterparty_id: uuid.UUID,
+    body: PersonOpeningIn,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    """What was already owed, either way, before the first transaction. Once per direction."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        txn = ledger.person_opening(s, user_id, counterparty_id, **body.model_dump())
+        return 201, TransactionOut.model_validate(txn).model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
 class FriendLedgerRow(BaseModel):
     transaction_id: uuid.UUID
     occurred_on: date
@@ -401,6 +433,8 @@ class CategoryOut(BaseModel):
     kind: CategoryKind
     parent_id: uuid.UUID | None
     is_archived: bool
+    icon: str | None  # a key from categories.ICONS
+    color: str | None  # "#rrggbb"
 
 
 @router.get("/categories")
@@ -416,16 +450,21 @@ class CategoryIn(BaseModel):
     name: str
     kind: CategoryKind
     parent_id: uuid.UUID | None = None
+    icon: str | None = None
+    color: str | None = None
 
 
 class CategoryEdit(BaseModel):
-    """Only the fields sent change; `parent_id: null` moves it back to the top."""
+    """Only the fields sent change; `parent_id: null` moves it back to the top, and a null icon
+    or color clears it."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = None
     parent_id: uuid.UUID | None = None
     kind: CategoryKind | None = None  # refused if it differs: a kind is fixed
+    icon: str | None = None
+    color: str | None = None
 
 
 @router.post("/categories", status_code=201, response_model=CategoryOut)
@@ -450,6 +489,31 @@ def edit_category(
 ) -> JSONResponse:
     def work(s: Session) -> tuple[int, Any]:
         cat = categories.edit(s, user_id, category_id, **body.model_dump(exclude_unset=True))
+        return 200, CategoryOut.model_validate(cat).model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
+class CategoryMerge(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    into_id: uuid.UUID
+
+
+@router.post("/categories/{category_id}/merge", response_model=CategoryOut)
+def merge_category(
+    category_id: uuid.UUID,
+    body: CategoryMerge,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    """Move everything from this category into `into_id` and archive this one. Answers with
+    the category merged into."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        cat = categories.merge(s, user_id, category_id, body.into_id)
         return 200, CategoryOut.model_validate(cat).model_dump(mode="json")
 
     return idempotent(engine, user_id, key, request_id(request, body), work)
@@ -521,6 +585,8 @@ class CategoryTotal(BaseModel):
     name: str
     kind: CategoryKind
     parent_id: uuid.UUID | None
+    icon: str | None
+    color: str | None
     total: Money
     share_bps: int  # share of the month's total for its kind, 0 to 10000; the UI's bar width
 
@@ -619,6 +685,8 @@ def summary(user_id: UserId, engine: Db) -> Summary:
                             name=c.name,
                             kind=c.kind,
                             parent_id=c.parent_id,
+                            icon=c.icon,
+                            color=c.color,
                             total=money(totals.by_category[c.id]),
                             share_bps=_share(
                                 totals.by_category[c.id],

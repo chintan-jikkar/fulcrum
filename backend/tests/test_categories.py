@@ -48,6 +48,8 @@ def test_rename_keeps_the_transactions_on_it(me: Caller) -> None:
     assert me.get("/transactions")[0]["category"] == {
         "id": me.cat["Groceries"],
         "name": "Food shop",
+        "icon": None,
+        "color": None,
     }
 
 
@@ -164,3 +166,56 @@ def test_another_tenants_category_is_404(me: Caller, api: TestClient, engine: En
     as_parent = me.post_raw("/categories", name="X", kind="expense", parent_id=theirs)
     assert as_parent.status_code == 404
     assert _cat(them, "Groceries")["is_archived"] is False
+
+
+def test_icon_and_color_are_set_shown_and_cleared(me: Caller) -> None:
+    wallet = me.account("Wallet", "cash", opening=10000)
+    pets = me.post("/categories", name="Pets", kind="expense", icon="pet", color="#1A2b3C")
+    assert (pets["icon"], pets["color"]) == ("pet", "#1a2b3c")
+    me.txn("spend", 1200, funding_id=wallet, category_id=pets["id"])
+
+    assert _cat(me, "Pets") == pets
+    ref = me.get("/transactions")[0]["category"]
+    total = me.get("/summary")["month"]["categories"][0]
+    for out in (ref, total):
+        assert (out["icon"], out["color"]) == ("pet", "#1a2b3c")
+
+    path = f"/categories/{pets['id']}"
+    kept = me.post_raw(path, name="Animals").json()
+    assert (kept["icon"], kept["color"]) == ("pet", "#1a2b3c")
+    cleared = me.post_raw(path, icon=None, color=None).json()
+    assert (cleared["icon"], cleared["color"]) == (None, None)
+    changed = me.post_raw(path, icon="car", color="#FFFFFF").json()
+    assert (changed["icon"], changed["color"]) == ("car", "#ffffff")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"icon": "cart.fill"},
+        {"icon": ""},
+        {"icon": 3},
+        {"color": "red"},
+        {"color": "#12345"},
+        {"color": "#12345g"},
+        {"color": "123456"},
+        {"color": "#1234567"},
+    ],
+)
+def test_bad_icon_or_color_is_refused(me: Caller, bad: dict[str, object]) -> None:
+    before = me.get("/categories")
+
+    made = me.post_raw("/categories", name="Pets", kind="expense", **bad)
+    edited = me.post_raw(f"/categories/{me.cat['Groceries']}", **bad)
+
+    assert (made.status_code, edited.status_code) == (422, 422)
+    assert me.get("/categories") == before
+
+
+def test_another_tenants_icon_cannot_be_set(me: Caller, api: TestClient, engine: Engine) -> None:
+    them = Caller(api, engine)
+
+    r = me.post_raw(f"/categories/{them.cat['Groceries']}", icon="car")
+
+    assert r.status_code == 404
+    assert _cat(them, "Groceries")["icon"] is None

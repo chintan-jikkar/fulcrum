@@ -228,6 +228,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/{category_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Category
+         * @description Move everything from this category into `into_id` and archive this one. Answers with
+         *     the category merged into.
+         */
+        post: operations["merge_category_categories__category_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/{category_id}/unarchive": {
         parameters: {
             query?: never;
@@ -314,6 +335,26 @@ export interface paths {
         get: operations["friend_ledger_counterparties__counterparty_id__ledger_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/counterparties/{counterparty_id}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open With Counterparty
+         * @description What was already owed, either way, before the first transaction. Once per direction.
+         */
+        post: operations["open_with_counterparty_counterparties__counterparty_id__opening_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1008,6 +1049,8 @@ export interface components {
     schemas: {
         /** AccountEdit */
         AccountEdit: {
+            /** Apr Bps */
+            apr_bps?: number | null;
             /** Card Design */
             card_design?: string | null;
             /** Due Day */
@@ -1027,6 +1070,8 @@ export interface components {
         };
         /** AccountIn */
         AccountIn: {
+            /** Apr Bps */
+            apr_bps?: number | null;
             /** Card Design */
             card_design?: string | null;
             /** Due Day */
@@ -1179,6 +1224,8 @@ export interface components {
         };
         /** CardCredit */
         CardCredit: {
+            /** Apr Bps */
+            apr_bps: number | null;
             available: components["schemas"]["Money"] | null;
             /** Days Until Due */
             days_until_due: number | null;
@@ -1228,9 +1275,14 @@ export interface components {
         };
         /**
          * CategoryEdit
-         * @description Only the fields sent change; `parent_id: null` moves it back to the top.
+         * @description Only the fields sent change; `parent_id: null` moves it back to the top, and a null icon
+         *     or color clears it.
          */
         CategoryEdit: {
+            /** Color */
+            color?: string | null;
+            /** Icon */
+            icon?: string | null;
             kind?: components["schemas"]["CategoryKind"] | null;
             /** Name */
             name?: string | null;
@@ -1239,6 +1291,10 @@ export interface components {
         };
         /** CategoryIn */
         CategoryIn: {
+            /** Color */
+            color?: string | null;
+            /** Icon */
+            icon?: string | null;
             kind: components["schemas"]["CategoryKind"];
             /** Name */
             name: string;
@@ -1250,8 +1306,20 @@ export interface components {
          * @enum {string}
          */
         CategoryKind: "expense" | "income";
+        /** CategoryMerge */
+        CategoryMerge: {
+            /**
+             * Into Id
+             * Format: uuid
+             */
+            into_id: string;
+        };
         /** CategoryOut */
         CategoryOut: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1267,6 +1335,10 @@ export interface components {
         };
         /** CategoryRef */
         CategoryRef: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1277,6 +1349,10 @@ export interface components {
         };
         /** CategoryTotal */
         CategoryTotal: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1596,6 +1672,26 @@ export interface components {
             status: string;
             /** Transaction Id */
             transaction_id: string | null;
+        };
+        /** PersonOpeningIn */
+        PersonOpeningIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "owes_me" | "i_owe";
+            /**
+             * Memo
+             * @default
+             */
+            memo: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
         };
         /** Profile */
         Profile: {
@@ -2618,6 +2714,43 @@ export interface operations {
             };
         };
     };
+    merge_category_categories__category_id__merge_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     unarchive_category_categories__category_id__unarchive_post: {
         parameters: {
             query?: never;
@@ -2794,6 +2927,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FriendLedger"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_with_counterparty_counterparties__counterparty_id__opening_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonOpeningIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
                 };
             };
             /** @description Validation Error */

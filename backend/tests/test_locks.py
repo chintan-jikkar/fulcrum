@@ -16,8 +16,8 @@ import pytest
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
-from app.models.ledger import Account, Posting
-from app.services import ledger
+from app.models.ledger import Account, Budget, Category, CategoryKind, Posting, Transaction
+from app.services import budgets, categories, ledger
 from app.services.ledger import RuleViolation
 from tests.test_ledger_service import DAY, Book, make_book
 
@@ -139,3 +139,80 @@ def test_a_post_waits_for_archiving_and_is_refused(
     assert state(engine, book, account_id) == (False, 0, 0)
     assert outcome == "I4"
     assert blocked
+
+
+def test_two_person_openings_at_once_give_one(engine: Engine, book: Book) -> None:
+    b = book
+
+    def opening(amount: int) -> Call:
+        return lambda s: ledger.person_opening(
+            s, b.uid, b.raj, direction="owes_me", amount_minor=amount, occurred_on=DAY
+        )
+
+    outcome, blocked = race(engine, opening(1000), opening(2000))
+
+    assert outcome == "I10"
+    assert blocked
+    owed = b.recv(b.raj)
+    b.s.commit()
+    assert state(engine, b, owed) == (True, 1000, 1)
+
+
+@pytest.fixture
+def pair(book: Book) -> tuple[uuid.UUID, uuid.UUID, Call]:
+    """A category, another to merge it into, and a spend on the first."""
+    b = book
+    source, into = b.category("Groceries"), b.category("Eating out")
+    b.s.commit()
+
+    def post(s: Session) -> None:
+        ledger.spend(
+            s, b.uid, funding_id=b.amex, amount_minor=700, category_id=source, occurred_on=DAY
+        )
+
+    return source, into, post
+
+
+def spent_in(engine: Engine, b: Book) -> list[uuid.UUID | None]:
+    with Session(engine) as s:
+        q = select(Transaction.category_id).where(Transaction.user_id == b.uid)
+        return list(s.scalars(q.where(Transaction.template == "spend")))
+
+
+def test_a_merge_waits_for_a_spend_and_takes_it_along(
+    engine: Engine, book: Book, pair: tuple[uuid.UUID, uuid.UUID, Call]
+) -> None:
+    source, into, post = pair
+
+    outcome, blocked = race(engine, post, lambda s: categories.merge(s, book.uid, source, into))
+
+    assert (outcome, blocked) == ("written", True)
+    assert spent_in(engine, book) == [into]
+
+
+def test_a_spend_waits_for_a_merge_and_is_refused(
+    engine: Engine, book: Book, pair: tuple[uuid.UUID, uuid.UUID, Call]
+) -> None:
+    source, into, post = pair
+
+    outcome, blocked = race(engine, lambda s: categories.merge(s, book.uid, source, into), post)
+
+    assert (outcome, blocked) == ("I8", True)
+    assert spent_in(engine, book) == []
+
+
+def test_a_new_budget_waits_for_a_merge_and_is_refused(
+    engine: Engine, book: Book, pair: tuple[uuid.UUID, uuid.UUID, Call]
+) -> None:
+    source, into, _ = pair
+
+    outcome, blocked = race(
+        engine,
+        lambda s: categories.merge(s, book.uid, source, into),
+        lambda s: budgets.create(s, book.uid, category_id=source, amount_minor=5000),
+    )
+
+    assert (outcome, blocked) == ("I8", True)
+    with Session(engine) as s:
+        assert s.get_one(Category, source).kind is CategoryKind.expense
+        assert list(s.scalars(select(Budget).where(Budget.user_id == book.uid))) == []

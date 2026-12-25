@@ -9,6 +9,8 @@ Locking, so concurrent requests cannot break a rule between check and write:
 - Every account a template posts to is read FOR SHARE, and archiving takes FOR UPDATE, so an
   account cannot be archived (I9) while a posting to it is in flight (I4).
 - `opening` takes FOR UPDATE on its account, so two openings cannot both pass I10.
+  `person_opening` locks the person FOR UPDATE first.
+- A category a transaction is filed under is read FOR SHARE, and a merge takes FOR UPDATE.
 - `refund`, `void` and `set_category` take FOR UPDATE on the spend involved, so refund totals,
   live-refund checks and category changes are serialised.
 """
@@ -195,10 +197,16 @@ def _category(
     template: TransactionTemplate,
 ) -> Category:
     """A category the template may carry: present (I5), the user's own, the template's kind and
-    not archived (I8)."""
+    not archived (I8). Read FOR SHARE, so a merge or an archive in flight is waited for and
+    seen."""
     if category_id is None:
         raise RuleViolation("I5", f"{template} needs a category")
-    q = select(Category).where(Category.id == category_id, Category.user_id == user_id)
+    q = (
+        select(Category)
+        .where(Category.id == category_id, Category.user_id == user_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
     cat = session.scalars(q).one_or_none()
     if cat is None:
         raise NotFound(f"category {category_id}")
@@ -433,7 +441,7 @@ def unarchive_account(session: Session, user_id: uuid.UUID, account_id: uuid.UUI
     return acct
 
 
-CARD_ONLY = ("due_day", "statement_day", "card_design", "linked_bank_id")
+CARD_ONLY = ("due_day", "statement_day", "card_design", "linked_bank_id", "apr_bps")
 
 
 def _paying_bank(session: Session, user_id: uuid.UUID, bank_id: object) -> str:
@@ -470,6 +478,9 @@ def _check_details(subtype: AccountSubtype, details: dict[str, Any]) -> None:
         day = details.get(key)
         if day is not None and (type(day) is not int or not 1 <= day <= 31):
             raise RuleViolation("account", f"{key} must be a day of the month 1-31, got {day!r}")
+    apr = details.get("apr_bps")  # display only: no interest is worked out from it
+    if apr is not None and (type(apr) is not int or not 0 <= apr <= 10000):
+        raise RuleViolation("account", f"apr_bps must be 0 to 10000, got {apr!r}")
     last4 = details.get("last4")
     if last4 is not None and not (
         isinstance(last4, str) and len(last4) == 4 and last4.isascii() and last4.isdigit()
@@ -499,8 +510,8 @@ def edit_account(
     **details: Any,
 ) -> Account:
     """Rename a cash, bank or card account, change a card's limit, or set its details (last4,
-    issuer, due_day, statement_day, card_design, linked_bank_id). A limit or detail given as
-    None is cleared; one not given stays. Person accounts take their name from the
+    issuer, due_day, statement_day, card_design, linked_bank_id, apr_bps). A limit or detail
+    given as None is cleared; one not given stays. Person accounts take their name from the
     counterparty, so they are not edited here."""
     acct = _lock_account(session, user_id, account_id, exclusive=True)
     if acct.subtype not in CASH_BANK_CARD:
@@ -771,6 +782,32 @@ def opening(
     else:
         legs = [(outside, amount_minor), (acct, -amount_minor)]
     return _write(session, user_id, T.opening, occurred_on, legs, memo=memo)
+
+
+def person_opening(
+    session: Session,
+    user_id: uuid.UUID,
+    counterparty_id: uuid.UUID,
+    *,
+    direction: str,  # "owes_me" or "i_owe"
+    amount_minor: int,
+    occurred_on: date,
+    memo: str = "",
+) -> Transaction:
+    """`opening` on the person's receivable or payable, made if this is its first use."""
+    # Exclusive, and first: person_account reads the account FOR SHARE and opening upgrades it,
+    # so two of these at once would deadlock on the upgrade without it.
+    _person(session, user_id, counterparty_id, exclusive=True)
+    subtype = {"owes_me": Sub.receivable, "i_owe": Sub.payable}[direction]
+    acct = person_account(session, user_id, counterparty_id, subtype)
+    return opening(
+        session,
+        user_id,
+        account_id=acct.id,
+        amount_minor=amount_minor,
+        occurred_on=occurred_on,
+        memo=memo,
+    )
 
 
 # --- Corrections (§6): void, and the three editable fields -----------------------------------

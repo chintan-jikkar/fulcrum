@@ -5,6 +5,8 @@ Never the full card number or the security code: Parity does not store them (D-0
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 from app.services.figures import next_due
 from tests.test_api import Caller
@@ -126,3 +128,32 @@ def test_a_plain_colour_is_a_design_too(me: Caller) -> None:
     for bad in ("red", "#12345", "#1234567", "#12345g", "1a2b3c"):
         r = me.post_raw(f"/accounts/{card['id']}", card_design=bad)
         assert r.status_code == 422, bad
+
+
+def test_a_card_may_carry_an_apr(me: Caller) -> None:
+    card = me.post("/accounts", name="Card", subtype="credit_card", apr_bps=2499)
+    assert card["credit"]["apr_bps"] == 2499
+    path = f"/accounts/{card['id']}"
+
+    assert me.post_raw(path, name="Visa").json()["credit"]["apr_bps"] == 2499
+    for value in (0, 10000):
+        assert me.post_raw(path, apr_bps=value).json()["credit"]["apr_bps"] == value
+    assert me.post_raw(path, apr_bps=None).json()["credit"]["apr_bps"] is None
+
+
+def test_a_bad_apr_is_refused(me: Caller) -> None:
+    card = me.account("Card", "credit_card")
+    bank = me.account("Bank", "bank")
+
+    for bad in (-1, 10001, True, 1.5, "100"):
+        assert me.post_raw(f"/accounts/{card}", apr_bps=bad).status_code == 422, bad
+    r = me.post_raw(f"/accounts/{bank}", apr_bps=100)
+    assert (r.status_code, r.json()["code"]) == (422, "account")
+
+
+def test_another_tenants_apr_cannot_be_set(me: Caller, api: TestClient, engine: Engine) -> None:
+    them = Caller(api, engine)
+    theirs = them.account("Card", "credit_card")
+
+    assert me.post_raw(f"/accounts/{theirs}", apr_bps=100).status_code == 404
+    assert them.get("/accounts")[0]["credit"]["apr_bps"] is None

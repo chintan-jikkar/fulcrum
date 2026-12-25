@@ -126,6 +126,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
         # No due day or colour was set for this card (test_cards covers them).
         "due_day": None,
         "statement_day": None,
+        "apr_bps": None,
         "next_due_on": None,
         "days_until_due": None,
         "design": None,
@@ -182,7 +183,8 @@ def test_transaction_list_shows_amount_effect_and_void(me: Caller) -> None:
     assert spent["memo"] == "Groceries"
     assert spent["amount"] == {"minor": 4000, "display": "$40.00"}
     assert spent["net"] == {"minor": -4000, "display": "-$40.00"}  # effect on net worth
-    assert spent["category"] == {"id": me.cat["Groceries"], "name": "Groceries"}
+    ref = {"id": me.cat["Groceries"], "name": "Groceries", "icon": None, "color": None}
+    assert spent["category"] == ref
     assert spent["voided_at"] is not None
     assert {(leg["account_name"], leg["amount"]["minor"]) for leg in spent["legs"]} == {
         ("World", 4000),
