@@ -88,12 +88,12 @@ export function useBook(): State {
 
 /** Categories a transaction of `kind` can take: each parent, then its subcategories as
  *  "Food › Groceries". Archived ones are left out (I8). Same as web/src/Categories.tsx. */
-export function pickable(all: Category[], kind: Category["kind"]): { id: string; label: string }[] {
+export function pickable(all: Category[], kind: Category["kind"]): { id: string; label: string; icon: string | null; color: string | null }[] {
   const live = all.filter((c) => c.kind === kind && !c.is_archived);
   return live
     .filter((c) => !c.parent_id)
     .flatMap((p) => [
-      { id: p.id, label: p.name },
-      ...live.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, label: `${p.name} › ${c.name}` })),
+      { id: p.id, label: p.name, icon: p.icon, color: p.color },
+      ...live.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, label: `${p.name} › ${c.name}`, icon: c.icon, color: c.color })),
     ]);
 }

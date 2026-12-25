@@ -4,7 +4,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Mark as BrandMark, accountFallback, ErrorText, Loading } from "@/components/ui";
+import { Mark as BrandMark, accountFallback, ErrorText, Loading, CategoryMark } from "@/components/ui";
 import type { Account } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { onScrollFab } from "@/components/Fab";
@@ -151,12 +151,13 @@ export default function OverviewScreen() {
             {spending.map((k) => (
               <View key={k.id} style={styles.spendRow}>
                 <View style={styles.spendTop}>
-                  <Text style={{ color: c.text, fontSize: 15 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
+                  <CategoryMark icon={k.icon} color={k.color} size={20} />
+                  <Text style={{ color: c.text, fontSize: 15, flexShrink: 1 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
                   <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"], marginLeft: "auto" }}>{k.total.display}</Text>
                 </View>
                 <View style={[styles.bar, { backgroundColor: c.line }]}>
                   {/* share_bps comes from the server: a width, not money math */}
-                  <View style={{ width: `${k.share_bps / 100}%`, height: "100%", borderRadius: 3, backgroundColor: c.a }} />
+                  <View style={{ width: `${k.share_bps / 100}%`, height: "100%", borderRadius: 3, backgroundColor: k.color ?? c.a }} />
                 </View>
               </View>
             ))}
@@ -197,7 +198,7 @@ export default function OverviewScreen() {
 const styles = StyleSheet.create({
   spendRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
   // Wraps, so that at large text sizes an amount drops to its own line instead of being cut off.
-  spendTop: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 },
+  spendTop: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 },
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   page: { padding: 16, paddingBottom: 100, gap: 8 },

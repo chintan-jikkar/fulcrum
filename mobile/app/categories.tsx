@@ -1,11 +1,11 @@
 // Profile › Categories (D-080): add, rename, nest one level, archive and restore.
 // The server enforces every rule (unique names per kind, one level, same kind as the parent);
 // this page only shows its message when it says no.
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Chip, ChipWrap, Group, SectionTitle, Loading } from "@/components/ui";
+import { Chip, ChipWrap, Group, SectionTitle, Loading, CategoryMark } from "@/components/ui";
 import { type Category, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -20,9 +20,6 @@ async function act(path: string, body?: object) {
     Alert.alert("Couldn't do that", e instanceof Error ? e.message : String(e));
   }
 }
-
-const ask = (title: string, onName: (name: string) => void, start = "") =>
-  Alert.prompt(title, undefined, (name) => name?.trim() && onName(name.trim()), "plain-text", start);
 
 export default function CategoriesScreen() {
   const c = useColors();
@@ -40,8 +37,8 @@ export default function CategoriesScreen() {
     const items: [string, () => void][] = k.is_archived
       ? [["Restore", () => act(`/categories/${k.id}/unarchive`)]]
       : [
-          ["Rename", () => ask(`Rename ${k.name}`, (name) => act(`/categories/${k.id}`, { name }), k.name)],
-          ...(top ? ([["Add subcategory", () => ask(`New subcategory of ${k.name}`, (name) => act("/categories", { name, kind, parent_id: k.id }))]] as [string, () => void][]) : []),
+          ["Edit or merge", () => router.push({ pathname: "/category-edit", params: { id: k.id } })],
+          ...(top ? ([["Add subcategory", () => router.push({ pathname: "/category-edit", params: { kind, parent: k.id } })]] as [string, () => void][]) : []),
           ...(!top ? ([["Move to top level", () => act(`/categories/${k.id}`, { parent_id: null })]] as [string, () => void][]) : []),
           [top && children(k.id).length ? "Archive (and its subcategories)" : "Archive", () => act(`/categories/${k.id}/archive`)],
         ];
@@ -68,6 +65,7 @@ export default function CategoriesScreen() {
         !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
       ]}
     >
+      <CategoryMark icon={k.icon} color={k.color} />
       <Text style={{ color: k.is_archived ? c.muted : c.text, fontSize: 16, flex: 1 }}>
         {sub ? `› ${k.name}` : k.name}
       </Text>
@@ -85,7 +83,7 @@ export default function CategoriesScreen() {
         options={{
           title: "Categories",
           headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={() => ask(`New ${kind} category`, (name) => act("/categories", { name, kind }))} hitSlop={12}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/category-edit", params: { kind } })} hitSlop={12}>
               <Text maxFontSizeMultiplier={1.3} style={{ color: c.a, fontSize: 17, fontWeight: "600" }}>Add</Text>
             </Pressable>
           ),
@@ -105,7 +103,7 @@ export default function CategoriesScreen() {
           </>
         )}
         <Text style={[styles.note, { color: c.muted }]}>
-          Tap a category to rename it, add a subcategory or archive it. Archiving only stops new use; past transactions keep their label.
+          Tap a category to edit or merge it, add a subcategory or archive it. Archiving only stops new use; past transactions keep their label.
         </Text>
       </ScrollView>
     </>
@@ -114,6 +112,6 @@ export default function CategoriesScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 40 },
-  row: { flexDirection: "row", alignItems: "center", paddingRight: 14, paddingVertical: 13 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 14, paddingVertical: 13 },
   note: { fontSize: 13, marginTop: 16, marginHorizontal: 4, lineHeight: 18 },
 });

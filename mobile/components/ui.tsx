@@ -1,5 +1,6 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 
@@ -7,6 +8,7 @@ import { type Account, type Brand, logoUrl } from "@/lib/api";
 import { authOff, signOut } from "@/lib/auth";
 import { linkUrl } from "@/lib/authConfig";
 import { refreshBook } from "@/lib/book";
+import { colorName, FALLBACK_ICON, ICONS, onColor } from "@/lib/looks";
 import { type Colors, useColors } from "@/lib/theme";
 
 export type C = Colors & { dark: boolean };
@@ -57,6 +59,23 @@ export function Mark({ brand, fallback, size = 36 }: { brand?: Brand | null; fal
 }
 
 export const accountFallback = (a: Account) => (a.subtype === "cash" ? "$" : a.name[0] ?? "?");
+
+/** A category's icon on its colour. Nothing at all when it has neither, and always shown beside
+ *  the name, so colour is never the only signal. */
+export function CategoryMark({ icon, color, size = 30 }: { icon?: string | null; color?: string | null; size?: number }) {
+  const c = useColors();
+  if (!icon && !color) return null;
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={[icon ? `${icon} icon` : null, color ? colorName(color) : null].filter(Boolean).join(", ")}
+      style={[styles.mark, { width: size, height: size, borderRadius: size / 4, backgroundColor: color ?? c.bg }]}
+    >
+      <SymbolView name={(icon && ICONS[icon]) || FALLBACK_ICON} size={size * 0.55} tintColor={color ? onColor(color) : c.a} />
+    </View>
+  );
+}
 
 /** Uppercase grey heading above a group, iOS Settings style. */
 export function SectionTitle({ children }: { children: string }) {

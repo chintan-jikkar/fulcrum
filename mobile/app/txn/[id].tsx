@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, SectionTitle, ErrorText } from "@/components/ui";
+import { Chip, ChipWrap, Group, SectionTitle, ErrorText, CategoryMark } from "@/components/ui";
 import { post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
 import { openAdd, presetFrom, refundOfPreset, refundPreset } from "@/lib/preset";
@@ -154,7 +154,7 @@ function Detail({ id }: { id: string }) {
               <SectionTitle>Category</SectionTitle>
               <ChipWrap>
                 {pickable(book.categories, kind).map((k) => (
-                  <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} />
+                  <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
                 ))}
               </ChipWrap>
             </>

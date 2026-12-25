@@ -5,7 +5,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 
 import { onScrollFab } from "@/components/Fab";
 import TxnList from "@/components/TxnList";
-import { Chip, ChipWrap, Mark, Loading } from "@/components/ui";
+import { Chip, ChipWrap, Mark, Loading, CategoryMark } from "@/components/ui";
 import type { Txn } from "@/lib/api";
 import { useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -96,6 +96,7 @@ export default function ActivityScreen() {
             <Chip
               key={`c-${x.k.id}`}
               label={x.k.name}
+              left={<CategoryMark icon={x.k.icon} color={x.k.color} size={20} />}
               on={isOn({ kind: "category", id: x.k.id })}
               onPress={() => toggle({ kind: "category", id: x.k.id })}
             />

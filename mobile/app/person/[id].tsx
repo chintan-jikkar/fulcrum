@@ -129,6 +129,8 @@ function Person({ id }: { id: string }) {
               ))}
             </View>
 
+            <Button label="Add what was already owed" onPress={() => router.push({ pathname: "/person-opening", params: { id } })} />
+
             <SectionTitle>History</SectionTitle>
             {ledger.rows.length === 0 ? (
               <Text style={{ color: c.muted, textAlign: "center", marginTop: 12 }}>Nothing between you yet.</Text>

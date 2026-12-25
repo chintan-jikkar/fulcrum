@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
+import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post, type Schemas } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -164,7 +164,7 @@ export default function SplitScreen() {
       <SectionTitle>Category for your share</SectionTitle>
       <ChipWrap>
         {pickable(book.categories, "expense").map((k) => (
-          <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => stale(setCategory)(k.id)} />
+          <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => stale(setCategory)(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
         ))}
       </ChipWrap>
 

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 
 import { Field, FormSheet, Note, useSubmit } from "@/components/Form";
-import { Button, Calendar, Chip, ChipWrap, Group, Loading, SectionTitle } from "@/components/ui";
+import { Button, Calendar, Chip, ChipWrap, Group, Loading, SectionTitle, CategoryMark } from "@/components/ui";
 import { plain, toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { APP_NAME } from "@/lib/appName";
@@ -127,7 +127,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
       <SectionTitle>Income category</SectionTitle>
       <ChipWrap>
         {categories.map((k) => (
-          <Chip key={k.id} label={k.label} on={f.category === k.id} onPress={() => set("category")(k.id)} />
+          <Chip key={k.id} label={k.label} on={f.category === k.id} onPress={() => set("category")(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
         ))}
       </ChipWrap>
       {categories.length === 0 && <Note>Add an income category first, in Profile, under Categories.</Note>}

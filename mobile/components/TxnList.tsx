@@ -5,7 +5,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { type ComponentProps, type ReactElement, useMemo } from "react";
 import { Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 
-import { Mark } from "@/components/ui";
+import { CategoryMark, Mark } from "@/components/ui";
 import type { Txn } from "@/lib/api";
 import { refreshBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -27,6 +27,8 @@ function Row({ txn }: { txn: Txn }) {
     >
       {txn.brand ? (
         <Mark brand={txn.brand} fallback="?" size={38} />
+      ) : txn.category?.icon || txn.category?.color ? (
+        <CategoryMark icon={txn.category.icon} color={txn.category.color} size={38} />
       ) : (
         <View style={[styles.icon, { backgroundColor: c.bg }]}>
           <SymbolView name={templateIcon(txn.template) as SymbolViewProps["name"]} size={17} tintColor={c.a} />

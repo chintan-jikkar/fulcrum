@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 
-import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText } from "@/components/ui";
+import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { type Person, post } from "@/lib/api";
 import { pickable, refreshBook, useBook } from "@/lib/book";
@@ -288,7 +288,7 @@ export default function AddScreen() {
             <SectionTitle>Category</SectionTitle>
             <ChipWrap>
               {categories.map((k) => (
-                <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} />
+                <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
               ))}
             </ChipWrap>
           </>

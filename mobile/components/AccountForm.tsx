@@ -9,6 +9,7 @@ import { Field, FormSheet } from "@/components/Form";
 import { Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading } from "@/components/ui";
 import { plain, toMinor } from "@/lib/amount";
 import { type Account, post } from "@/lib/api";
+import { bpsText, toBps } from "@/lib/apr";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
 
@@ -29,6 +30,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
   const [limit, setLimit] = useState(plain(credit?.limit?.display));
   const [dueDay, setDueDay] = useState(credit?.due_day ? String(credit.due_day) : "");
   const [statementDay, setStatementDay] = useState(credit?.statement_day ? String(credit.statement_day) : "");
+  const [apr, setApr] = useState(credit?.apr_bps != null ? bpsText(credit.apr_bps) : "");
   const [last4, setLast4] = useState(editing?.last4 ?? "");
   const [paidFrom, setPaidFrom] = useState(credit?.linked_bank_id ?? "");
   const [created, setCreated] = useState<string | null>(null); // a failed opening balance must not create the account twice
@@ -49,6 +51,8 @@ export default function AccountForm({ editing }: { editing?: Account }) {
     if (openingMinor === null || (isCard && limit.trim() && limitMinor === null)) return setError("Enter amounts like 1500.00.");
     if (!validDay(dueDay) || !validDay(statementDay)) return setError("Days are 1 to 31.");
     if (last4 && !/^\d{4}$/.test(last4)) return setError("Last four digits: exactly 4 numbers.");
+    const aprBps = isCard ? toBps(apr) : null;
+    if (aprBps === undefined) return setError("Interest rate: 0 to 100, like 24.99.");
     setBusy(true);
     setError(null);
     try {
@@ -61,6 +65,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
           if (limit !== plain(credit?.limit?.display)) body.limit_minor = limitMinor;
           if (day(dueDay) !== (credit?.due_day ?? null)) body.due_day = day(dueDay);
           if (day(statementDay) !== (credit?.statement_day ?? null)) body.statement_day = day(statementDay);
+          if (aprBps !== (credit?.apr_bps ?? null)) body.apr_bps = aprBps;
           if ((paidFrom || null) !== (credit?.linked_bank_id ?? null)) body.linked_bank_id = paidFrom || null;
         }
         if (Object.keys(body).length) await post(`/accounts/${editing.id}`, body);
@@ -75,6 +80,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
               ...(isCard && limitMinor && { limit_minor: limitMinor }),
               ...(isCard && day(dueDay) && { due_day: day(dueDay) }),
               ...(isCard && day(statementDay) && { statement_day: day(statementDay) }),
+              ...(aprBps !== null && { apr_bps: aprBps }),
               ...(isCard && paidFrom && { linked_bank_id: paidFrom }),
             })
           ).id;
@@ -114,6 +120,7 @@ export default function AccountForm({ editing }: { editing?: Account }) {
         {isCard && <Field label="Limit" value={limit} onText={setLimit} placeholder="5000.00" keyboardType="decimal-pad" />}
         {isCard && <Field label="Payment due day" value={dueDay} onText={setDueDay} placeholder="e.g. 15" keyboardType="number-pad" maxLength={2} />}
         {isCard && <Field label="Statement day" value={statementDay} onText={setStatementDay} placeholder="e.g. 20" keyboardType="number-pad" maxLength={2} />}
+        {isCard && <Field label="Interest rate (APR %)" value={apr} onText={setApr} placeholder="e.g. 24.99" keyboardType="decimal-pad" />}
       </Group>
       {!editing && (
         <Text style={[styles.note, { color: c.muted }]}>

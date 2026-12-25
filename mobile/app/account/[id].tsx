@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import TxnList from "@/components/TxnList";
 import { Mark, accountFallback, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
+import { bpsText } from "@/lib/apr";
 import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
@@ -58,6 +59,7 @@ export default function AccountScreen() {
           ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${credit.next_due_on}`]] as [string, string][])
           : []),
         ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
+        ...(credit.apr_bps != null ? ([["Interest rate (APR)", `${bpsText(credit.apr_bps)}%`]] as [string, string][]) : []),
         ...(credit.linked_bank_name ? ([["Paid from", credit.linked_bank_name]] as [string, string][]) : []),
       ]
     : [];
