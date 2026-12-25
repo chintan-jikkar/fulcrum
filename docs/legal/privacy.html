@@ -20,7 +20,7 @@ th,td{border:1px solid;padding:.4rem;text-align:left;vertical-align:top}
 <p>Effective date: [OWNER: date]. Parity is provided by [OWNER: legal name] ("we"), [OWNER: governing location]. Contact: [OWNER: contact email].</p>
 
 <h2>What Parity is</h2>
-<p>A personal money tracker. You type in your own records. It does not connect to banks, move money, trade or give financial advice. It has no ads, no analytics and no tracking, and we do not sell or share your data for advertising.</p>
+<p>A personal money tracker. You type in your own records, or import them from a statement file you choose. It does not connect to banks, move money, trade or give financial advice. It has no ads, no analytics and no tracking, and we do not sell or share your data for advertising.</p>
 
 <h2>What we collect and why</h2>
 <table>
@@ -35,6 +35,15 @@ th,td{border:1px solid;padding:.4rem;text-align:left;vertical-align:top}
 </tbody>
 </table>
 <p>Our legal basis, where the law asks for one (for example the GDPR): providing the service you asked for; our legitimate interest in keeping it secure; and, for features that use a phone permission, your consent.</p>
+
+<h2>Importing a statement</h2>
+<p>You can choose a CSV or PDF bank or card statement to fill in transactions.</p>
+<ul>
+<li><strong>The file</strong> is sent to our server, which reads it in memory. We do not save it or its name, write its contents to our logs, or send it to any other service. A fingerprint of it, from which it cannot be read back, is kept with the technical records described under "How long we keep it". The temporary copy the app receives on your iPhone is deleted after it is read.</li>
+<li><strong>What we store</strong> is a draft: which account it is for, and for each line read its date, amount, description and your choices about it. Long numbers in a description, such as card numbers (12 digits or more), are cut to their last four before storing. Other text in a description is kept as written and can include names.</li>
+<li><strong>Nothing is added to your records until you confirm.</strong> Lines you add become ordinary transactions, with the description as the note, and are kept like your other records.</li>
+<li><strong>Removing drafts:</strong> discarding an unfinished import deletes it and its lines from our database at once. Otherwise a draft, whether or not you added it, stops being shown after 7 days and is deleted the next time anyone's statement is imported, so it can stay stored longer than 7 days. Deleting your account deletes it. While it is stored it is part of your JSON export.</li>
+</ul>
 
 <h2>Information about other people</h2>
 <p>When you record a friend, you are putting their details into Parity. Record only what you need. Those entries are private to your account: the friend is not notified, contacted or linked to them. If you use the contact picker, iOS gives Parity only the one person you choose; we do not read or upload your address book. If you are a person someone has recorded and want your details removed, write to [OWNER: contact email].</p>

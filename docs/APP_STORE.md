@@ -18,7 +18,7 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 | 3.2.2(v) no arbitrary restrictions | Do not limit who may use a public app arbitrarily | owner: see R3 | [G] |
 | 4.2 minimum functionality | Must be more than a wrapped website, with lasting use | met (native ledger, friends, cards, reminders) | [G] |
 | 4.8 login services | Only applies if a third-party or social login is offered. Email sign-in alone needs no Sign in with Apple. Adding Google etc. triggers it | met if email only | [G] |
-| 5.1.1(i) privacy policy | Link in App Store Connect **and** inside the app; says what, how, why, third parties, retention, deletion, withdrawal of consent | draft written; gap: hosting, in-app link (B2) | [G] |
+| 5.1.1(i) privacy policy | Link in App Store Connect **and** inside the app; says what, how, why, third parties, retention, deletion, withdrawal of consent | draft written, in-app link built; gap: hosting, and its address in the build | [G] |
 | 5.1.1(ii)-(iv) permission and minimisation | Clear purpose strings; use the system contact picker, no full-address-book access; app works if refused | being built (B1) | [G], [PICK] |
 | 5.1.1(v) account deletion | Start deletion in the app; delete the account and its data, not just deactivate; no email or phone step | being built (A2, B2). Must also delete the auth provider's user | [G], [DEL] |
 | 5.1.1(ix) regulated fields | Banking, financial services and apps needing sensitive data should come from a legal entity | owner: see R2 | [G] |
@@ -26,16 +26,16 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 | 5.2 intellectual property | Only content and marks we have rights to | **gap: see R4, R6** | [G] |
 | Account deletion details | Easy to find in account settings; say how long it takes; confirm when done | being built | [DEL] |
 | Privacy label | Answers in App Store Connect, matching the app and any SDK | section 3 below | [PRIV] |
-| Privacy manifest and required-reason APIs | Uploads without declared reasons are not accepted. Static Expo pods are not always parsed, so declare their reasons in `ios.privacyManifests` | gap (B5) | [API], [MAN], [EXPO] |
+| Privacy manifest and required-reason APIs | Uploads without declared reasons are not accepted. Static Expo pods are not always parsed, so declare their reasons in `ios.privacyManifests` | declared in `mobile/app.json`; check in a native build | [API], [MAN], [EXPO] |
 | Minimum SDK | Now: Xcode 26 and the iOS 26 SDK or later. **From April 2027: iOS 27 SDK and a minimum target of iOS 15** | check the build image at B5 | [UP], [SUB] |
-| Screenshots | 1 to 10 each: iPhone with Dynamic Island (medium) 1179x2556 or 1206x2622; iPad 13" 2064x2752 or 2048x2732 because `supportsTablet` is true. PNG or JPEG, no alpha | gap | [SHOT] |
+| Screenshots | 1 to 10 each: iPhone with Dynamic Island (medium) 1179x2556 or 1206x2622; iPad 13" 2064x2752 or 2048x2732 because `supportsTablet` is true. PNG or JPEG, no alpha | iPhone set done (`docs/store/`); iPad set waits on the owner's choice about `supportsTablet` | [SHOT] |
 | Age rating | Questionnaire must be answered | section 4 | [AGE], [UP] |
-| Export compliance | Only Apple's built-in HTTPS and Keychain encryption is exempt from documentation: set `ITSAppUsesNonExemptEncryption` to false. Revisit if any own or bundled cryptography is added. A year-end US self-classification report may still apply; French import rules are separate | gap (B5); owner confirms | [ENC], [EXP] |
+| Export compliance | Only Apple's built-in HTTPS and Keychain encryption is exempt from documentation: set `ITSAppUsesNonExemptEncryption` to false. Revisit if any own or bundled cryptography is added. A year-end US self-classification report may still apply; French import rules are separate | set in `mobile/app.json`; owner confirms | [ENC], [EXP] |
 | EU DSA trader status | Every developer declares trader or non-trader. A trader's address (or P.O. box), phone and email are shown on EU product pages. Apps without status are removed in the EU | owner | [DSA], [UP] |
 | Accessibility labels | Apple lists accessibility support among submission items | being built (B4); declare only what was tested. Whether mandatory: not confirmed | [SUB] |
 | Licence / terms page | **Not required.** Apple's standard EULA applies unless a custom one is supplied. No terms page was written | met | [EULA] |
-| App icon | `mobile/assets/images/icon.png` is still the Expo template icon | **gap** (B5) | repo |
-| Bundle identifier | `mobile/app.json` has no `ios.bundleIdentifier` | gap (B5) | repo |
+| App icon | `mobile/assets/images/icon.png` is a stand-in, no longer the Expo template | gap: final icon from the owner | repo |
+| Bundle identifier | `mobile/app.json` has the placeholder `com.example.parity` | gap: owner picks the real one | repo |
 
 ## 2. Rejection risks, ranked
 
@@ -58,9 +58,9 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 
 **R5. Card numbers on the device.** The design (D-071, D-073) keeps the number only on the phone. It is allowed by no specific rule and forbidden by none found, but it makes the app hold sensitive data (R2) and a reviewer may ask why. Device-only storage is not "collection" for the privacy label [PRIV]. Required in code: never a security code; this-device-only Keychain accessibility with passcode or biometric gate (so it is not in backups or synced); wipe on sign-out and account deletion (Keychain items can outlive an app uninstall, so also wipe on first launch of a fresh install); never log or send; mask by default; clear the clipboard. Advice: consider leaving the vault out of the first submission and adding it in an update.
 
-**R6. Unfinished-looking build (2.1).** Template icon, no hosted API, `localhost` default API address, "coming next" placeholders (`mobile/components/ComingNext.tsx`): remove or finish all before review. Apple says over 40% of unresolved review issues are under 2.1 [REV].
+**R6. Unfinished-looking build (2.1).** Still open: a stand-in icon and no hosted API. The "coming next" placeholders are gone. Apple says over 40% of unresolved review issues are under 2.1 [REV].
 
-**R7. Deletion not fully deleting.** The auth provider user must be removed by the server, not only our rows. Also, a friend's details cannot currently be erased short of deleting the whole account (no counterparty edit route; names also appear in that person's account names). Add a "remove this person's name and contact" action.
+**R7. Deletion not fully deleting.** The auth provider user must be removed by the server, not only our rows. A friend's name and contact can now be erased on their page without deleting the account.
 
 ## 3. Privacy label answers
 
@@ -79,6 +79,8 @@ Assumes the build as planned: no analytics, ads, crash SDK or tracking. **Tracki
 | Identifiers: User ID | Yes | Account id from the auth provider |
 | User Content: Other User Content | Yes | Memos, account and category names |
 | Device ID, Location, Health, Browsing, Search, Usage Data, Diagnostics, Sensitive Info, Photos, Audio, Messages | No | |
+
+Statement import (added 2026-12-25) adds no type. The file is read in memory and not kept; the lines read from it are Other Financial Info, Purchase History and Other User Content, already Yes above.
 
 Re-answer if anything is added (crash reporting, analytics, push tokens). Check the hosting and auth providers' own logging terms before submitting. The app's privacy manifest should list the same types [MAN].
 
@@ -107,10 +109,11 @@ Every entry goes from one place to another, so paying off a card is not counted 
 - Who owes you and whom you owe, including split bills
 - Card limits, utilisation and due dates
 - Subscriptions with reminders on your iPhone
+- Import a CSV or PDF bank or card statement, and check every line before it is added
 - Net worth worked out from your entries
 - Export your data, or delete your account, from inside the app
 
-No bank connections: you type in what you want to track. Parity does not move money, trade or give financial advice. No ads and no analytics.
+No bank connections: you type in what you want to track, or import it from a statement file. Parity does not move money, trade or give financial advice. No ads and no analytics.
 
 [Include only if shipped: Card vault. Card numbers you choose to save stay in your iPhone's Keychain and are never sent to our servers.]
 
@@ -126,6 +129,8 @@ Credentials go only into App Store Connect's sign-in fields, never into this rep
 ```
 Parity is a manual personal expense and IOU tracker. It does not connect to banks, hold or move money, trade, lend, or give financial advice. There is nothing to buy, no ads and no analytics.
 
+Statement import: a bank or card account's page has Import a statement. It uses the iOS file picker (no permission needed). The file is read on our server and not kept.
+
 Demo account: [OWNER: enter in the Sign-In Information fields]. It is already invited and filled with fictional data. Public sign-up is closed: accounts are by invitation. We intend to request unlisted distribution.
 
 To try: Overview shows balances and net worth. Tap + to add a spend. Friends shows who owes whom. A card's page shows limit and due date. Profile has Export and Delete account.
@@ -137,7 +142,9 @@ Notifications are local reminders only and optional.
 
 ### Screenshots needed
 
-iPhone medium Dynamic Island size and iPad 13", same order, fictional data, tiles not logos, no real names: 1 Overview, 2 Add a transaction, 3 Friends ledger, 4 Card page with due date, 5 Subscriptions, 6 Profile with export and delete. Five or six are plenty. Dropping `supportsTablet` removes the iPad set and iPad review, but it is an owner choice.
+**iPhone: done.** Six at 1206x2622 in `docs/store/`, made-up data: 1 Overview, 2 Add a transaction, 3 A friend's ledger, 4 Card page, 5 Statement import, 6 Budgets. Retake them if the screens change.
+
+**iPad 13": not taken.** It waits on the owner's choice about `supportsTablet`: dropping it removes the iPad set and iPad review. If kept, use the same order, fictional data, tiles not logos, no real names.
 
 ## 6. Owner checklist (in order)
 
