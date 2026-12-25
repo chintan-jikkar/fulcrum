@@ -22,7 +22,7 @@ from app import statements
 from app.idempotency import idempotent
 from app.models.ledger import StatementImport, TransactionTemplate
 from app.money import Money, money
-from app.routers.deps import Db, IdempotencyKeyHeader, UserId
+from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body
 from app.routers.transactions import request_id
 from app.services import imports
 
@@ -143,20 +143,6 @@ def _answer(s: Session, imp: StatementImport) -> dict[str, Any]:
     return ImportCounts(**_counts(imp, imports.view(s, imp))).model_dump(mode="json")
 
 
-async def _body(request: Request) -> bytes | None:
-    """The body, or None as soon as it is over the limit. Counted as it arrives: the
-    Content-Length header can be missing or wrong."""
-    declared = request.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > statements.MAX_BYTES:
-        return None
-    data = bytearray()
-    async for chunk in request.stream():
-        if len(data) + len(chunk) > statements.MAX_BYTES:
-            return None
-        data += chunk
-    return bytes(data)
-
-
 @router.post(
     "",
     status_code=201,
@@ -178,7 +164,7 @@ async def create_import(
     engine: Db,
     key: IdempotencyKeyHeader,
 ) -> JSONResponse:
-    data = await _body(request)
+    data = await read_body(request, statements.MAX_BYTES)
     if data is None:
         detail = "the file is over 5 MB; choose a shorter period"
         return JSONResponse({"code": "too_large", "detail": detail}, 413)

@@ -2232,6 +2232,26 @@
         "title": "RefundIn",
         "type": "object"
       },
+      "Restored": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "net_worth": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "counts",
+          "net_worth"
+        ],
+        "title": "Restored",
+        "type": "object"
+      },
       "RowEdit": {
         "additionalProperties": false,
         "description": "Only the fields sent change. A null id or include clears it.",
@@ -5568,6 +5588,94 @@
           }
         ],
         "summary": "Export Csv",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/export/workbook.xlsx": {
+      "get": {
+        "description": "The caller's book as an Excel workbook, one sheet per kind of thing.",
+        "operationId": "export_xlsx_me_export_workbook_xlsx_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Xlsx",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/restore": {
+      "post": {
+        "description": "Fill an empty account from the JSON export, all or nothing. 409 if it has data already.",
+        "operationId": "restore_me_me_restore_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Restored"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restore Me",
         "tags": [
           "account"
         ]

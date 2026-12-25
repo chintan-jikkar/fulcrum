@@ -1,20 +1,24 @@
-"""Export and account deletion (CLAUDE.md §7)."""
+"""Export, restore and account deletion (CLAUDE.md §7)."""
 
+import hashlib
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.auth import current_sub
 from app.config import APP_SLUG, settings
+from app.idempotency import idempotent
 from app.identity import IdentityNotDeleted, delete_identity
-from app.routers.deps import Db, IdempotencyKeyHeader, UserId
-from app.services import account
+from app.money import Money, money
+from app.routers.deps import Db, IdempotencyKeyHeader, UserId, read_body
+from app.services import account, restore
 
 router = APIRouter(prefix="/me", tags=["account"])
 
@@ -51,6 +55,59 @@ def export_csv(user_id: UserId, engine: Db) -> Response:
         # The byte order mark makes Excel read the file as UTF-8.
         body = account.transactions_csv(s, user_id).encode("utf-8-sig")
     return Response(body, media_type="text/csv", headers=_download(f"{APP_SLUG}-transactions.csv"))
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get(
+    "/export/workbook.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX: {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def export_xlsx(user_id: UserId, engine: Db) -> Response:
+    """The caller's book as an Excel workbook, one sheet per kind of thing."""
+    with _snapshot(engine) as s:
+        body = account.workbook(s, user_id)
+    return Response(body, media_type=XLSX, headers=_download(f"{APP_SLUG}.xlsx"))
+
+
+RESTORE_MAX_BYTES = 20 * 1024 * 1024
+
+
+class Restored(BaseModel):
+    counts: dict[str, int]  # rows restored, by table
+    net_worth: Money
+
+
+@router.post(
+    "/restore",
+    response_model=Restored,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": {"type": "object"}}},
+        }
+    },
+)
+async def restore_me(
+    request: Request, user_id: UserId, engine: Db, key: IdempotencyKeyHeader
+) -> JSONResponse:
+    """Fill an empty account from the JSON export, all or nothing. 409 if it has data already."""
+    data = await read_body(request, RESTORE_MAX_BYTES)
+    if data is None:
+        return JSONResponse({"code": "too_large", "detail": "the file is over 20 MB"}, 413)
+
+    def work(s: Session) -> tuple[int, Any]:
+        counts, net_worth = restore.restore(s, user_id, data)
+        out = Restored(counts=counts, net_worth=money(net_worth))
+        return 200, out.model_dump(mode="json")
+
+    def run() -> JSONResponse:  # hashing, parsing and writing all off the event loop
+        what = f"POST /me/restore\n{hashlib.sha256(data).hexdigest()}"
+        return idempotent(engine, user_id, key, what, work)
+
+    return await run_in_threadpool(run)
 
 
 class DeleteIn(BaseModel):
