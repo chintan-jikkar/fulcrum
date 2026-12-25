@@ -111,7 +111,7 @@ Every entry goes from one place to another, so paying off a card is not counted 
 - Subscriptions with reminders on your iPhone
 - Import a CSV or PDF bank or card statement, and check every line before it is added
 - Net worth worked out from your entries
-- Export your data, or delete your account, from inside the app
+- Export your data to Excel, load a backup into a new account, or delete your account, from inside the app
 
 No bank connections: you type in what you want to track, or import it from a statement file. Parity does not move money, trade or give financial advice. No ads and no analytics.
 
