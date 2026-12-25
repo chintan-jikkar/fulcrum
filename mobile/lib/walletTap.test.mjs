@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { matchCard, packTap, readTap as read } from "./walletTap.ts";
 
-const LINK = "parity://add?tap=";
+const LINK = "fulcrum://add?tap=";
 /** As a tap arrives: encoded by Shortcuts, packed, then decoded twice by the router. */
 const readTap = (text) => {
   const packed = packTap(LINK + encodeURIComponent(text)).slice(LINK.length);
@@ -57,5 +57,5 @@ test("a shop's punctuation survives, encoded or not", () => {
 });
 
 test("other links are left alone", () => {
-  for (const l of ["parity://subscriptions", "exp://127.0.0.1:8081", "parity://add?preset=%7B%7D"]) assert.equal(packTap(l), l);
+  for (const l of ["fulcrum://subscriptions", "exp://127.0.0.1:8081", "fulcrum://add?preset=%7B%7D"]) assert.equal(packTap(l), l);
 });

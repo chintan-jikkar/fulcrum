@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import make_url
 
 # The product name (docs/RUNBOOK.md, "Renaming the app"). The slug goes in file names and headers.
-APP_NAME = "Parity"
+APP_NAME = "Fulcrum"
 APP_SLUG = re.sub(r"[^a-z0-9]+", "-", APP_NAME.lower())
 
 

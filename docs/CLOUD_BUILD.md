@@ -15,7 +15,7 @@ It checks what Expo Go cannot: the real icon, permission texts, and a link or re
 
 1. Owner: create an account at expo.dev, then `npx eas-cli@latest login` and type the password yourself.
 2. `npx eas-cli@latest init` links the project. If it prints a project id to add by hand, put it in `app.json` under `extra.eas.projectId`. It is not a secret.
-3. `npx eas-cli@latest build:inspect --platform ios --stage archive --output /tmp/parity-upload` shows what would be sent. Nothing is built.
+3. `npx eas-cli@latest build:inspect --platform ios --stage archive --output /tmp/fulcrum-upload` shows what would be sent. Nothing is built.
 4. `npx eas-cli@latest build --platform ios --profile simulator`, then `npx eas-cli@latest build:run --platform ios` to install it.
 5. Start the API and `npx expo start` as usual: this build loads its code from this Mac.
 
@@ -23,7 +23,7 @@ It checks what Expo Go cannot: the real icon, permission texts, and a link or re
 
 Needs all of these first:
 
-- [ ] The app's final name and bundle id. `com.example.parity` in `app.json` is a placeholder, and an id is hard to change once registered.
+- [ ] The app's final name and bundle id. `com.example.fulcrum` in `app.json` is a placeholder, and an id is hard to change once registered.
 - [ ] Apple Developer Program membership (paid). Expo asks for your Apple sign-in to make the signing files; type it yourself.
 - [ ] The API on the internet with https, and the sign-in provider (O-1, O-2).
 - [ ] The addresses set for the `preview` environment:
@@ -43,4 +43,4 @@ to install it. Expo says a new Apple membership can take 24 to 72 hours before a
 ## Checked and not checked
 
 Checked in a clean copy of exactly the files that would be sent: `npm ci`, type check, the iOS bundle, and the generated Xcode project (permission
-texts, `parity` link, no plain http). Not checked: compiling, signing, or anything that needs an Expo or Apple account.
+texts, `fulcrum` link, no plain http). Not checked: compiling, signing, or anything that needs an Expo or Apple account.

@@ -12,7 +12,7 @@ export type Theme = { a: string; b: string };
 export const DEFAULT_THEME: Theme = { a: "#8b97ff", b: "#1dc4a0" };
 
 export const PRESETS: { name: string; theme: Theme }[] = [
-  { name: "Parity", theme: DEFAULT_THEME },
+  { name: "Fulcrum", theme: DEFAULT_THEME },
   { name: "Ocean", theme: { a: "#4fa3ff", b: "#2ee6d6" } },
   { name: "Sunset", theme: { a: "#ff7a59", b: "#ffc56b" } },
   { name: "Rose", theme: { a: "#ff6fa8", b: "#b18cff" } },

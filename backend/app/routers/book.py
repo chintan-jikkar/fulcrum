@@ -66,7 +66,7 @@ class AccountOut(BaseModel):
     is_active: bool
     counterparty_id: uuid.UUID | None
     balance: Money  # an asset's balance, or what a liability owes (§3.9)
-    last4: str | None  # the only part of a card or account number Parity keeps (D-071)
+    last4: str | None  # the only part of a card or account number Fulcrum keeps (D-071)
     credit: CardCredit | None  # active credit cards only
     brand: BrandOut | None  # a known bank in the name (D-066)
 

@@ -1,6 +1,6 @@
 # FULCRUM — Project Brief
 
-> Spec v1.0 · locked 2026-10-14 · Product name: **Parity** (chosen 2026-10-14, availability not yet checked). FULCRUM stays as the codename for the repo, folder, and session opener. Logo is deferred until the app has been used for real.
+> Spec v1.0 · locked 2026-10-14 · Product name: **Fulcrum** (owner's pick 2026-12-25, D-111; was Parity). FULCRUM stays as the codename for the repo, folder, and session opener. Logo is deferred until the app has been used for real.
 
 This file is the contract for every Claude Code session on this project. Read it first, every time.
 

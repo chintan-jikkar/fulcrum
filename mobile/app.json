@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Parity",
-    "slug": "parity",
+    "name": "Fulcrum",
+    "slug": "fulcrum",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "parity",
+    "scheme": "fulcrum",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.parity",
+      "bundleIdentifier": "com.example.fulcrum",
       "config": {
         "usesNonExemptEncryption": false
       },

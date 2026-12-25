@@ -1,4 +1,4 @@
-# Parity: App Store readiness
+# Fulcrum: App Store readiness
 
 Checked against Apple's live pages on **2026-12-23** (App Review Guidelines last updated 2026-10-16). Rules are paraphrased. Re-read the linked page before submitting. This is engineering research, not legal advice.
 
@@ -35,13 +35,13 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 | Accessibility labels | Apple lists accessibility support among submission items | being built (B4); declare only what was tested. Whether mandatory: not confirmed | [SUB] |
 | Licence / terms page | **Not required.** Apple's standard EULA applies unless a custom one is supplied. No terms page was written | met | [EULA] |
 | App icon | `mobile/assets/images/icon.png` is a stand-in, no longer the Expo template | gap: final icon from the owner | repo |
-| Bundle identifier | `mobile/app.json` has the placeholder `com.example.parity` | gap: owner picks the real one | repo |
+| Bundle identifier | `mobile/app.json` has the placeholder `com.example.fulcrum` | gap: owner picks the real one | repo |
 
 ## 2. Rejection risks, ranked
 
-**R1. The name "Parity" (likely, and cheap to fix now).** A US App Store search on 2026-12-23 showed two Finance apps already using it: [Parity: Couple Expense Tracker](https://apps.apple.com/us/app/parity-couple-expense-tracker/id6757343313) and [Parity by ZA](https://apps.apple.com/us/app/parity-by-za/id6757743108), a personal budgeting planner. Others include Polkadot Vault (Parity Signer), MarketParity and several "Parity ..." apps elsewhere. A name can be used by one app per localisation [NAME]; whether the bare word "Parity" is free is only known when the app record is created. Even a suffixed name risks a confusion or copycat complaint (4.1, 5.2.1). US trademark indexes also show PARITY registrations in software (for example [a bond bidding tool](https://trademarks.justia.com/762/62/parity-76262267.html)) and other PARITY marks whose scope was not checked. **Nothing here clears a trademark**; only a proper search (ideally by a trademark lawyer) can. Advice: pick a distinctive name before the record, bundle id, domain and screenshots are made.
+**R1. The name "Parity" (likely, and cheap to fix now).** A US App Store search on 2026-12-23 showed two Finance apps already using it: [Parity: Couple Expense Tracker](https://apps.apple.com/us/app/parity-couple-expense-tracker/id6757343313) and [Parity by ZA](https://apps.apple.com/us/app/parity-by-za/id6757743108), a personal budgeting planner. Others include Polkadot Vault (Parity Signer), MarketParity and several "Parity ..." apps elsewhere. A name can be used by one app per localisation [NAME]; whether the bare word "Parity" is free is only known when the app record is created. Even a suffixed name risks a confusion or copycat complaint (4.1, 5.2.1). US trademark indexes also show PARITY registrations in software (for example [a bond bidding tool](https://trademarks.justia.com/762/62/parity-76262267.html)) and other PARITY marks whose scope was not checked. **Nothing here clears a trademark**; only a proper search (ideally by a trademark lawyer) can. Advice: pick a distinctive name before the record, bundle id, domain and screenshots are made. **Update 2026-12-25 (D-111):** the owner chose "Fulcrum". A US search that day showed about 20 apps with the word in their name; one is in Finance ("Fulcrum Mobile", Fulcrum Equity Management). The store name must be unique, so it needs more words, and a trademark check is still open.
 
-**R2. An individual submitting a finance app.** 5.1.1(ix) and 3.2.1(viii) point at companies that *provide* financial services. Parity provides none: no bank link, no money movement, trading, lending or advice; the user types their own records. Ordinary expense trackers are a different thing from a financial service, so an individual **can submit, but acceptance is not guaranteed**: a reviewer may read "money management" broadly, and a card vault adds the "sensitive information" angle. Advice: submit as an individual with review notes saying plainly what the app does not do; keep listing words to "tracker" and "records", never "bank", "wallet", "pay" or "advisor". If rejected under this rule, the fix is a legal entity (LLC or similar) with a D-U-N-S number and website, then ask Apple to convert the membership [ENR].
+**R2. An individual submitting a finance app.** 5.1.1(ix) and 3.2.1(viii) point at companies that *provide* financial services. Fulcrum provides none: no bank link, no money movement, trading, lending or advice; the user types their own records. Ordinary expense trackers are a different thing from a financial service, so an individual **can submit, but acceptance is not guaranteed**: a reviewer may read "money management" broadly, and a card vault adds the "sensitive information" angle. Advice: submit as an individual with review notes saying plainly what the app does not do; keep listing words to "tracker" and "records", never "bank", "wallet", "pay" or "advisor". If rejected under this rule, the fix is a legal entity (LLC or similar) with a D-U-N-S number and website, then ask Apple to convert the membership [ENR].
 
 **R3. Invitation-only sign-up versus a public listing.** `CLAUDE.md` section 7 (LOCKED) closes sign-up by default.
 
@@ -54,7 +54,7 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 
 **Recommendation: TestFlight first, then unlisted.** It meets the friend gate and keeps the LOCKED rule. Say in the review notes that unlisted is intended, then file the request. Go public later only with a deliberate decision to open sign-up. Never submit a closed app without a working demo account.
 
-**R4. Bank and merchant logos and names.** The server fetches real logos from Logo.dev. Logo.dev does not license the trademarks (D-067). Naming a user's own bank to identify it is ordinary use, but 5.2.1 rejections for third-party marks happen and banks may object. Apple's own logo (`apple`, `applecard` in `backend/app/logos.py`) is the worst case. Advice: ship v1 with the lettered colour tiles (leave `LOGO_DEV_SECRET_KEY` unset), or at least drop the two Apple entries; never show third-party logos or real bank names in screenshots, icon or keywords. If logos stay and Parity counts as commercial on Logo.dev's free plan (owned by an organisation, or earning money), add "Logos provided by Logo.dev" to the site or listing [LOGO].
+**R4. Bank and merchant logos and names.** The server fetches real logos from Logo.dev. Logo.dev does not license the trademarks (D-067). Naming a user's own bank to identify it is ordinary use, but 5.2.1 rejections for third-party marks happen and banks may object. Apple's own logo (`apple`, `applecard` in `backend/app/logos.py`) is the worst case. Advice: ship v1 with the lettered colour tiles (leave `LOGO_DEV_SECRET_KEY` unset), or at least drop the two Apple entries; never show third-party logos or real bank names in screenshots, icon or keywords. If logos stay and Fulcrum counts as commercial on Logo.dev's free plan (owned by an organisation, or earning money), add "Logos provided by Logo.dev" to the site or listing [LOGO].
 
 **R5. Card numbers on the device.** The design (D-071, D-073) keeps the number only on the phone. It is allowed by no specific rule and forbidden by none found, but it makes the app hold sensitive data (R2) and a reviewer may ask why. Device-only storage is not "collection" for the privacy label [PRIV]. Required in code: never a security code; this-device-only Keychain accessibility with passcode or biometric gate (so it is not in backups or synced); wipe on sign-out and account deletion (Keychain items can outlive an app uninstall, so also wipe on first launch of a fresh install); never log or send; mask by default; clear the clipboard. Advice: consider leaving the vault out of the first submission and adding it in an update.
 
@@ -92,7 +92,7 @@ Parental controls: No. Age assurance: No. Unrestricted web access: No. User-gene
 
 Delete any line the shipped build does not do. Limits from [VER] and [APP]. Name is a placeholder until R1 is settled.
 
-- **Name** (30): `Parity: Money Ledger`
+- **Name** (30): `Fulcrum: Money Ledger`
 - **Subtitle** (30): `Spending, cards and IOUs`
 - **Category:** Finance. Secondary: Productivity.
 - **Keywords** (100 bytes): `expense,budget,tracker,spending,net worth,friends,owe,iou,split,bills,subscription,cash,manual`
@@ -100,7 +100,7 @@ Delete any line the shipped build does not do. Limits from [VER] and [APP]. Name
 - **Description** (4,000):
 
 ```
-Parity is a private money tracker that treats money the way it moves.
+Fulcrum is a private money tracker that treats money the way it moves.
 
 Every entry goes from one place to another, so paying off a card is not counted as spending twice, and lending a friend money does not look like a purchase.
 
@@ -113,7 +113,7 @@ Every entry goes from one place to another, so paying off a card is not counted 
 - Net worth worked out from your entries
 - Export your data to Excel, load a backup into a new account, or delete your account, from inside the app
 
-No bank connections: you type in what you want to track, or import it from a statement file. Parity does not move money, trade or give financial advice. No ads and no analytics.
+No bank connections: you type in what you want to track, or import it from a statement file. Fulcrum does not move money, trade or give financial advice. No ads and no analytics.
 
 [Include only if shipped: Card vault. Card numbers you choose to save stay in your iPhone's Keychain and are never sent to our servers.]
 
@@ -127,7 +127,7 @@ No bank connections: you type in what you want to track, or import it from a sta
 Credentials go only into App Store Connect's sign-in fields, never into this repo.
 
 ```
-Parity is a manual personal expense and IOU tracker. It does not connect to banks, hold or move money, trade, lend, or give financial advice. There is nothing to buy, no ads and no analytics.
+Fulcrum is a manual personal expense and IOU tracker. It does not connect to banks, hold or move money, trade, lend, or give financial advice. There is nothing to buy, no ads and no analytics.
 
 Statement import: a bank or card account's page has Import a statement. It uses the iOS file picker (no permission needed). The file is read on our server and not kept.
 

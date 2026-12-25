@@ -487,7 +487,7 @@ CARD_DESIGNS = frozenset(
 
 def _check_details(subtype: AccountSubtype, details: dict[str, Any]) -> None:
     """The display details an account may carry in meta (D-071). last4 is the most of a card
-    number Parity ever holds: exactly four digits, so a full number cannot be stored by mistake."""
+    number Fulcrum ever holds: exactly four digits, so a full number cannot be stored by mistake."""
     for key in CARD_ONLY:
         if details.get(key) is not None and subtype is not Sub.credit_card:
             raise RuleViolation("account", f"only a credit card has {key}")
