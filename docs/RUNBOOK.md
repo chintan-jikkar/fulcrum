@@ -40,6 +40,9 @@ keychain services in `mobile/lib/vault.ts` (saved cards and sessions would be lo
    psql "$OWNER_URL" -c "\password parity_api"
    ```
 4. On Supabase, also turn the Data API off in the project settings: the app does not use it.
+   Sign-in is by one-time code only (D-107): turn on phone sign-in, connect a text message service, keep sign-ups off, set a
+   spending limit at the text service, and send the code itself in the email template, not only a link. Invite someone by
+   adding their number (and an email as the second way in) as already confirmed; otherwise no code is sent.
    On any host, check who can reach the data. This must return no rows:
    ```sql
    SELECT grantee, table_name AS object, privilege_type FROM information_schema.role_table_grants

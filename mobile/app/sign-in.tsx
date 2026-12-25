@@ -1,13 +1,14 @@
-// The only screen a signed-out phone can see. Two ways in: email and password, or a one-time
-// code by email (for people just invited, and forgotten passwords). No way to sign up.
-import { useState } from "react";
+// The only screen a signed-out phone can see. Two ways in, both a one-time code: texted to the
+// invited phone number, or emailed (for a lost or changed number). No password, no way to sign up.
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorText, Group, LegalLinks } from "@/components/ui";
 import { APP_NAME } from "@/lib/appName";
-import { authProblem, sendCode, signInWithCode, signInWithPassword, useSession } from "@/lib/auth";
-import type { Why } from "@/lib/session";
+import { authProblem, sendCode, signInWithCode, useSession } from "@/lib/auth";
+import { toE164 } from "@/lib/phone";
+import type { To, Why } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
 const NOTICE: Record<NonNullable<Why>, string> = {
@@ -20,19 +21,24 @@ export default function SignInScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { why } = useSession();
-  const [mode, setMode] = useState<"password" | "code">("password");
-  const [sent, setSent] = useState(false); // a code was asked for
+  const [byPhone, setByPhone] = useState(true);
+  const [sentTo, setSentTo] = useState<To | null>(null); // where the code went; it is checked against this
+  const [wait, setWait] = useState(false); // the provider limits how soon another code can go
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const address = email.trim();
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(false), 60_000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
   const run = async (work: () => Promise<void>) => {
     if (busy || authProblem) return;
     setError(null);
-    if (!address.includes("@")) return setError("Enter your email address.");
     setBusy(true);
     try {
       await work();
@@ -42,29 +48,37 @@ export default function SignInScreen() {
     setBusy(false);
   };
 
-  const signIn = () =>
-    run(async () => {
-      if (mode === "password") {
-        if (!password) return setError("Enter your password.");
-        await signInWithPassword(address, password);
-      } else {
-        if (!code.trim()) return setError("Enter the code from the email.");
-        await signInWithCode(address, code.trim());
-      }
-    });
+  const typed = (): To => {
+    if (byPhone) return { phone: toE164(phone) };
+    const address = email.trim();
+    if (!address.includes("@")) throw new Error("Enter your email address.");
+    return { email: address };
+  };
 
   const ask = () =>
     run(async () => {
-      await sendCode(address);
-      setSent(true);
+      const to = sentTo ?? typed();
+      await sendCode(to);
+      setSentTo(to);
+      setWait(true);
     });
 
-  const swap = () => {
-    setMode(mode === "password" ? "code" : "password");
-    setSent(false);
-    setPassword("");
+  const signIn = () =>
+    run(async () => {
+      if (!sentTo) return;
+      if (!code.trim()) return setError(byPhone ? "Enter the code from the text." : "Enter the code from the email.");
+      await signInWithCode(sentTo, code.trim());
+    });
+
+  const startOver = () => {
+    setSentTo(null);
+    setWait(false);
     setCode("");
     setError(null);
+  };
+  const swap = () => {
+    setByPhone(!byPhone);
+    startOver();
   };
 
   const field = (label: string, props: React.ComponentProps<typeof TextInput>) => (
@@ -91,31 +105,36 @@ export default function SignInScreen() {
       <Text accessibilityRole="header" style={[styles.title, { color: c.text }]}>
         {APP_NAME}
       </Text>
-      <Text style={[styles.text, { color: c.muted }]}>Accounts are by invitation. Sign in with the email that was invited.</Text>
+      <Text style={[styles.text, { color: c.muted }]}>
+        Accounts are by invitation. Sign in with the {byPhone ? "number" : "email"} that was invited.
+      </Text>
       {why && <Text style={[styles.text, { color: c.text }]}>{NOTICE[why]}</Text>}
       {authProblem && <ErrorText>{authProblem}</ErrorText>}
 
       <Group style={{ marginTop: 20 }}>
-        {field("Email", {
-          onChangeText: setEmail,
-          keyboardType: "email-address",
-          textContentType: "username",
-          autoComplete: "email",
-        })}
-        {mode === "password" ? (
-          <View key="password">
-            {field("Password", {
-              onChangeText: setPassword,
-              secureTextEntry: true,
-              textContentType: "password",
-              autoComplete: "current-password",
-              returnKeyType: "go",
-              onSubmitEditing: signIn,
-            })}
-          </View>
-        ) : sent ? (
+        <View key={byPhone ? "phone" : "email"}>
+          {byPhone
+            ? field("Phone number", {
+                value: phone,
+                onChangeText: setPhone,
+                editable: !sentTo,
+                keyboardType: "phone-pad",
+                textContentType: "telephoneNumber",
+                autoComplete: "tel",
+              })
+            : field("Email", {
+                value: email,
+                onChangeText: setEmail,
+                editable: !sentTo,
+                keyboardType: "email-address",
+                textContentType: "username",
+                autoComplete: "email",
+              })}
+        </View>
+        {sentTo && (
           <View key="code">
-            {field("Code from the email", {
+            {field("Six-digit code", {
+              value: code,
               onChangeText: setCode,
               keyboardType: "number-pad",
               textContentType: "oneTimeCode",
@@ -124,23 +143,26 @@ export default function SignInScreen() {
               autoFocus: true,
             })}
           </View>
-        ) : null}
+        )}
       </Group>
 
-      {mode === "code" && sent && (
+      {sentTo && (
         <Text accessibilityLiveRegion="polite" style={[styles.text, { color: c.text }]}>
-          If that address has an account, a code is on its way. You can ask again after a minute.
+          If that {byPhone ? "number" : "address"} has an account, a code is on its way. You can ask again after a minute.
         </Text>
       )}
       {error && <ErrorText>{error}</ErrorText>}
 
-      {mode === "code" && !sent ? (
-        <Button label="Email me a code" onPress={ask} filled disabled={busy || !!authProblem} />
+      {sentTo ? (
+        <>
+          <Button label={busy ? "Please wait…" : "Sign in"} onPress={signIn} filled disabled={busy || !!authProblem} />
+          <Button label="Send a new code" onPress={ask} disabled={busy || wait} />
+          <Button label={byPhone ? "Change number" : "Change email"} onPress={startOver} disabled={busy} />
+        </>
       ) : (
-        <Button label={busy ? "Signing in…" : "Sign in"} onPress={signIn} filled disabled={busy || !!authProblem} />
+        <Button label={byPhone ? "Text me a code" : "Email me a code"} onPress={ask} filled disabled={busy || !!authProblem} />
       )}
-      {mode === "code" && sent && <Button label="Send a new code" onPress={ask} disabled={busy} />}
-      <Button label={mode === "password" ? "Use an emailed code instead" : "Use a password instead"} onPress={swap} />
+      <Button label={byPhone ? "Use my email instead" : "Use my phone instead"} onPress={swap} disabled={busy} />
       <LegalLinks />
     </ScrollView>
   );

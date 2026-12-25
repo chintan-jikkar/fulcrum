@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { toE164 } from "./phone.ts";
+
+test("US and international numbers come out in E.164", () => {
+  for (const [typed, want] of [
+    ["4155550132", "+14155550132"],
+    ["(415) 555-0132", "+14155550132"],
+    ["1.415.555.0132", "+14155550132"],
+    ["[415] 555\u20130132", "+14155550132"],
+    ["+91 98765 43210", "+919876543210"],
+    ["0044 20 7946 0958", "+442079460958"],
+    ["+12345678", "+12345678"],
+    ["+123456789012345", "+123456789012345"],
+    // Pasted from Contacts: direction marks, non-breaking and zero-width spaces.
+    ["\u202a+1\u00a0(415)\u00a0555\u20110132\u202c", "+14155550132"],
+    ["\ufeff415\u200b555 0132", "+14155550132"],
+    // Full-width, Arabic-Indic and Devanagari digits.
+    ["\uff0b\uff11\uff14\uff11\uff15\uff15\uff15\uff15\uff10\uff11\uff13\uff12", "+14155550132"],
+    ["\u0664\u0661\u0665\u0665\u0665\u0665\u0660\u0661\u0663\u0662", "+14155550132"],
+    ["+\u096f\u0967 \u096f\u096e\u096d\u096c\u096b \u096a\u0969\u0968\u0967\u0966", "+919876543210"],
+  ]) assert.equal(toE164(typed), want, typed);
+});
+
+test("anything else is refused", () => {
+  for (const typed of [
+    "", "   ", "555-0132", "24155550132", "+1234567", "+1234567890123456", "+0123456789",
+    "000123456789", "415555013a", "415+5550132", "++14155550132", "1-800-FLOWERS",
+  ]) assert.throws(() => toE164(typed), { message: "Start with + and the country code." }, typed);
+});

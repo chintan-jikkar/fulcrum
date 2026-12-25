@@ -17,7 +17,7 @@ Status words: **met**, **being built** (LAUNCH_PLAN queue), **gap** (nobody has 
 | 3.2.1(viii) money management | Lists money-management apps as ones the providing financial institution should submit, with licences | owner: see R2 | [G] |
 | 3.2.2(v) no arbitrary restrictions | Do not limit who may use a public app arbitrarily | owner: see R3 | [G] |
 | 4.2 minimum functionality | Must be more than a wrapped website, with lasting use | met (native ledger, friends, cards, reminders) | [G] |
-| 4.8 login services | Only applies if a third-party or social login is offered. Email sign-in alone needs no Sign in with Apple. Adding Google etc. triggers it | met if email only | [G] |
+| 4.8 login services | Only applies if a third-party or social login is offered. Codes by text or email alone need no Sign in with Apple. Adding Google etc. triggers it | met: codes by text or email only | [G] |
 | 5.1.1(i) privacy policy | Link in App Store Connect **and** inside the app; says what, how, why, third parties, retention, deletion, withdrawal of consent | draft written, in-app link built; gap: hosting, and its address in the build | [G] |
 | 5.1.1(ii)-(iv) permission and minimisation | Clear purpose strings; use the system contact picker, no full-address-book access; app works if refused | being built (B1) | [G], [PICK] |
 | 5.1.1(v) account deletion | Start deletion in the app; delete the account and its data, not just deactivate; no email or phone step | being built (A2, B2). Must also delete the auth provider's user | [G], [DEL] |
@@ -69,8 +69,8 @@ Assumes the build as planned: no analytics, ads, crash SDK or tracking. **Tracki
 | Apple type | Collected | What it is here |
 |---|---|---|
 | Contact Info: Name | Yes | Display name |
-| Contact Info: Email Address | Yes | Sign-in at the auth provider |
-| Contact Info: Phone Number, Other User Contact Info | Yes | A friend's optional contact detail, typed by the user on the person page |
+| Contact Info: Email Address | Yes | Second way to sign in, at the auth provider |
+| Contact Info: Phone Number, Other User Contact Info | Yes | The user's own number, for sign-in at the auth provider; and a friend's optional contact detail |
 | Contacts | Yes | People the user records, including ones picked from Contacts |
 | Financial Info: Other Financial Info | Yes | Balances, transactions, debts, card limits and last four digits, subscriptions, budgets, and pay (hourly rate, shifts, income) |
 | Financial Info: Payment Info | No | Full card numbers stay on the device |
@@ -131,7 +131,7 @@ Parity is a manual personal expense and IOU tracker. It does not connect to bank
 
 Statement import: a bank or card account's page has Import a statement. It uses the iOS file picker (no permission needed). The file is read on our server and not kept.
 
-Demo account: [OWNER: enter in the Sign-In Information fields]. It is already invited and filled with fictional data. Public sign-up is closed: accounts are by invitation. We intend to request unlisted distribution.
+Demo account: [OWNER: enter in the Sign-In Information fields; sign-in is by code, so give a test number with a fixed code set at the provider]. It is already invited and filled with fictional data. Public sign-up is closed: accounts are by invitation. We intend to request unlisted distribution.
 
 To try: Overview shows balances and net worth. Tap + to add a spend. Friends shows who owes whom. A card's page shows limit and due date. Profile has Export and Delete account.
 

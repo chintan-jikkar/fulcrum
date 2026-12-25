@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
 import { authConfig } from "./authConfig";
-import { createSession, provider, type Tokens } from "./session";
+import { createSession, provider, type To, type Tokens } from "./session";
 import { SESSION_KEY, SESSION_OPTIONS, vaultReady } from "./vault";
 
 // The web build of this app is only a development preview: it has no Keychain, so no sign-in.
@@ -38,12 +38,9 @@ export const session = createSession({
 
 export const useSession = () => useSyncExternalStore(session.subscribe, session.state);
 
-export async function signInWithPassword(email: string, password: string) {
-  await session.signIn(await supabase.password(email, password));
-}
-export const sendCode = (email: string) => supabase.sendCode(email);
-export async function signInWithCode(email: string, code: string) {
-  await session.signIn(await supabase.verifyCode(email, code));
+export const sendCode = (to: To) => supabase.sendCode(to);
+export async function signInWithCode(to: To, code: string) {
+  await session.signIn(await supabase.verifyCode(to, code));
 }
 
 export async function signOut(): Promise<void> {

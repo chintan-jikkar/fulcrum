@@ -76,7 +76,7 @@ export default function ProfileScreen() {
   const [look, setLookState] = useState(getLook);
   const [reminders, setRemindersState] = useState(remindersOn);
   const [exporting, setExporting] = useState(false);
-  const { email } = useSession();
+  const { who } = useSession();
   if (!book) return <Loading error={loadError} />;
   const { profile } = book;
   const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -178,7 +178,7 @@ export default function ProfileScreen() {
       <Group>
         <Row first icon="person.fill" label="Name" detail={profile.display_name} onPress={editName} />
         <Row icon="globe" label="Timezone" detail={profile.timezone} onPress={editZone} />
-        {!authOff && <Row icon="envelope.fill" label="Signed in as" detail={email} />}
+        {!authOff && <Row icon="person.fill" label="Signed in as" detail={who} />}
         {!authOff && <Row icon="rectangle.portrait.and.arrow.right" label="Sign out" onPress={confirmSignOut} />}
       </Group>
 

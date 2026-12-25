@@ -6,7 +6,10 @@
 // Two tokens: the "access" token goes with every API call and lasts about an hour. The "refresh"
 // token buys the next pair, and works only once.
 
-export type Tokens = { access: string; refresh: string; expiresAt: number; email: string };
+// `phone` is missing from sessions saved before sign-in was by phone.
+export type Tokens = { access: string; refresh: string; expiresAt: number; email: string; phone?: string };
+/** Where a sign-in code goes: a text, or an email. */
+export type To = { phone: string } | { email: string };
 
 /** The provider refused the refresh token. The session is over. */
 export class Rejected extends Error {}
@@ -29,12 +32,12 @@ const TIMEOUT_MS = 15_000;
 type Answer = { status: number; data: Record<string, unknown> };
 
 export function provider(url: string, key: string, send: typeof fetch = fetch, now: () => number = Date.now) {
-  async function call(path: string, body?: object, access?: string): Promise<Answer> {
+  async function call(path: string, body?: object, access?: string, method = "POST"): Promise<Answer> {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
     try {
       const res = await send(`${url}${path}`, {
-        method: "POST",
+        method,
         headers: {
           apikey: key,
           "Content-Type": "application/json",
@@ -57,16 +60,19 @@ export function provider(url: string, key: string, send: typeof fetch = fetch, n
     if (status !== 200 || typeof access_token !== "string" || typeof refresh_token !== "string") {
       throw new Unreachable("The sign-in service did not answer properly.");
     }
+    const who = (user ?? {}) as { email?: unknown; phone?: unknown };
+    const phone = String(who.phone ?? "").replace(/^\+/, "");
     return {
       access: access_token,
       refresh: refresh_token,
       // From this phone's clock, so a wrong clock cannot make a fresh token look expired.
       expiresAt: now() + (typeof expires_in === "number" ? expires_in : 3600) * 1000,
-      email: String((user as { email?: unknown } | undefined)?.email ?? ""),
+      email: String(who.email ?? ""),
+      phone: phone && `+${phone}`, // the provider leaves off the "+"
     };
   }
 
-  /** Problems that are the same whether or not the email has an account. */
+  /** Problems that are the same whether or not there is an account. */
   function common(status: number) {
     if (status === 401) throw new Error("Sign-in is not set up correctly in this build.");
     if (status >= 500) throw new Unreachable("The sign-in service has a problem. Try again shortly.");
@@ -79,21 +85,21 @@ export function provider(url: string, key: string, send: typeof fetch = fetch, n
       if (res.status >= 400 && res.status < 500 && res.status !== 429 && dead) throw new Rejected("session over");
       return tokens(res);
     },
-    async password(email: string, password: string): Promise<Tokens> {
-      const res = await call("/token?grant_type=password", { email, password });
-      common(res.status);
-      if (res.status === 429) throw new Error("Too many tries. Wait a few minutes.");
-      // One message for every refusal: it must not say whether the email has an account.
-      if (res.status !== 200) throw new Error("That email and password don't match.");
-      return tokens(res);
-    },
-    /** Email a one-time code. Never creates an account. Says nothing about whether one exists:
+    /** Send a one-time code. Never creates an account. Says nothing about whether one exists:
      *  "no such user" and "asked too often" both look like success. */
-    async sendCode(email: string): Promise<void> {
-      common((await call("/otp", { email, create_user: false })).status);
+    async sendCode(to: To): Promise<void> {
+      // The provider's answer to /otp names a setup fault only when the number has an account, so
+      // ask its public settings first: that answer is the same for every number.
+      if ("phone" in to) {
+        const { data } = await call("/settings", undefined, undefined, "GET");
+        if ((data.external as { phone?: unknown } | undefined)?.phone === false) {
+          throw new Error("Texts can't be sent right now. Use an emailed code instead.");
+        }
+      }
+      common((await call("/otp", { ...to, create_user: false })).status);
     },
-    async verifyCode(email: string, code: string): Promise<Tokens> {
-      const res = await call("/verify", { type: "email", email, token: code });
+    async verifyCode(to: To, code: string): Promise<Tokens> {
+      const res = await call("/verify", { type: "phone" in to ? "sms" : "email", ...to, token: code });
       common(res.status);
       if (res.status === 429) throw new Error("Too many tries. Wait a few minutes.");
       if (res.status !== 200) throw new Error("That code didn't work. Check it, or ask for a new one.");
@@ -113,7 +119,8 @@ export function provider(url: string, key: string, send: typeof fetch = fetch, n
  *  gone: the account's data is deleted, but the sign-in may still need removing. */
 export type Phase = "loading" | "out" | "in" | "gone";
 export type Why = "signedOut" | "expired" | "deleted" | null;
-export type State = { phase: Phase; why: Why; email: string };
+/** `who`: the phone number signed in with, else the email. */
+export type State = { phase: Phase; why: Why; who: string };
 
 export type Deps = {
   load: () => Promise<Tokens | null>;
@@ -136,11 +143,11 @@ export function createSession(deps: Deps) {
   let inflight: Promise<string> | null = null; // the one refresh in progress
   let disk: Promise<unknown> = Promise.resolve(); // Keychain writes, one at a time, in order
   let wiping: Promise<unknown> = Promise.resolve();
-  let state: State = { phase: "loading", why: null, email: "" };
+  let state: State = { phase: "loading", why: null, who: "" };
   const listeners = new Set<() => void>();
 
   const set = (phase: Phase, why: Why = null) => {
-    state = { phase, why, email: tokens?.email ?? "" };
+    state = { phase, why, who: tokens?.phone || tokens?.email || "" };
     listeners.forEach((l) => l());
   };
   const write = (job: () => Promise<void>) => (disk = disk.catch(() => {}).then(job));
