@@ -51,7 +51,7 @@ and report. Do not invent work to fill the time.
 ## Queue
 
 - [x] **N1 App checks on GitHub.** A `mobile` job in `ci.yml`: install, type-check, the node tests, JS export. Today no job covers the app.
-- [~] **N2 Name in one place.** Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). Backend tests pass. Profile seen on the simulator. Next: see the sign-in page there, then mark done. The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
+- [x] **N2 Name in one place.** Done; sign-in and Profile seen on the simulator. Built and reviewed (steps in `RUNBOOK.md`, \"Renaming the app\"). The name is undecided (parked 2026-12-24; Wieldy and Ruly are the front-runners). Make a later
   rename one small edit per area: app, API, legal pages. Keep "Parity" for now; do not choose a name or a logo.
 - [x] **N3 Lock tests.** Done: `tests/test_locks.py`, 5 cases. Removing each lock makes at least one fail; passed 11 times in a row.
 - [x] **N4 Known app gaps.** Done and seen on the simulator: opening balance for a person, merging categories (refused when both have a budget), category icon and colour, card APR, and the calendar when the text size changes.
@@ -64,8 +64,8 @@ and report. Do not invent work to fill the time.
   FinanceKit: which cards, which entitlement, what Expo needs. Write the findings and a recommendation; build nothing native.
 - [x] **N9 Two-sided splits, proposal.** (`docs/TWO_SIDED_SPLITS.md`, D-103) What the friend approves, what changes in sections 13 and 14, privacy and abuse. A document for the
   owner to decide on; no code (D-078).
-- [ ] **N10 App Store screenshots.** With fictional data and no app name in the picture, at the sizes in `APP_STORE.md`, in `docs/store/`.
-- [ ] **N11 Close.** Full tests, review of the whole branch, `APP_STORE.md`, privacy text and `CHECKPOINT.md` updated for what was added.
+- [x] **N10 App Store screenshots.** Six for iPhone at 1206x2622 in `docs/store/`: made-up data, no app name, no real brands. The iPad set waits on the owner's choice about `supportsTablet`; retake if the screens change.
+- [~] **N11 Close.** Next: whole-branch review, then `APP_STORE.md`, the privacy text and `CHECKPOINT.md`. Full tests, review of the whole branch, `APP_STORE.md`, privacy text and `CHECKPOINT.md` updated for what was added.
 
 Waiting on the owner (details in `LAUNCH_PLAN.md`): name and logo, Apple Developer Program, Supabase and host, iPad, logos or tiles,
 D-035, D-048, D-061, D-093, semimonthly pay (O-5).
@@ -74,6 +74,7 @@ D-035, D-048, D-061, D-093, semimonthly pay (O-5).
 
 Newest first: date and time, item, what changed, what was checked, commit.
 
+- 2026-12-25 01:10 · N2, N10 done · sign-in page seen with made-up settings; six store pictures taken in Expo Go. Scratch databases and servers removed.
 - 2026-12-25 01:06 · N6, N7 done · 716 backend tests, 27 app tests, lint and types pass. On the simulator an import of one $8.40 row took the balance from $4,361.60 to $4,353.20; the original file stayed and the app kept no copy. A made-up PDF was read over HTTP.
 - 2026-12-25 01:01 · N4 done · screens seen on the iPhone 18 Pro simulator against a copy of the demo database (`simcheck`): a merge moved the transaction and changed no total; $35.01 owed became $25.01; a second opening is refused; APR saved as 2499. Not tried: VoiceOver itself, a real iPhone, the budget refusal on screen.
 - 2026-12-25 00:52 · N4 API, N6 backend · read in full; 681 backend tests, lint and types pass; client regenerated. Not checked: app types (iCloud emptied 644 files in `mobile/node_modules`, disk 99% full), a PDF upload over HTTP, any real statement.
