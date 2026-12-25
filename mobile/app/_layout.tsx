@@ -103,6 +103,7 @@ function RootLayoutNav() {
           <Stack.Screen name="job-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="shift-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="payday-confirm" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="wallet-setup" options={{ title: 'Wallet taps', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="restore" options={{ title: 'Load a backup', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Delete account', headerBackTitle: 'Profile' }} />
         </Stack.Protected>

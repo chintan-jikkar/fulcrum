@@ -251,6 +251,7 @@ export default function ProfileScreen() {
             />
           }
         />
+        <Row icon="wave.3.right" label="Wallet taps" onPress={() => router.push("/wallet-setup")} />
         <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
         <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>

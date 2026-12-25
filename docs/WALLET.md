@@ -42,8 +42,9 @@ for an organisation, but only if you use Apple's own card or cash account.
   it up once on their phone; an app cannot do that for them.
 - **Limits people report** [8][9]: it sometimes times out or arrives with an empty merchant or a zero amount, and it can run for a declined
   payment. So it must only ever prepare an entry that the user checks and saves; it must never save by itself.
-- **How it would work here:** a link such as `parity://add?...` first (needs an installed build, not Expo Go). Later a small Swift "App
-  Intent" could keep taps in a list to confirm, without opening the app at each payment.
+- **Built 2026-12-25 (D-109):** the link, the filled-in add sheet and the setup steps (Profile, Wallet taps). It needs an installed build; Expo Go does
+  not pass a link to an app that was closed. Later, a small Swift "App Intent" could keep taps in a list to confirm, without opening the
+  app at each payment.
 - These sources are user guides and developer forums, not Apple's own guide. Not tried: it needs a real iPhone with a card in Wallet.
 
 ## If the owner wants it: order of work

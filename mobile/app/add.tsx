@@ -19,11 +19,12 @@ import {
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
-import { pickable, refreshBook, useBook } from "@/lib/book";
+import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
 import type { Preset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
+import { matchCard, readTap } from "@/lib/walletTap";
 
 /** "2026-12-20" → the day before, as "2026-12-19". Calendar arithmetic, not money. */
 function dayBefore(iso: string): string {
@@ -48,12 +49,38 @@ function readPreset(text?: string): Preset {
   }
 }
 
+/** A spend from a Wallet tap (lib/walletTap.ts), with the category this shop had last time. */
+function tapPreset(text: string, book: Book): Preset & { notice: string } {
+  const tap = readTap(text);
+  const live = book.accounts.filter((x) => x.is_active && TEMPLATES[0].a.subtypes.includes(x.subtype));
+  const before = tap.shop
+    ? book.transactions.find((t) => t.template === "spend" && !t.voided_at && t.category && t.memo.toLowerCase() === tap.shop.toLowerCase())
+    : undefined;
+  const category = pickable(book.categories, "expense").find((k) => k.id === before?.category?.id)?.id;
+  const unread = tap.amount ? "" : tap.shownAmount ? ` Wallet said "${tap.shownAmount}": type the amount in dollars.` : " Wallet gave no amount.";
+  return {
+    template: "spend",
+    a: matchCard(live, tap.card)?.id,
+    amount: tap.amount,
+    memo: tap.shop,
+    category,
+    method: "card",
+    notice: `From a Wallet tap. Nothing is saved until you save it, so cancel if the payment was declined.${unread}`,
+  };
+}
+
 export default function AddScreen() {
+  const { book, error } = useBook();
+  // Opened from "Refund…" or "Void and enter again", or by a link from Shortcuts: start filled in.
+  const params = useLocalSearchParams<{ preset?: string; tap?: string }>();
+  if (!book) return <Loading error={error} />;
+  // A second tap while the sheet is open starts it again with the new payment.
+  return <AddForm key={`${params.preset} ${params.tap}`} book={book} preset={params.preset} tap={params.tap} />;
+}
+
+function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: string }) {
   const c = useColors();
-  const { book, error: loadError } = useBook();
-  // Opened from "Refund…" or "Void and enter again": start filled in (lib/preset.ts).
-  const params = useLocalSearchParams<{ preset?: string }>();
-  const [p] = useState<Preset>(() => readPreset(params.preset));
+  const [p] = useState<Preset & { notice?: string }>(() => (typeof tap === "string" ? tapPreset(tap, book) : readPreset(preset)));
   const [templateId, setTemplateId] = useState(
     TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
   );
@@ -78,11 +105,9 @@ export default function AddScreen() {
   const linked = spec.id === "refund" ? refundOf : undefined;
   const pickCategory = spec.category && !linked;
   const categories = useMemo(
-    () => (book && spec.category ? pickable(book.categories, spec.category) : []),
+    () => (spec.category ? pickable(book.categories, spec.category) : []),
     [book, spec.category],
   );
-
-  if (!book) return <Loading error={loadError} />;
 
   const today = book.summary.as_of;
   const day = date ?? today;
@@ -227,6 +252,7 @@ export default function AddScreen() {
           ))}
         </ChipWrap>
         <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
+        {p.notice && <Text style={[styles.blurb, { color: c.warn }]}>{p.notice}</Text>}
 
         <View style={styles.amountRow}>
           <Text maxFontSizeMultiplier={1.3} style={[styles.dollar, { color: c.muted }]}>$</Text>
@@ -239,7 +265,7 @@ export default function AddScreen() {
             placeholder="0.00"
             placeholderTextColor={c.muted}
             keyboardType="decimal-pad"
-            autoFocus
+            autoFocus={!p.amount || !p.notice}
           />
         </View>
 
