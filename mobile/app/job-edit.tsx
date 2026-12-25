@@ -8,9 +8,16 @@ import { plain, toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { APP_NAME } from "@/lib/appName";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
+import { periodOf } from "@/lib/payPeriod";
 import { useColors } from "@/lib/theme";
 
 const WHOLE = /^\d{1,2}$/;
+
+/** "2026-12-14" → "Mon, Dec 14". Built from parts so no timezone shifts it. */
+const weekday = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+};
 
 export default function JobEdit() {
   const { book, error } = useBook();
@@ -25,21 +32,34 @@ function Form({ book, id }: { book: Book; id?: string }) {
   const accounts = book.accounts.filter((a) => a.is_active && (a.subtype === "cash" || a.subtype === "bank"));
   const categories = pickable(book.categories, "income");
 
-  // What the boxes start with. On an edit only what differs from this is sent.
+  // A new job starts with what there is no choice about, and wages under Salary if it is there.
+  const soleAccount = accounts.length === 1 ? accounts[0].id : "";
+  const wages = categories.length === 1 ? categories[0] : categories.find((k) => k.label === "Salary");
+
+  // What the boxes start with; a 0 is an empty box, so typing does not join it (22 → 220).
+  // On an edit only what differs from this is sent.
   const [start] = useState(() => ({
     name: editing?.name ?? "",
     rate: plain(editing?.hourly_rate.display),
     frequency: editing?.pay_frequency ?? "biweekly",
     anchor: editing?.period_anchor_date ?? book.summary.as_of,
-    lag: String(editing?.payday_lag_days ?? 0),
-    holdback: String(editing?.holdback_periods ?? 0),
-    withholding: plain(editing?.withholding_display) || "0",
-    account: editing?.default_destination_account_id ?? "",
-    category: editing?.category_id ?? "",
+    lag: String(editing?.payday_lag_days || ""),
+    holdback: String(editing?.holdback_periods || ""),
+    withholding: Number(plain(editing?.withholding_display)) ? plain(editing?.withholding_display) : "",
+    account: editing ? (editing.default_destination_account_id ?? "") : soleAccount,
+    category: editing ? (editing.category_id ?? "") : (wages?.id ?? ""),
   }));
   const [f, setF] = useState(start);
   const set = (key: keyof typeof start) => (value: string) => setF((old) => ({ ...old, [key]: value }));
   const { busy, error, setError, run } = useSubmit();
+
+  // Empty means 0. No preview while a box holds what the server would refuse.
+  const lag = f.lag || "0";
+  const holdback = f.holdback || "0";
+  const now =
+    WHOLE.test(lag) && Number(lag) <= 31 && WHOLE.test(holdback) && Number(holdback) <= 4
+      ? periodOf(f.anchor, book.summary.as_of, f.frequency === "weekly" ? "weekly" : "biweekly", Number(lag), Number(holdback))
+      : null;
 
   const done = async () => {
     await refreshBook();
@@ -53,7 +73,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
       const withholding = toMinor(f.withholding || "0");
       if (!f.name.trim()) return setError("Give it a name.");
       if (!rate) return setError("Enter the hourly rate, like 18.50.");
-      if (!WHOLE.test(f.lag) || !WHOLE.test(f.holdback)) return setError("Days and periods are whole numbers, 0 if none.");
+      if (!WHOLE.test(lag) || !WHOLE.test(holdback)) return setError("Days and periods are whole numbers, 0 if none.");
       if (withholding === null) return setError("Enter withholding as a percent, like 12 or 12.5.");
       if (!f.account) return setError("Choose the account your pay goes into.");
       if (!f.category) return setError("Choose an income category.");
@@ -62,8 +82,8 @@ function Form({ book, id }: { book: Book; id?: string }) {
         hourly_rate_minor: rate,
         pay_frequency: f.frequency,
         period_anchor_date: f.anchor,
-        payday_lag_days: Number(f.lag),
-        holdback_periods: Number(f.holdback),
+        payday_lag_days: Number(lag),
+        holdback_periods: Number(holdback),
         withholding_bps: withholding,
         default_destination_account_id: f.account,
         category_id: f.category,
@@ -76,7 +96,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
           holdback: "holdback_periods", withholding: "withholding_bps", account: "default_destination_account_id", category: "category_id",
         } as const;
         const body = Object.fromEntries(
-          (Object.keys(KEYS) as (keyof typeof KEYS)[]).filter((k) => f[k] !== start[k]).map((k) => [KEYS[k], all[KEYS[k]]]),
+          (Object.keys(KEYS) as (keyof typeof KEYS)[]).filter((k) => (f[k] || "0") !== (start[k] || "0")).map((k) => [KEYS[k], all[KEYS[k]]]),
         );
         if (Object.keys(body).length) await post(`/wage/profiles/${editing.id}`, body);
       }
@@ -95,7 +115,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
       <Group>
         <Field label="Name" value={f.name} onText={set("name")} placeholder="Harbor Cafe" autoFocus={!editing} />
         <Field label="Hourly rate" value={f.rate} onText={set("rate")} placeholder="18.50" keyboardType="decimal-pad" />
-        <Field label="Withholding %" value={f.withholding} onText={set("withholding")} keyboardType="decimal-pad" />
+        <Field label="Withholding %" value={f.withholding} onText={set("withholding")} placeholder="0" keyboardType="decimal-pad" clearButtonMode="while-editing" />
       </Group>
       <Note>Withholding is your own rough figure for tax and deductions. {APP_NAME} does not work out real payroll tax.</Note>
 
@@ -106,15 +126,21 @@ function Form({ book, id }: { book: Book; id?: string }) {
       </ChipWrap>
       <Note>Paid twice a month, for example on the 1st and the 15th? That is not supported yet. Do not pick every two weeks for it: the dates would drift.</Note>
 
-      <SectionTitle>First day of any one pay period</SectionTitle>
+      <SectionTitle>When does a pay period start?</SectionTitle>
+      <Note>Pick the first day of any one period. A pay stub shows it. Not sure? Change it until the dates below look right.</Note>
       <Calendar value={f.anchor} onChange={set("anchor")} />
 
       <SectionTitle>When the money comes</SectionTitle>
       <Group>
-        <Field label="Days after period ends" value={f.lag} onText={set("lag")} keyboardType="number-pad" maxLength={2} />
-        <Field label="Periods held back" value={f.holdback} onText={set("holdback")} keyboardType="number-pad" maxLength={1} />
+        <Field label="Days until payday" value={f.lag} onText={set("lag")} placeholder="0" keyboardType="number-pad" maxLength={2} clearButtonMode="while-editing" />
+        <Field label="Pay periods held back" value={f.holdback} onText={set("holdback")} placeholder="0" keyboardType="number-pad" maxLength={1} clearButtonMode="while-editing" />
       </Group>
-      <Note>Held back: if your employer pays one period late, enter 1.</Note>
+      {now && (
+        <Note>
+          The period you are in now: {weekday(now.start)} – {weekday(now.end)}. Paid {weekday(now.paid)}.
+        </Note>
+      )}
+      <Note>Days until payday counts from the end of the period. Most jobs hold back 0 periods; if yours pays one period late, enter 1.</Note>
 
       <SectionTitle>Paid into</SectionTitle>
       <ChipWrap>

@@ -101,9 +101,13 @@ def _check_profile(session: Session, user_id: uuid.UUID, fields: dict[str, Any])
         )
     if "period_anchor_date" in fields:
         _check_date("period_anchor_date", fields["period_anchor_date"])
-    for name, top in (("payday_lag_days", 31), ("holdback_periods", 4), ("withholding_bps", 10000)):
+    for name, top, words in (
+        ("payday_lag_days", 31, "days until payday must be 0 to 31"),
+        ("holdback_periods", 4, "pay periods held back must be 0 to 4"),
+        ("withholding_bps", 10000, "withholding must be 0 to 100 percent"),
+    ):
         if name in fields and (type(fields[name]) is not int or not 0 <= fields[name] <= top):
-            raise RuleViolation("wage", f"{name} must be 0 to {top}")
+            raise RuleViolation("wage", words)
     if "default_destination_account_id" in fields:
         ledger._account(
             session,
