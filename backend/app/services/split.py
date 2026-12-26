@@ -2,8 +2,9 @@
 
 A bill of `total` cents has shared items, each split by units ("12 cases of water: 2 for Tara,
 3 for Avi, the rest mine"). One item may be "the rest of the bill"; without one, everything not
-in a shared item is yours. Your share becomes a `spend`; each friend's share becomes a `lend` on the same funding account (CLAUDE.md §4 notes:
-that is how bill-splitting works), so only your share counts as spending.
+in a shared item is yours. Your share becomes a `spend`; each friend's share becomes a `lend` on
+the same funding account (CLAUDE.md §4 notes: that is how bill-splitting works), so only your
+share counts as spending.
 
 Rounding: a friend's share of an item is rounded down to the cent, and the payer keeps the
 leftover cents, so a friend is never charged a cent more than their units, and the shares
