@@ -174,7 +174,7 @@ def edit_profile(
     if any(k in changes and changes[k] != getattr(profile, k) for k in calendar):
         confirmed = _live_paydays(user_id).where(Payday.profile_id == profile_id).limit(1)
         if session.scalars(confirmed).first() is not None:
-            raise Conflict("a confirmed payday uses these pay periods; void its income first")
+            raise Conflict("a confirmed payday uses these pay periods; cross out its income first")
     try:
         with session.begin_nested():
             for key, value in changes.items():
@@ -203,7 +203,10 @@ def _unconfirmed(session: Session, profile: WageProfile, day: date) -> None:
         Payday.profile_id == profile.id, Payday.period_start == start
     )
     if session.scalars(q).first() is not None:
-        raise Conflict(f"the pay period from {start} is confirmed; void its income first")
+        raise Conflict(
+            f"the pay period from {start:%b} {start.day}, {start.year} is confirmed; "
+            "cross out its income first"
+        )
 
 
 def create_shift(

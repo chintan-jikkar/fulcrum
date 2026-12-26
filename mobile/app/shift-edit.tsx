@@ -44,7 +44,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
         <Text style={{ color: c.text, fontSize: 16, lineHeight: 22, marginTop: 10 }}>
           {`You confirmed the pay for ${periodDates(locked, today)}, so its shifts are locked. The recorded pay was worked out from them.`}
         </Text>
-        <Note>To change this shift, open that pay and void it first. You can confirm the payday again afterwards.</Note>
+        <Note>To change this shift, open that pay and cross it out first. You can confirm the payday again afterwards.</Note>
         {locked.transaction_id && (
           <Button label="Open the recorded pay" onPress={() => router.replace({ pathname: "/txn/[id]", params: { id: locked.transaction_id! } })} />
         )}

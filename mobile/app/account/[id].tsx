@@ -11,6 +11,7 @@ import { bpsText } from "@/lib/apr";
 import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
+import { dateText } from "@/lib/words";
 import { dueText } from "@/lib/txn";
 
 const KIND: Record<string, string> = { cash: "Cash", bank: "Bank account", credit_card: "Credit card" };
@@ -57,7 +58,7 @@ export default function AccountScreen() {
         ...(credit.available ? ([["Available", credit.available.display]] as [string, string][]) : []),
         ...(credit.utilization_display ? ([["Used", credit.utilization_display]] as [string, string][]) : []),
         ...(credit.next_due_on
-          ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${credit.next_due_on}`]] as [string, string][])
+          ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${dateText(credit.next_due_on)}`]] as [string, string][])
           : []),
         ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
         ...(credit.apr_bps != null ? ([["Interest rate (APR)", `${bpsText(credit.apr_bps)}%`]] as [string, string][]) : []),

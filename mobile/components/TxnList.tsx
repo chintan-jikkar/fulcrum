@@ -42,7 +42,7 @@ function Row({ txn }: { txn: Txn }) {
           {txn.memo || label}
         </Text>
         <Text numberOfLines={1} style={[styles.sub, { color: c.muted }]}>
-          {voided ? `Voided · ${sub}` : sub}
+          {voided ? `Crossed out · ${sub}` : sub}
         </Text>
       </View>
       <Text

@@ -67,6 +67,7 @@ class RecurringCadence(StrEnum):
 class PaymentMethod(StrEnum):
     cash = "cash"
     bank_transfer = "bank_transfer"
+    cheque = "cheque"
     card = "card"
     other = "other"
 

@@ -101,7 +101,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     me.txn("transfer", 30000, from_id=wallet, to_id=chase)
     me.txn("refund", 1000, funding_id=amex, category_id=food)
     me.txn("borrow", 2500, counterparty_id=raj, dest_id=wallet)
-    me.txn("repay_friend", 1500, counterparty_id=raj, funding_id=wallet)
+    me.txn("repay_friend", 1500, counterparty_id=raj, funding_id=wallet, method="cheque")
     me.txn("spend", 1000, funding_id=wallet, category_id=me.cat["Transport"])
 
     # chase 150000 - 4000 - 2000 + 3000 + 60000 + 30000

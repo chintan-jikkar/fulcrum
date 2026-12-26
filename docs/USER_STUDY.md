@@ -13,7 +13,7 @@ Average scores of 5: looks 3.9, easy start 3.8, trust 2.8, easy adding 2.5, fits
 6. **Built (D-116).** "Add account" first on an empty Overview; it is below the fold on a small iPhone.
 7. **Built (D-116).** The round add button covers figures on Overview (4 screens).
 8. **Built (D-117).** Offer back a half-finished entry.
-9. Words: "Choose into", two "Other"s, "Void", raw `2027-01-02`, "after: -$120.00"; add Cheque.
+9. **Built (D-119).** Words: "Choose into", two "Other"s, "Void", raw `2027-01-02`, "after: -$120.00"; add Cheque.
 
 ## Next
 Safe-to-spend figure (server maths, parts shown; needs 1 first) · import: suggest by shop, apply to all rows from a shop, read a category column, entry points in Activity and Profile · split from the add screen, with a date and remembered shares · send a friend their total as text · split one purchase across categories · repeat last shift, start/end/break, overtime.

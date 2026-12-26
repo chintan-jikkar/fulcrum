@@ -1,6 +1,6 @@
 // One transaction: what it was, and what can change. Following §6, the amount, date and accounts
 // are facts: only the memo, how it was paid and the category can be edited. To fix anything else,
-// void it (it stays in history) or "Void and enter again", which opens the add sheet filled in.
+// cross it out (the API calls it void; it stays in history) or "Fix and enter again", which opens the add sheet filled in.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -12,6 +12,7 @@ import { openAdd, presetFrom, refundOfPreset, refundPreset } from "@/lib/preset"
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { dayLabel, route, rowAmount, templateLabel } from "@/lib/txn";
+import { dateText } from "@/lib/words";
 
 /** Starts afresh when a link swaps the id, or when the data arrives after the screen: otherwise the
  *  boxes keep the other (or an empty) memo and Save would write it to this transaction. */
@@ -74,14 +75,14 @@ function Detail({ id }: { id: string }) {
 
   const voidIt = (andReenter: boolean) =>
     Alert.alert(
-      andReenter ? "Void and enter again?" : "Void this transaction?",
+      andReenter ? "Fix and enter again?" : "Cross out this entry?",
       andReenter
-        ? "The void stays in history, and the add sheet opens filled in so you can fix what was wrong."
-        : "It stays in history, crossed out, and stops counting. A void can't be undone.",
+        ? "This entry is crossed out and stops counting. The add screen then opens filled in, so you can fix what was wrong and save it."
+        : "It stays in your history but stops counting. This can't be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Void",
+          text: "Cross out",
           style: "destructive",
           onPress: () =>
             run(async () => {
@@ -96,7 +97,7 @@ function Detail({ id }: { id: string }) {
 
   const facts: [string, string][] = [
     ["Type", templateLabel(txn.template)],
-    ["Date", dayLabel(txn.occurred_on, book.summary.as_of) + (txn.occurred_on === book.summary.as_of ? "" : ` · ${txn.occurred_on}`)],
+    ["Date", dayLabel(txn.occurred_on, book.summary.as_of) + (txn.occurred_on === book.summary.as_of ? "" : ` · ${dateText(txn.occurred_on)}`)],
     ["Accounts", route(txn) || "—"],
     ...(txn.brand ? ([["Shop", txn.brand.name]] as [string, string][]) : []),
     ...(refundOf ? ([["Refund of", refundOf]] as [string, string][]) : []),
@@ -126,7 +127,7 @@ function Detail({ id }: { id: string }) {
         {text}
       </Text>
       <Text style={[styles.title, { color: c.text }]}>{txn.memo || templateLabel(txn.template)}</Text>
-      {voided && <Text style={[styles.voided, { color: c.out }]}>Voided — kept in history, no longer counted</Text>}
+      {voided && <Text style={[styles.voided, { color: c.out }]}>Crossed out: kept in history, no longer counted</Text>}
 
       <Group style={{ marginTop: 18 }}>
         {facts.map(([k, v], i) => (
@@ -169,7 +170,7 @@ function Detail({ id }: { id: string }) {
           </ChipWrap>
 
           <Text style={[styles.note, { color: c.muted }]}>
-            The amount, date and accounts are fixed once saved. To change them, void it and enter it again.
+            The amount, date and accounts can't be changed once saved. If one is wrong, use Fix and enter again.
           </Text>
 
           {error && <ErrorText>{error}</ErrorText>}
@@ -178,8 +179,8 @@ function Detail({ id }: { id: string }) {
             {txn.refundable && txn.template === "spend" && (
               <Action label={`Refund… (${txn.refundable.display} left)`} color={c.a} line={c.line} onPress={() => { router.back(); setTimeout(() => openAdd(refundPreset(txn, book)), 350); }} />
             )}
-            {preset && <Action label="Void and enter again" color={c.a} line={c.line} onPress={() => voidIt(true)} />}
-            <Action label="Void" color={c.out} line={c.line} onPress={() => voidIt(false)} last />
+            {preset && <Action label="Fix and enter again" color={c.a} line={c.line} onPress={() => voidIt(true)} />}
+            <Action label="Cross out" color={c.out} line={c.line} onPress={() => voidIt(false)} last />
           </Group>
           {busy && <ActivityIndicator style={{ marginTop: 16 }} />}
         </>

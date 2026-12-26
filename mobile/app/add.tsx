@@ -34,6 +34,7 @@ import { startPicks } from "@/lib/startPicks";
 import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { matchCard, readTap } from "@/lib/walletTap";
+import { askFor } from "@/lib/words";
 
 /** "2026-12-20" → the day before, as "2026-12-19". Calendar arithmetic, not money. */
 function dayBefore(iso: string): string {
@@ -66,7 +67,7 @@ function tapPreset(text: string, book: Book): Preset & { notice: string } {
 
 export default function AddScreen() {
   const { book, error } = useBook();
-  // Opened from "Refund…" or "Void and enter again", or by a link from Shortcuts: start filled in.
+  // Opened from "Refund…" or "Fix and enter again", or by a link from Shortcuts: start filled in.
   const params = useLocalSearchParams<{ preset?: string; tap?: string; quick?: string }>();
   const [resume, setResume] = useState<Draft | null>(null); // "Continue" on a half-finished entry
   if (!book) return <Loading error={error} />;
@@ -181,13 +182,13 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
         : spec.person && person === "new" && !newPerson.trim()
           ? "Type the new person's name"
           : !a
-            ? `Choose ${spec.a.label.toLowerCase()}`
+            ? askFor(spec.a.label)
             : spec.b && !b
-              ? `Choose ${spec.b.label.toLowerCase()}`
+              ? askFor(spec.b.label)
               : pickCategory && !category
                 ? "Choose a category"
                 : !ISO_DAY.test(day)
-                  ? "Date must look like 2026-12-20"
+                  ? "Choose a day"
                   : counted.missing;
 
   // An error stays until something on the sheet changes or Save is tapped again.
@@ -492,7 +493,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
         <ChipWrap>
           <Chip label="Today" on={!other && day === today} onPress={() => { setPickDay(false); setDate(null); }} />
           <Chip label="Yesterday" on={!other && day === dayBefore(today)} onPress={() => { setPickDay(false); setDate(dayBefore(today)); }} />
-          <Chip label="Other…" on={other} onPress={() => setPickDay(true)} />
+          <Chip label="Another day" on={other} onPress={() => setPickDay(true)} />
         </ChipWrap>
         {other && <Calendar value={day} max={today} onChange={setDate} />}
 

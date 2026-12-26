@@ -115,7 +115,7 @@ Categories are user-editable labels on transactions. Keeping them out of the cha
 | `occurred_on` | date | local calendar date, no timezone |
 | `memo` | text | |
 | `category_id` | uuid null | **null unless exactly one leg is `world`** |
-| `method` | enum null | `cash` / `bank_transfer` / `card` / `other` — mainly for the friends ledger. Zelle is `bank_transfer`. |
+| `method` | enum null | `cash` / `bank_transfer` / `cheque` / `card` / `other` — mainly for the friends ledger. Zelle is `bank_transfer`. |
 | `refund_of_id` | uuid null | only on `refund`, points at the spend being refunded |
 | `offset_of_id` | uuid null | only on `adjustment`: the entry, already in a typed balance, that this one reverses (§4, D-112) |
 | `voided_at` | timestamptz null | soft void; see §6 |

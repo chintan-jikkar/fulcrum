@@ -12,6 +12,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
 import { dayLabel, METHOD_LABEL, templateIcon, templateLabel } from "@/lib/txn";
+import { dateText, thenStanding } from "@/lib/words";
 
 const ACTIONS: { template: string; label: string; icon: string }[] = [
   { template: "lend", label: "Lend", icon: "arrow.up.right" },
@@ -161,7 +162,7 @@ function Person({ id }: { id: string }) {
                           {r.memo || templateLabel(r.template)}
                         </Text>
                         <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>
-                          {[book ? dayLabel(r.occurred_on, book.summary.as_of) : r.occurred_on, r.memo ? templateLabel(r.template) : null, r.method ? METHOD_LABEL[r.method] : null, r.voided ? "Voided" : null]
+                          {[book ? dayLabel(r.occurred_on, book.summary.as_of) : dateText(r.occurred_on), r.memo ? templateLabel(r.template) : null, r.method ? METHOD_LABEL[r.method] : null, r.voided ? "Crossed out" : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </Text>
@@ -170,7 +171,7 @@ function Person({ id }: { id: string }) {
                         <Text style={{ color: r.voided ? c.muted : up ? c.in : c.out, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
                           {up ? `+${r.change.display}` : r.change.display}
                         </Text>
-                        <Text style={{ color: c.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{`after: ${r.position_after.display}`}</Text>
+                        <Text style={{ color: c.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{thenStanding(r.position_after.minor, r.position_after.display)}</Text>
                       </View>
                     </Pressable>
                   );
@@ -185,7 +186,7 @@ function Person({ id }: { id: string }) {
             {saveError && <ErrorText>{saveError}</ErrorText>}
             <Button label="Remove name and contact" color={c.out} onPress={erase} disabled={busy} />
             <Text style={[styles.note, { color: c.muted }]}>
-              + means they owe you more, − means you owe them more. A void stays listed but no longer counts.
+              + means they owe you more, − means you owe them more. A crossed-out entry stays listed but no longer counts.
             </Text>
           </>
         )}

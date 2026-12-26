@@ -226,7 +226,7 @@ def test_void_of_the_entry_restores_exactly(me: Caller, engine: Engine) -> None:
 
     r = me.post_raw(f"/transactions/{linked.id}/void")
     assert r.status_code == 422, r.text
-    assert "void the entry" in r.json()["detail"]
+    assert "cross out the entry" in r.json()["detail"]
     assert bal(me, checking) == 21200
 
     assert me.post_raw(f"/transactions/{txn['id']}/void").status_code == 200

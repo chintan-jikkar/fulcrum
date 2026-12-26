@@ -13,6 +13,7 @@ export const METHODS = [
   ["", "Not recorded"],
   ["cash", "Cash"],
   ["bank_transfer", "Bank transfer (Zelle etc.)"],
+  ["cheque", "Cheque"],
   ["card", "Card"],
   ["other", "Other"],
 ] as const;

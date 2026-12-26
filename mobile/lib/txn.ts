@@ -35,8 +35,9 @@ export function rowAmount(txn: Txn): { text: string; tone: "in" | "out" | "none"
 export const METHOD_LABEL: Record<string, string> = {
   cash: "Cash",
   bank_transfer: "Bank transfer",
+  cheque: "Cheque",
   card: "Card",
-  other: "Other",
+  other: "Paid another way",
 };
 
 /** "2026-11-14" → "Today", "Yesterday" or "Sat, Nov 14". Built from parts so no timezone shifts it. */

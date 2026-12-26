@@ -633,7 +633,7 @@ def refund(
         if original.template is not T.spend:
             raise RuleViolation("refund", f"only a spend can be refunded, not {original.template}")
         if original.voided_at is not None:
-            raise RuleViolation("refund", "the spend is void")
+            raise RuleViolation("refund", "the spend is crossed out")
         if category_id is not None and category_id != original.category_id:
             raise RuleViolation("refund", "a refund takes the category of the spend it refunds")
         category_id = original.category_id
@@ -914,13 +914,14 @@ def void(session: Session, user_id: uuid.UUID, transaction_id: uuid.UUID) -> Tra
     """Final; the transaction drops out of every figure. A second void is a Conflict (R-21)."""
     txn = _transaction(session, user_id, transaction_id)
     if txn.voided_at is not None:
-        raise Conflict(f"transaction {transaction_id} is already void")
+        raise Conflict("this entry is already crossed out")
     if txn.offset_of_id is not None:
         raise RuleViolation(
-            "adjustment", "this belongs to an entry already in your balance; void the entry instead"
+            "adjustment",
+            "this belongs to an entry already in your balance; cross out the entry instead",
         )
     if txn.template is T.spend and _refunded(session, user_id, txn.id):
-        raise RuleViolation("refund", "void this spend's refunds first")
+        raise RuleViolation("refund", "cross out this spend's refunds first")
     # An archived account holds zero (I9); voiding into it would change that.
     account_ids = session.scalars(
         select(Posting.account_id).where(Posting.transaction_id == txn.id)

@@ -1,4 +1,4 @@
-// Filling the add sheet from an existing transaction: "Void and enter again" and "Refund…".
+// Filling the add sheet from an existing transaction: "Fix and enter again" and "Refund…".
 // Same rules as web/src/EditTransaction.tsx presetFrom.
 import { router } from "expo-router";
 
@@ -7,6 +7,7 @@ import type { Txn } from "./api";
 import type { Book } from "./book";
 import { accountsOf } from "./startPicks";
 import { TEMPLATES } from "./templates";
+import { dateText } from "./words";
 
 export type Preset = {
   template?: string;
@@ -23,7 +24,7 @@ export type Preset = {
 };
 
 /** How a spend is named where a refund points at it. */
-export const spendLabel = (t: Txn) => `${t.memo || "a spend"} (${t.amount.display}, ${t.occurred_on})`;
+export const spendLabel = (t: Txn) => `${t.memo || "a spend"} (${t.amount.display}, ${dateText(t.occurred_on)})`;
 
 export function refundOfPreset(id: string | null, book: Book): Preset["refundOf"] {
   const spend = id ? book.transactions.find((t) => t.id === id) : undefined;
