@@ -13,7 +13,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
-import { billLine, cardWords } from "@/lib/words";
+import { billLine, budgetLeft, cardWords } from "@/lib/words";
 
 function monthOnly(isoDate: string): string {
   // "2026-12-01" → "December". Built from the parts so the phone's timezone can't shift it.
@@ -166,7 +166,7 @@ export default function OverviewScreen() {
             {over.length > 0 && (
               <Group>
                 {over.map((b, i) => (
-                  <Row key={b.id} first={i === 0} label={`${b.category_name} · over budget`} detail={`Left ${b.left.display}`} onPress={() => router.push("/budgets")} />
+                  <Row key={b.id} first={i === 0} label={`${b.category_name} · over budget`} detail={budgetLeft(b.left)} onPress={() => router.push("/budgets")} />
                 ))}
               </Group>
             )}

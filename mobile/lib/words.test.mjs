@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askFor, billLine, cardWords, dateText, thenStanding, underParents } from "./words.ts";
+import { askFor, billLine, budgetLeft, cardWords, dateText, thenStanding, underParents } from "./words.ts";
 
 test("dateText names the month and always says the year", () => {
   assert.equal(dateText("2027-01-02"), "Jan 2, 2027");
@@ -37,4 +37,10 @@ test("billLine never warns about a statement that is paid", () => {
 test("underParents lists a subcategory once, under its parent; alone if the parent is not there", () => {
   const list = [{ id: "food", parent_id: null }, { id: "kids", parent_id: null }, { id: "school", parent_id: "kids" }, { id: "vet", parent_id: "pets" }];
   assert.deepEqual(underParents(list).map((r) => [r.item.id, r.under]), [["food", false], ["kids", false], ["school", true], ["vet", false]]);
+});
+
+test("a budget says how far over it is, not a negative left", () => {
+  assert.equal(budgetLeft({ minor: 2000, display: "$20.00" }), "Left $20.00");
+  assert.equal(budgetLeft({ minor: 0, display: "$0.00" }), "Left $0.00");
+  assert.equal(budgetLeft({ minor: -5589, display: "-$55.89" }), "$55.89 over");
 });

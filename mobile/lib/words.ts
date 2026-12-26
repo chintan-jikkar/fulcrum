@@ -51,3 +51,8 @@ export function underParents<T extends { id: string; parent_id: string | null }>
     .filter((k) => !isUnder(k))
     .flatMap((k) => [{ item: k, under: false }, ...list.filter((s) => s.parent_id === k.id).map((item) => ({ item, under: true }))]);
 }
+
+/** What is left of a budget: "Left $20.00", or "$55.89 over" once it is overspent. */
+export function budgetLeft(left: Shown): string {
+  return left.minor < 0 ? `${noSign(left)} over` : `Left ${left.display}`;
+}

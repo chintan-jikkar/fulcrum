@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
   facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
   fact: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  btn: { flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
+  btn: { justifyContent: "center", flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
 });
