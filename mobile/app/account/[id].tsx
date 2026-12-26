@@ -57,7 +57,8 @@ export default function AccountScreen() {
         ["Limit", credit.limit?.display ?? "Not set"],
         ...(credit.available ? ([["Available", credit.available.display]] as [string, string][]) : []),
         ...(credit.utilization_display ? ([["Used", credit.utilization_display]] as [string, string][]) : []),
-        ...(credit.next_due_on
+        // Nothing owed, nothing due: a date there only teaches people to ignore dates.
+        ...(credit.next_due_on && account.balance.minor > 0
           ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${dateText(credit.next_due_on)}`]] as [string, string][])
           : []),
         ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
@@ -75,8 +76,8 @@ export default function AccountScreen() {
           {account.last4 ? ` ••${account.last4}` : ""}
           {account.is_active ? "" : " · archived"}
         </Text>
-        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{account.balance.display}</Text>
-        <Text style={{ color: c.muted, fontSize: 14 }}>{isCard ? "owed" : "balance"}</Text>
+        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{isCard ? account.balance.display.replace(/^-/, "") : account.balance.display}</Text>
+        <Text style={{ color: c.muted, fontSize: 14 }}>{!isCard ? "balance" : account.balance.minor < 0 ? "in credit: the bank owes you this" : "owed"}</Text>
       </View>
 
       {facts.length > 0 && (
@@ -93,6 +94,16 @@ export default function AccountScreen() {
       {account.is_active && (
         <View style={styles.actions}>
           <Btn label={account.subtype === "cash" ? "Correct balance" : "Match my bank"} c={c} onPress={() => router.push({ pathname: "/match", params: { id } })} />
+        </View>
+      )}
+
+      {isCard && account.is_active && account.balance.minor > 0 && (
+        <View style={styles.actions}>
+          <Btn
+            label={`Pay all ${account.balance.display}`}
+            c={c}
+            onPress={() => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined, amount: account.balance.display.replace(/[^0-9.]/g, "") })}
+          />
         </View>
       )}
 

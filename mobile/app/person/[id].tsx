@@ -3,12 +3,13 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
 import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, Group, SectionTitle } from "@/components/ui";
 import { type FriendLedger, get, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { oweText } from "@/lib/oweText";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
 import { dayLabel, METHOD_LABEL, templateIcon, templateLabel } from "@/lib/txn";
@@ -48,8 +49,8 @@ function Person({ id }: { id: string }) {
   }, [load, book]);
 
   const name = ledger?.name ?? book?.people.find((p) => p.id === id)?.name ?? "";
-  const pos = book?.summary.friends.find((f) => f.counterparty_id === id);
   const minor = ledger?.position.minor ?? 0;
+  const bare = ledger?.position.display.replace(/^-/, "") ?? ""; // the words carry the sign
   const contact = book?.people.find((p) => p.id === id)?.contact ?? null;
 
   // Rename, contact and removal. The system's own prompts, so a change cannot be sent twice.
@@ -111,8 +112,8 @@ function Person({ id }: { id: string }) {
                 {minor === 0
                   ? "Settled up"
                   : minor > 0
-                    ? `${name} owes you ${pos?.amount.display ?? ""}`
-                    : `You owe ${name} ${pos?.amount.display ?? ""}`}
+                    ? `${name} owes you ${bare}`
+                    : `You owe ${name} ${bare}`}
               </Text>
             </View>
 
@@ -130,6 +131,15 @@ function Person({ id }: { id: string }) {
               ))}
             </View>
 
+            {minor !== 0 && (
+              <>
+                <Button
+                  label={minor > 0 ? `They repaid all ${bare}` : `Repay all ${bare}`}
+                  onPress={() => openAdd({ template: minor > 0 ? "friend_repay" : "repay_friend", person: id, amount: bare.replace(/[^0-9.]/g, "") })}
+                />
+                <Button label={minor > 0 ? "Send what they owe" : "Send what you owe"} onPress={() => Share.share({ message: oweText(ledger.position, ledger.rows) ?? "" }).catch(() => {})} />
+              </>
+            )}
             <Button label="Add what was already owed" onPress={() => router.push({ pathname: "/person-opening", params: { id } })} />
 
             <SectionTitle>History</SectionTitle>
