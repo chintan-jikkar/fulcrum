@@ -191,7 +191,7 @@ class SplitUnits(BaseModel):
 class SplitItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    amount_minor: StrictInt
+    amount_minor: StrictInt | None  # null: the rest of the bill
     my_units: StrictInt = 0
     units: list[SplitUnits]
 
@@ -199,7 +199,7 @@ class SplitItem(BaseModel):
 class SplitIn(_WithMethod):
     funding_id: uuid.UUID
     category_id: uuid.UUID
-    items: list[SplitItem]
+    items: list[SplitItem] = Field(max_length=20)
     preview: bool = False  # true: work the shares out and write nothing
 
 

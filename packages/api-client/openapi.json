@@ -3208,6 +3208,7 @@
             "items": {
               "$ref": "#/components/schemas/SplitItem"
             },
+            "maxItems": 20,
             "title": "Items",
             "type": "array"
           },
@@ -3251,8 +3252,15 @@
         "additionalProperties": false,
         "properties": {
           "amount_minor": {
-            "title": "Amount Minor",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
           },
           "my_units": {
             "default": 0,

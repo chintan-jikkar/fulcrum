@@ -1,7 +1,11 @@
 """Splitting a bill (D-078): your share is a spend, each friend's share a lend on the same
 funding account (§4 notes). Shared items are split by units; the rest of the bill is yours."""
 
+from fractions import Fraction
+
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from app.services.ledger import RuleViolation
 from app.services.split import Item, allocate
@@ -49,6 +53,74 @@ def test_allocate_adds_up_across_items() -> None:
 def test_allocate_refuses_what_cannot_be_split(total: int, items: list[Item]) -> None:
     with pytest.raises(RuleViolation):
         allocate(total, items)
+
+
+def test_allocate_the_rest_of_a_grocery_bill_with_a_crate_and_something_only_mine() -> None:
+    # $96.41. An $18.00 crate: Wes 2 shares, Jonah 1, me none: 1200 and 600. $22.50 only mine.
+    # The rest is 9641 - 1800 - 2250 = 5591, four ways: 5591 // 4 = 1397 each, I keep 3 cents.
+    crate = Item(1800, my_units=0, units={"w": 2, "j": 1})
+    only_mine = Item(2250, my_units=1, units={})
+    rest = Item(None, my_units=1, units={"w": 1, "j": 1, "p": 1})
+
+    for items in ([crate, only_mine, rest], [rest, only_mine, crate]):  # order changes nothing
+        mine, theirs = allocate(9641, items)
+
+        assert theirs == {"w": 1200 + 1397, "j": 600 + 1397, "p": 1397}
+        assert mine == 9641 - 5991 == 3650
+
+
+def test_allocate_the_rest_of_a_dinner_after_the_drinks() -> None:
+    # $382.14, of which drinks $76.80 five ways: 7680 // 5 = 1536 each (me and a, b, c, d).
+    # The rest is 38214 - 7680 = 30534, six ways (e too): 30534 // 6 = 5089 each, exactly.
+    # a to d: 1536 + 5089 = 6625. e: 5089. Me: 38214 - 4 * 6625 - 5089 = 6625.
+    drinks = Item(7680, my_units=1, units=dict.fromkeys("abcd", 1))
+    rest = Item(None, my_units=1, units=dict.fromkeys("abcde", 1))
+
+    mine, theirs = allocate(38214, [drinks, rest])
+
+    assert theirs == {"a": 6625, "b": 6625, "c": 6625, "d": 6625, "e": 5089}
+    assert mine == 6625
+
+
+@pytest.mark.parametrize(
+    ("total", "items"),
+    [
+        (1000, [Item(None, 1, {"a": 1}), Item(None, 1, {"a": 1})]),  # two rests
+        (1000, [Item(1000, 1, {"a": 1}), Item(None, 1, {"a": 1})]),  # nothing left
+        (1000, [Item(1200, 1, {"a": 1}), Item(None, 1, {"a": 1})]),  # less than nothing
+        (1000, [Item(500, 0, {}), Item(None, 1, {"a": 1})]),  # nobody had it
+        (1000, [Item(None, 1, {})]),  # no friend anywhere
+    ],
+)
+def test_allocate_refuses_a_rest_that_cannot_be_split(total: int, items: list[Item]) -> None:
+    with pytest.raises(RuleViolation):
+        allocate(total, items)
+
+
+@given(
+    parts=st.lists(
+        st.tuples(
+            st.integers(1, 10**9),
+            st.integers(0, 9),
+            st.dictionaries(st.sampled_from("abcd"), st.integers(1, 9)),
+        ).filter(lambda p: p[1] or p[2]),
+        max_size=5,
+    ),
+    rest=st.integers(1, 10**9),
+    mine=st.integers(0, 9),
+    friends=st.dictionaries(st.sampled_from("abcd"), st.integers(1, 9), min_size=1),
+)
+def test_shares_add_up_to_the_bill_and_no_friend_pays_a_cent_too_much(
+    parts: list[tuple[int, int, dict[str, int]]], rest: int, mine: int, friends: dict[str, int]
+) -> None:
+    total = rest + sum(n for n, _, _ in parts)
+    my_share, theirs = allocate(total, [Item(None, mine, friends), *(Item(*p) for p in parts)])
+
+    assert my_share + sum(theirs.values()) == total
+    everything = [(rest, mine, friends), *parts]
+    for who, share in theirs.items():
+        exact = sum(Fraction(n * u.get(who, 0), m + sum(u.values())) for n, m, u in everything)
+        assert exact - len(everything) < share <= exact
 
 
 # --- Over HTTP --------------------------------------------------------------------------------
@@ -157,4 +229,45 @@ def test_a_split_with_someone_elses_person_is_404_and_writes_nothing(
     r = me.post_raw("/transactions/split", **_body(me, card, t, theirs, food))
 
     assert r.status_code == 404
+    assert me.get("/transactions") == []
+
+
+def test_a_rest_and_an_only_mine_item_preview_what_is_written(me: Caller) -> None:
+    card, t, a, food = _setup(me)
+    body = _body(me, card, t, a, food)
+    body["items"] = [
+        {"amount_minor": None, "my_units": 1, "units": [{"counterparty_id": t, "units": 1}]},
+        {"amount_minor": 1800, "my_units": 0, "units": [{"counterparty_id": a, "units": 1}]},
+        {"amount_minor": 2250, "my_units": 1, "units": []},
+    ]
+
+    preview = me.post_raw("/transactions/split", **{**body, "preview": True}).json()
+    r = me.post_raw("/transactions/split", **body)
+
+    assert r.status_code == 201, r.text
+    out = r.json()
+    assert (out["mine"], out["shares"]) == (preview["mine"], preview["shares"])
+    # rest: 10000 - 1800 - 2250 = 5950, two ways: 2975
+    assert sorted((x["template"], x["amount"]["minor"]) for x in me.get("/transactions")) == [
+        ("lend", 1800),
+        ("lend", 2975),
+        ("spend", 5225),
+    ]
+
+
+@pytest.mark.parametrize("case", ["two rests", "nothing left", "nobody", "too many"])
+def test_refused_parts_write_nothing(me: Caller, case: str) -> None:
+    card, t, a, food = _setup(me)
+    friend = [{"counterparty_id": t, "units": 1}]
+    rest = {"amount_minor": None, "my_units": 1, "units": friend}
+    items = {
+        "two rests": [rest, rest],
+        "nothing left": [rest, {"amount_minor": 10000, "my_units": 1, "units": []}],
+        "nobody": [rest, {"amount_minor": 100, "my_units": 0, "units": []}],
+        "too many": [{"amount_minor": 1, "my_units": 0, "units": friend}] * 21,
+    }[case]
+
+    r = me.post_raw("/transactions/split", **_body(me, card, t, a, food, items=items))
+
+    assert r.status_code == 422, r.text
     assert me.get("/transactions") == []

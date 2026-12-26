@@ -2547,7 +2547,7 @@ export interface components {
         /** SplitItem */
         SplitItem: {
             /** Amount Minor */
-            amount_minor: number;
+            amount_minor: number | null;
             /**
              * My Units
              * @default 0

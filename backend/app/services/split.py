@@ -1,8 +1,8 @@
 """Splitting a bill between you and friends (D-078).
 
 A bill of `total` cents has shared items, each split by units ("12 cases of water: 2 for Tara,
-3 for Avi, the rest mine"). Everything not in a shared item is yours. Your share becomes a
-`spend`; each friend's share becomes a `lend` on the same funding account (CLAUDE.md §4 notes:
+3 for Avi, the rest mine"). One item may be "the rest of the bill"; without one, everything not
+in a shared item is yours. Your share becomes a `spend`; each friend's share becomes a `lend` on the same funding account (CLAUDE.md §4 notes:
 that is how bill-splitting works), so only your share counts as spending.
 
 Rounding: a friend's share of an item is rounded down to the cent, and the payer keeps the
@@ -26,7 +26,7 @@ from app.services.ledger import RuleViolation
 
 @dataclass(frozen=True)
 class Item:
-    amount_minor: int
+    amount_minor: int | None  # None: the rest of the bill, total minus the other items
     my_units: int
     units: Mapping[Any, int]  # friend (a counterparty id; any key in tests) -> their units
 
@@ -37,22 +37,32 @@ def allocate(total: int, items: Sequence[Item]) -> tuple[int, dict[Any, int]]:
         raise RuleViolation("split", "the bill must be a positive amount")
     if not items:
         raise RuleViolation("split", "add at least one shared item")
+    given = [i.amount_minor for i in items if i.amount_minor is not None]
+    if any(type(n) is not int or n <= 0 for n in given):
+        raise RuleViolation("split", "each item needs a positive amount")
+    rests = len(items) - len(given)
+    if rests > 1:
+        raise RuleViolation("split", 'only one item can be "the rest of the bill"')
+    rest = total - sum(given)
+    if rests and rest <= 0:
+        raise RuleViolation("split", "there is nothing left for the rest of the bill")
+    if rest < 0:
+        raise RuleViolation("split", "the shared items cost more than the bill")
     theirs: dict[Any, int] = {}
     for item in items:
-        if type(item.amount_minor) is not int or item.amount_minor <= 0:
-            raise RuleViolation("split", "each item needs a positive amount")
-        if not item.units:
-            raise RuleViolation("split", "each item needs at least one friend")
         counts = [item.my_units, *item.units.values()]
         if any(type(n) is not int or n < 0 for n in counts) or any(
             n <= 0 for n in item.units.values()
         ):
             raise RuleViolation("split", "units must be whole numbers, at least 1 for a friend")
         whole = sum(counts)
+        if not whole:
+            raise RuleViolation("split", "each item needs someone who had it")
+        amount = rest if item.amount_minor is None else item.amount_minor
         for friend, n in item.units.items():
-            theirs[friend] = theirs.get(friend, 0) + item.amount_minor * n // whole
-    if sum(i.amount_minor for i in items) > total:
-        raise RuleViolation("split", "the shared items cost more than the bill")
+            theirs[friend] = theirs.get(friend, 0) + amount * n // whole
+    if not theirs:
+        raise RuleViolation("split", "a split needs at least one friend")
     return total - sum(theirs.values()), theirs
 
 

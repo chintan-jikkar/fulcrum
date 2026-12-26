@@ -145,6 +145,7 @@ Status: **LOCKED** (ledger core; see CLAUDE.md §0 for the change protocol) · *
 - **D-122 · 2026-12-26 · DEFAULT** — Amends D-113: on an entry opened filled in, or once the user has picked an account or category, changing the type keeps what still fits and asks for the rest; last-used picks only fill an untouched new entry. Reason: second simulated study, a correction moved a cash loan onto a credit card unnoticed.
 - **D-123 · 2026-12-26 · DEFAULT** — A receipt across several categories is one ordinary `spend` per part (same account, date, memo, method), written in one database transaction; the last part may be "the rest", worked out in Python. Reason: no new table, column or template, and reports, voids and edits already work per entry.
 - **D-124 · 2026-12-26 · DEFAULT** — A statement line that says money moved and names exactly one of the user's own bank or card accounts is suggested as a transfer or card payment, not spending. Reason: left as a spend it counts twice (`docs/USER_STUDY.md`, second study). It is only a suggestion; a category used before for the same words wins.
+- **D-125 · 2026-12-26 · DEFAULT** — Amends D-078: one item of a split may be "the rest of the bill" (null amount, worked out in Python), an item may be only the payer's, and the phone app takes parts shared differently and a date. Rounding is unchanged; at most 20 items. Reason: people splitting real bills had to do the sums themselves and could not choose a date.
 
 ---
 
