@@ -18,10 +18,10 @@ const ASK: Record<string, string> = {
 /** What to say when the account field with this label is still empty. */
 export const askFor = (label: string) => ASK[label] ?? "Choose an account";
 
-/** Where you two stood after an entry: "then you owed $12.00". The words carry the sign. */
+/** Where you two stood after an entry: "you owed $12.00". The words carry the sign. */
 export function thenStanding(minor: number, display: string): string {
   const amount = display.replace(/^-/, "");
-  if (minor > 0) return `then they owed you ${amount}`;
-  if (minor < 0) return `then you owed ${amount}`;
-  return "then settled up";
+  if (minor > 0) return `they owed ${amount}`;
+  if (minor < 0) return `you owed ${amount}`;
+  return "settled up";
 }

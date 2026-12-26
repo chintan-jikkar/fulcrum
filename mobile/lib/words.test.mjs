@@ -15,7 +15,7 @@ test("askFor reads as a sentence for every account field", () => {
 });
 
 test("thenStanding says who owed whom, with no minus sign", () => {
-  assert.equal(thenStanding(-12000, "-$120.00"), "then you owed $120.00");
-  assert.equal(thenStanding(4000, "$40.00"), "then they owed you $40.00");
-  assert.equal(thenStanding(0, "$0.00"), "then settled up");
+  assert.equal(thenStanding(-12000, "-$120.00"), "you owed $120.00");
+  assert.equal(thenStanding(4000, "$40.00"), "they owed $40.00");
+  assert.equal(thenStanding(0, "$0.00"), "settled up");
 });

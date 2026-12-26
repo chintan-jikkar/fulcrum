@@ -9,21 +9,20 @@ Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffo
 **Saved:** 2026-12-25, branch `next-features`. Commits are on this Mac only; nothing is pushed.
 
 ### Done (all committed)
-- Study items 1 to 8 in `USER_STUDY.md` (D-112 to D-118).
-- Hold + for Spend or Income, calmer Overview, This month screen, half-typed entries offered back.
-- Smooth + animations (`20e02d3`).
+- All nine "before anyone else tries it" items in `USER_STUDY.md` (D-112 to D-119).
+- Hold + for Spend or Income, calmer Overview, This month screen, half-typed entries offered back, smooth + animations.
+- Plain words, written-out dates, Cheque (D-119, migration 0011). The website is frozen (D-084) and got only the Cheque label.
+- 936 server tests and 90 app tests pass; the changed screens were seen on the simulator.
 
-### In progress: study item 9, confusing words (D-119)
-- "Void" becomes "Cross out" / "Crossed out", in the app and server messages. The API path and database keep `void`.
-- "Choose into" becomes a sentence for each field; `after: -$120.00` becomes "then you owed $120.00".
-- Raw dates like 2027-01-02 become "Jan 2, 2027".
-- Payment method "Other" becomes "Another way"; the date chip "Other…" becomes "Another day".
-- Payment method `cheque`: migration 0011, `PaymentMethod`, CLAUDE.md §3 (LOCKED, so D-119 must say "supersedes").
-- New helpers go in `mobile/lib/words.ts`; its test is `words.test.mjs`.
+### In progress
+- Nothing half-finished.
 
 ### Known and open
 - The first Add after an app restart sometimes waits about 3 seconds. The app is idle meanwhile, it is not the keyboard, cause unknown. Check on a real iPhone.
 - Not tried: real iPhone, VoiceOver, Reduce Motion, a bill due or payday under Needs attention.
+
+- The owner's demo database `fulcrum` is still at migration 0009. Back it up, then upgrade to 0011, before running the current server on it; ask the owner first.
+- The simulator runs on a throwaway database, `balcheck`, with sample data. It can be dropped.
 
 ### Waiting on the owner
 - Free iPhone install: about 20 GB free disk, then their own Apple sign-in in Xcode.
@@ -32,7 +31,6 @@ Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffo
 
 ### Next
 "Next" and "Later" in `USER_STUDY.md`; widgets, more alerts, optional location; older iOS check.
-- The website is frozen (D-084): there it gets only the Cheque label, not the new words.
 
 ## Where we are
 
