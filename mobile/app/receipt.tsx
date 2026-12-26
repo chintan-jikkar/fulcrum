@@ -135,8 +135,10 @@ function ReceiptForm({ book }: { book: Book }) {
           <View key={r.id}>
             <SectionTitle>{rest ? `Part ${i + 1}: the rest` : `Part ${i + 1}`}</SectionTitle>
             <ChipWrap>
-              {categories.map((k) => (
-                <Chip key={k.id} label={k.label} on={r.category === k.id} onPress={() => setRow(r.id, { category: k.id })} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
+              {/* Once picked, only the pick stays, so a long receipt fits; tap it to choose again.
+                  A category another part has is not offered: the server refuses it twice. */}
+              {categories.filter((k) => (r.category ? k.id === r.category : rows.every((x) => x.category !== k.id))).map((k) => (
+                <Chip key={k.id} label={k.label} on={r.category === k.id} onPress={() => setRow(r.id, { category: r.category ? "" : k.id })} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
               ))}
             </ChipWrap>
             {!rest && (
