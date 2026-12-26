@@ -351,6 +351,34 @@ def test_match_refusals(me: Caller, them: Caller, engine: Engine) -> None:
     assert stored(engine, them) == []
 
 
+def test_the_difference_is_told_before_it_is_written(me: Caller, engine: Engine) -> None:
+    checking = me.account("Checking", "bank", opening=363018)
+    card = me.account("Amex", "credit_card", opening=20000)
+
+    def told(account: str, minor: int) -> tuple[int, int]:
+        r = me.post_raw(f"/accounts/{account}/balance/check", balance_minor=minor)
+        assert r.status_code == 200, r.text
+        return r.json()["now"]["minor"], r.json()["change"]["minor"]
+
+    assert told(checking, 366733) == (363018, 3715)  # 3667.33 - 3630.18
+    assert told(checking, 363018) == (363018, 0)
+    # A card speaks of what is owed: 250.00 - 200.00, and 50.00 in credit.
+    assert told(card, 25000) == (20000, 5000)
+    assert told(card, -5000) == (20000, -25000)
+    assert stored(engine, me, template="adjustment") == []
+    match(me, checking, 366733)
+    assert told(checking, 366733) == (366733, 0)
+
+
+def test_the_check_refuses_what_the_match_would(me: Caller, them: Caller) -> None:
+    checking = me.account("Checking", "bank")
+    url = f"/accounts/{checking}/balance/check"
+    assert them.post_raw(url, balance_minor=5).status_code == 404
+    assert me.post_raw(url, balance_minor=2**63).status_code == 422
+    me.post_raw(f"/accounts/{checking}/archive")
+    assert me.post_raw(url, balance_minor=5).status_code == 422
+
+
 def test_match_replay_writes_once(me: Caller, engine: Engine) -> None:
     checking = me.account("Checking", "bank", opening=21200)
     headers = {"X-Test-User": str(me.uid), "Idempotency-Key": str(uuid.uuid4())}

@@ -18,6 +18,12 @@ export function shortDay(iso: string): string {
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** "2026-12-20" → the day before, as "2026-12-19". Calendar arithmetic, not money. */
+export function dayBefore(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 /** "You set Checking's balance on Dec 25, after this date." `after` says what came before. */
 export function typedText(typed: Typed[], after = "after this date"): string {
   const said = typed.map((t, i) => `${t.name}'s${i ? "" : " balance"} on ${shortDay(t.on)}`);

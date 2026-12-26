@@ -18,7 +18,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models.ledger import PaymentMethod, Transaction
+from app.models.ledger import Category, PaymentMethod, Transaction, TransactionTemplate
+from app.money import display
 from app.services import ledger
 from app.services.ledger import RuleViolation
 
@@ -99,3 +100,68 @@ def split(
                 )
             )
     return written
+
+
+# One receipt across several categories: one ordinary spend per part, no new shape in the books.
+
+
+def parts(total: int, amounts: Sequence[int | None]) -> list[int]:
+    """Each part in cents, adding up to `total` exactly. At most one None: "the rest"."""
+    if len(amounts) < 2:
+        raise RuleViolation("receipt", "a receipt needs at least two parts")
+    given = [n for n in amounts if n is not None]
+    if any(type(n) is not int or n <= 0 for n in given):
+        raise RuleViolation("receipt", "each part needs a positive amount")
+    rests = len(amounts) - len(given)
+    if rests > 1:
+        raise RuleViolation("receipt", 'only one part can be "the rest"')
+    rest = total - sum(given)
+    if not rests and rest:
+        raise RuleViolation(
+            "receipt",
+            f"the parts add up to {display(sum(given))}, but the receipt is {display(total)}",
+        )
+    if rest < 0:
+        raise RuleViolation("receipt", "the parts add up to more than the receipt")
+    if rests and not rest:
+        raise RuleViolation("receipt", "there is nothing left for the last part")
+    return [rest if n is None else n for n in amounts]
+
+
+def receipt_categories(
+    session: Session, user_id: uuid.UUID, ids: Sequence[uuid.UUID]
+) -> list[Category]:
+    """The parts' categories, checked as a spend would check them, so a preview refuses what
+    saving would."""
+    if len(set(ids)) != len(ids):
+        raise RuleViolation("receipt", "a category appears twice; put it in one part")
+    return [ledger._category(session, user_id, i, TransactionTemplate.spend) for i in ids]
+
+
+def receipt(
+    session: Session,
+    user_id: uuid.UUID,
+    *,
+    amount_minor: int,
+    occurred_on: date,
+    funding_id: uuid.UUID,
+    lines: Sequence[tuple[uuid.UUID, int | None]],  # (category, amount or "the rest")
+    memo: str = "",
+    method: PaymentMethod | None = None,
+) -> list[Transaction]:
+    """Write the receipt in the caller's transaction, a spend per part. Any failure rolls the
+    whole receipt back."""
+    amounts = parts(amount_minor, [n for _, n in lines])
+    return [
+        ledger.spend(
+            session,
+            user_id,
+            funding_id=funding_id,
+            amount_minor=amount,
+            category_id=category_id,
+            occurred_on=occurred_on,
+            memo=memo,
+            method=method,
+        )
+        for (category_id, _), amount in zip(lines, amounts, strict=True)
+    ]

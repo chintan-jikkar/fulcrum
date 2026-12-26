@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -261,6 +261,63 @@ def split_bill(
     return idempotent(engine, user_id, key, request_id(request, body), work)
 
 
+# --- One receipt, several categories (D-123) --------------------------------------------------
+
+
+class ReceiptPart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category_id: uuid.UUID
+    amount_minor: StrictInt | None  # null: the rest of the receipt
+
+
+class ReceiptIn(_WithMethod):
+    funding_id: uuid.UUID
+    parts: list[ReceiptPart] = Field(max_length=20)
+    preview: bool = False  # true: work the parts out and write nothing
+
+
+class ReceiptShare(BaseModel):
+    category_id: uuid.UUID
+    name: str
+    amount: Money
+
+
+class ReceiptOut(BaseModel):
+    parts: list[ReceiptShare]
+    transaction_ids: list[uuid.UUID]  # empty for a preview
+
+
+@router.post("/receipt", status_code=201, response_model=ReceiptOut)
+def receipt(
+    body: ReceiptIn, request: Request, user_id: UserId, engine: Db, key: IdempotencyKeyHeader
+) -> JSONResponse:
+    """One receipt across several categories: a spend per part on the same account.
+    With preview, answers 200 with the parts and writes nothing."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        lines = [(p.category_id, p.amount_minor) for p in body.parts]
+        amounts = split.parts(body.amount_minor, [n for _, n in lines])
+        categories = split.receipt_categories(s, user_id, [c for c, _ in lines])
+        written = []
+        if not body.preview:
+            fields = body.model_dump(exclude={"parts", "preview", "already_counted"})
+            written = split.receipt(s, user_id, lines=lines, **fields)
+            if body.already_counted:
+                for txn in written:
+                    ledger.mark_already_counted(s, user_id, txn)
+        out = ReceiptOut(
+            parts=[
+                ReceiptShare(category_id=c.id, name=c.name, amount=money(n))
+                for c, n in zip(categories, amounts, strict=True)
+            ],
+            transaction_ids=[t.id for t in written],
+        )
+        return (200 if body.preview else 201), out.model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
 # --- The list -------------------------------------------------------------------------------
 
 
@@ -377,7 +434,7 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
 
 
 # --- Editing (D-081) -------------------------------------------------------------------------
-# Registered last so the fixed paths above (/spend, /split, ...) win over "/{transaction_id}".
+# Registered last so the fixed paths (/spend, /split, /receipt, ...) win over "/{transaction_id}".
 
 
 class TransactionEdit(BaseModel):

@@ -1,12 +1,13 @@
 // "Match my bank" (D-112): type what the account says now; the server records the difference as a
-// correction. No maths here.
+// correction, after showing it. No maths here.
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef } from "react";
+import { Alert } from "react-native";
 
 import { Field, FormSheet, Note, useSubmit } from "@/components/Form";
 import { Group, Loading, SectionTitle } from "@/components/ui";
 import { toSignedMinor } from "@/lib/amount";
-import { post } from "@/lib/api";
+import { post, type Schemas } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 
 export default function MatchScreen() {
@@ -29,6 +30,23 @@ export default function MatchScreen() {
     run(async () => {
       const minor = toSignedMinor(text.current);
       if (minor === null) return setError("Enter an amount like 1500.00, or -20.00 if below zero.");
+      // The server says the difference first, so a slip of the finger shows before it is saved.
+      const { now, change } = await post<Schemas["BalanceCheck"]>(`/accounts/${id}/balance/check`, { balance_minor: minor });
+      if (change.minor === 0) {
+        Alert.alert("It already matches", `Fulcrum has ${now.display} too. Nothing to correct.`);
+        return router.back();
+      }
+      const yes = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          `Correct by ${change.minor > 0 ? "+" : ""}${change.display}?`,
+          `Fulcrum has ${now.display}${account.subtype === "credit_card" ? " owed" : ""}. If an entry is missing, adding it is better than a correction.`,
+          [
+            { text: "Go back", style: "cancel", onPress: () => resolve(false) },
+            { text: "Correct it", onPress: () => resolve(true) },
+          ],
+        ),
+      );
+      if (!yes) return;
       await post(`/accounts/${id}/balance`, { balance_minor: minor });
       await refreshBook();
       router.back();

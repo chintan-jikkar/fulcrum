@@ -88,6 +88,7 @@ function RootLayoutNav() {
           />
           <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="split" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="receipt" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
           <Stack.Screen name="person-opening" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />

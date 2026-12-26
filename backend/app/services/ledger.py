@@ -882,16 +882,15 @@ def mark_already_counted(session: Session, user_id: uuid.UUID, txn: Transaction)
             )
 
 
-def match_balance(
+def match_change(
     session: Session,
     user_id: uuid.UUID,
     account_id: uuid.UUID,
     *,
     balance_minor: int,  # what the screen shows: the balance, or what a card owes
     today: date,
-) -> Account:
-    """Record the difference between `balance_minor` and today's balance as one adjustment
-    dated today; no difference, no transaction."""
+) -> tuple[Account, int]:
+    """What `match_balance` would post on the account; writes nothing."""
     if type(balance_minor) is not int or abs(balance_minor) > MAX_MINOR:
         raise RuleViolation("I3", "the balance is out of range")
     acct = _account(
@@ -901,6 +900,22 @@ def match_balance(
     change = target - balance_raw(session, user_id, account_id, today)
     if abs(change) > MAX_MINOR:
         raise RuleViolation("I3", "the difference from the current balance is out of range")
+    return acct, change
+
+
+def match_balance(
+    session: Session,
+    user_id: uuid.UUID,
+    account_id: uuid.UUID,
+    *,
+    balance_minor: int,
+    today: date,
+) -> Account:
+    """Record the difference between `balance_minor` and today's balance as one adjustment
+    dated today; no difference, no transaction."""
+    acct, change = match_change(
+        session, user_id, account_id, balance_minor=balance_minor, today=today
+    )
     if change:
         outside = _outside(session, user_id, Sub.opening)
         _write(session, user_id, T.adjustment, today, [(acct, change), (outside, -change)])

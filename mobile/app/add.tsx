@@ -18,7 +18,7 @@ import {
 
 import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
-import { shortDay } from "@/lib/alreadyCounted";
+import { dayBefore, shortDay } from "@/lib/alreadyCounted";
 import { toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { confirmOdd } from "@/lib/confirmOdd";
@@ -35,13 +35,6 @@ import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { matchCard, readTap } from "@/lib/walletTap";
 import { askFor } from "@/lib/words";
-
-/** "2026-12-20" → the day before, as "2026-12-19". Calendar arithmetic, not money. */
-function dayBefore(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d - 1));
-  return t.toISOString().slice(0, 10);
-}
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -313,6 +306,17 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
     }
   };
 
+  // Hands what is typed to the receipt screen. This sheet's kept draft goes, so it is not offered
+  // back after the receipt is saved.
+  const toReceipt = () => {
+    recorded.current = true;
+    if (ownsDraft.current) deleteDraft();
+    router.replace({
+      pathname: "/receipt",
+      params: { amount: typed.current.amount, account: a, date: date ?? "", memo: typed.current.memo, method, category },
+    });
+  };
+
   const accountChips = (subtypes: string[], value: string, onPick: (id: string) => void, except?: string) => {
     const list = optionsFor(subtypes, except);
     if (list.length === 0) return <Text style={{ color: c.muted }}>No matching accounts yet.</Text>;
@@ -480,6 +484,11 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
                 <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => { own.current = true; setCategory(k.id); }} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
               ))}
             </ChipWrap>
+            {plain && spec.id === "spend" && (
+              <Pressable accessibilityRole="button" onPress={toReceipt} style={styles.contacts}>
+                <Text style={{ color: c.a, fontSize: 15, fontWeight: "600" }}>Several categories on one receipt</Text>
+              </Pressable>
+            )}
           </>
         )}
 

@@ -272,6 +272,34 @@ def match_balance(
     return idempotent(engine, user_id, key, request_id(request, body), work)
 
 
+class BalanceCheck(BaseModel):
+    now: Money  # as shown today: the balance, or what a card owes
+    change: Money  # what matching would add to that
+
+
+@router.post("/accounts/{account_id}/balance/check", response_model=BalanceCheck)
+def check_balance(
+    account_id: uuid.UUID,
+    body: BalanceIn,
+    request: Request,
+    user_id: UserId,
+    engine: Db,
+    key: IdempotencyKeyHeader,
+) -> JSONResponse:
+    """The difference "Match my bank" would record. Writes nothing."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        today = figures.today(s, user_id)
+        acct, raw = ledger.match_change(
+            s, user_id, account_id, balance_minor=body.balance_minor, today=today
+        )
+        change = -raw if acct.kind is AccountKind.LIABILITY else raw
+        out = BalanceCheck(now=money(body.balance_minor - change), change=money(change))
+        return 200, out.model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
 def _add_archive_route(action: str) -> None:
     def post(
         account_id: uuid.UUID,

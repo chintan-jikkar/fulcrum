@@ -83,6 +83,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{account_id}/balance/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Balance
+         * @description The difference "Match my bank" would record. Writes nothing.
+         */
+        post: operations["check_balance_accounts__account_id__balance_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account_id}/unarchive": {
         parameters: {
             query?: never;
@@ -937,6 +957,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receipt
+         * @description One receipt across several categories: a spend per part on the same account.
+         *     With preview, answers 200 with the parts and writes nothing.
+         */
+        post: operations["receipt_transactions_receipt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/refund": {
         parameters: {
             query?: never;
@@ -1307,6 +1348,11 @@ export interface components {
          * @enum {string}
          */
         AccountSubtype: "cash" | "bank" | "credit_card" | "receivable" | "payable" | "world" | "opening";
+        /** BalanceCheck */
+        BalanceCheck: {
+            change: components["schemas"]["Money"];
+            now: components["schemas"]["Money"];
+        };
         /** BalanceIn */
         BalanceIn: {
             /** Balance Minor */
@@ -2120,6 +2166,67 @@ export interface components {
             /** Withholding Display */
             withholding_display: string;
         };
+        /** ReceiptIn */
+        ReceiptIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Funding Id
+             * Format: uuid
+             */
+            funding_id: string;
+            /**
+             * Memo
+             * @default
+             */
+            memo: string;
+            method?: components["schemas"]["PaymentMethod"] | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Parts */
+            parts: components["schemas"]["ReceiptPart"][];
+            /**
+             * Preview
+             * @default false
+             */
+            preview: boolean;
+        };
+        /** ReceiptOut */
+        ReceiptOut: {
+            /** Parts */
+            parts: components["schemas"]["ReceiptShare"][];
+            /** Transaction Ids */
+            transaction_ids: string[];
+        };
+        /** ReceiptPart */
+        ReceiptPart: {
+            /** Amount Minor */
+            amount_minor: number | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+        };
+        /** ReceiptShare */
+        ReceiptShare: {
+            amount: components["schemas"]["Money"];
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * RecurringCadence
          * @enum {string}
@@ -2832,6 +2939,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_balance_accounts__account_id__balance_check_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceCheck"];
                 };
             };
             /** @description Validation Error */
@@ -4460,6 +4604,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipt_transactions_receipt_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptOut"];
                 };
             };
             /** @description Validation Error */

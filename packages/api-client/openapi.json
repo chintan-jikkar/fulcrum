@@ -333,6 +333,22 @@
         "title": "AccountSubtype",
         "type": "string"
       },
+      "BalanceCheck": {
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "now": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "now",
+          "change"
+        ],
+        "title": "BalanceCheck",
+        "type": "object"
+      },
       "BalanceIn": {
         "additionalProperties": false,
         "properties": {
@@ -2271,6 +2287,141 @@
         "title": "ProfileOut",
         "type": "object"
       },
+      "ReceiptIn": {
+        "additionalProperties": false,
+        "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "funding_id": {
+            "format": "uuid",
+            "title": "Funding Id",
+            "type": "string"
+          },
+          "memo": {
+            "default": "",
+            "title": "Memo",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptPart"
+            },
+            "maxItems": 20,
+            "title": "Parts",
+            "type": "array"
+          },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "occurred_on",
+          "funding_id",
+          "parts"
+        ],
+        "title": "ReceiptIn",
+        "type": "object"
+      },
+      "ReceiptOut": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptShare"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "transaction_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Transaction Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parts",
+          "transaction_ids"
+        ],
+        "title": "ReceiptOut",
+        "type": "object"
+      },
+      "ReceiptPart": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "amount_minor"
+        ],
+        "title": "ReceiptPart",
+        "type": "object"
+      },
+      "ReceiptShare": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "amount"
+        ],
+        "title": "ReceiptShare",
+        "type": "object"
+      },
       "RecurringCadence": {
         "enum": [
           "weekly",
@@ -4096,6 +4247,76 @@
           }
         ],
         "summary": "Match Balance",
+        "tags": [
+          "book"
+        ]
+      }
+    },
+    "/accounts/{account_id}/balance/check": {
+      "post": {
+        "description": "The difference \"Match my bank\" would record. Writes nothing.",
+        "operationId": "check_balance_accounts__account_id__balance_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check Balance",
         "tags": [
           "book"
         ]
@@ -6900,6 +7121,66 @@
           }
         ],
         "summary": "Opening",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/transactions/receipt": {
+      "post": {
+        "description": "One receipt across several categories: a spend per part on the same account.\nWith preview, answers 200 with the parts and writes nothing.",
+        "operationId": "receipt_transactions_receipt_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Receipt",
         "tags": [
           "transactions"
         ]
