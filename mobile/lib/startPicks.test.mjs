@@ -46,9 +46,9 @@ test("two accounts and no history stays empty", () => {
   assert.deepEqual(picks("transfer", []), none);
 });
 
-test("a transfer keeps its direction and never has the same account twice", () => {
-  assert.deepEqual(picks("transfer", [moved("transfer", "sav", "chk")]), { a: "sav", b: "chk", category: "" });
-  assert.deepEqual(picks("transfer", [moved("transfer", "chk", "chk")]), { a: "chk", b: "sav", category: "" });
+test("a transfer never guesses where the money goes, even with one account left to choose", () => {
+  assert.deepEqual(picks("transfer", [moved("transfer", "sav", "chk")]), { a: "sav", b: "", category: "" });
+  assert.deepEqual(picks("transfer", [moved("transfer", "chk", "chk")]), { a: "chk", b: "", category: "" });
 });
 
 test("a card's linked bank wins over the one last used", () => {

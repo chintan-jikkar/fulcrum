@@ -78,7 +78,8 @@ function RootLayoutNav() {
       <Stack>
         <Stack.Protected guard={phase === 'in'}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="month" options={{ title: 'This month', headerBackTitle: 'Overview' }} />
+          <Stack.Screen name="month" options={{ title: 'Money in and out', headerBackTitle: 'Overview' }} />
+          <Stack.Screen name="entries" options={{ title: '', headerBackTitle: 'Back' }} />
           <Stack.Screen
             name="add"
             // The sheet draws its own top bar (app/add.tsx): the system's see-through sheet header

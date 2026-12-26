@@ -189,7 +189,7 @@ export default function OverviewScreen() {
       <View>
         <SectionTitle>More</SectionTitle>
         <Group>
-          <Row first label="Spending" detail={summary.month.expense.display} onPress={() => router.push("/month")} />
+          <Row first label="Money in and out" detail={summary.month.expense.display} onPress={() => router.push("/month")} />
           <Row
             label="Budgets"
             detail={book.budgets.length === 0 ? "Set up" : over.length ? `${over.length} over` : "none over"}

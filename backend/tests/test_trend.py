@@ -1,4 +1,4 @@
-"""Net worth at each month end (A5). Expected figures are worked by hand in the comments."""
+"""Net worth at each month end (A5), and totals between two dates. Worked by hand in the comments."""
 
 from datetime import date
 from typing import Any
@@ -121,3 +121,24 @@ def test_the_trend_marks_big_rises(me: Caller) -> None:
     bank = me.account("Savings", "bank")
     post(me, "opening", 60000, "2026-05-01", account_id=bank)  # May: 101000 -> 160000
     assert [p["big_rise"] for p in me.get("/net-worth/trend")] == [False] * 4 + [True]
+
+
+def test_totals_between_two_dates(me: Caller, api: TestClient, engine: Engine) -> None:
+    history(me)
+    history(Caller(api, engine))  # someone else's, never counted
+
+    def total(start: str, end: str) -> tuple[int, int, dict[str, int]]:
+        t = me.get(f"/totals?start={start}&end={end}")
+        by = {c["name"]: c["total"]["minor"] for c in t["categories"]}
+        return t["expense"]["minor"], t["income"]["minor"], by
+
+    # Feb 5000 + Apr 4000; the voids, the card payment and the loan are not in it.
+    assert total("2026-02-01", "2026-04-30") == (9000, 30000, {"Groceries": 9000, "Salary": 30000})
+    # Both ends count: Feb 1 is out, Feb 28 is in.
+    assert total("2026-02-02", "2026-02-28") == (0, 30000, {"Salary": 30000})
+    assert total("2026-03-01", "2026-03-31") == (0, 0, {})
+    this_month = me.get("/totals?start=2026-05-01&end=2026-05-31")
+    assert this_month == me.get("/summary")["month"]
+    path = "/totals?start=2026-05-02&end=2026-05-01"
+    r = me.api.get(path, headers={"X-Test-User": str(me.uid)})
+    assert r.status_code == 422, r.text

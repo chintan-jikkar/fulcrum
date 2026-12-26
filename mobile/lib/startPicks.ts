@@ -31,7 +31,8 @@ export function startPicks(spec: TemplateSpec, transactions: Txn[], accounts: Ac
   const a = pick(spec.a, [used.a]);
   // Paying a card starts from the bank it is tied to (D-075).
   const tied = spec.id === "card_payment" ? accounts.find((x) => x.id === a)?.credit?.linked_bank_id : undefined;
-  const b = pick(spec.b, [tied, used.b], a);
+  // Which way a transfer goes is never guessed: two people nearly saved it backwards (D-120).
+  const b = spec.id === "transfer" ? "" : pick(spec.b, [tied, used.b], a);
   // A refund's category is not guessed: a wrong one would be saved without being noticed.
   const category = spec.id === "refund" ? "" : (categoryIds.find((id) => id === last?.category?.id) ?? "");
   return { a, b, category };

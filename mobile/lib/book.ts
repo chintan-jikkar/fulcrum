@@ -22,6 +22,10 @@ export type Book = {
   paydays: Period[]; // pay periods, confirmed and estimated
 };
 
+/** The newest entries kept on the phone, the most the server sends at once.
+ *  ponytail: one page; load older ones on scroll when someone gets there. */
+export const MOST_ENTRIES = 1000;
+
 type State = { book: Book | null; error: string | null; loading: boolean };
 
 let state: State = { book: null, error: null, loading: false };
@@ -46,7 +50,7 @@ export async function refreshBook(): Promise<void> {
     const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
-      get<Txn[]>("/transactions"),
+      get<Txn[]>(`/transactions?limit=${MOST_ENTRIES}`),
       get<Category[]>("/categories"),
       get<Person[]>("/counterparties"),
       get<Profile>("/me"),

@@ -1959,6 +1959,7 @@
         "enum": [
           "cash",
           "bank_transfer",
+          "cheque",
           "card",
           "other"
         ],
@@ -6396,6 +6397,65 @@
           }
         ],
         "summary": "Summary",
+        "tags": [
+          "book"
+        ]
+      }
+    },
+    "/totals": {
+      "get": {
+        "description": "Money in and out by category between two dates, both included (\u00a75).",
+        "operationId": "totals_totals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Totals",
         "tags": [
           "book"
         ]

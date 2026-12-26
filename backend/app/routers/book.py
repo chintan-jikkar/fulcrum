@@ -692,6 +692,46 @@ def _merchants(rows: list[tuple[str, int]]) -> list[MerchantTotal]:
     )
 
 
+def _period(s: Session, user_id: uuid.UUID, start: date, end: date) -> MonthSummary:
+    totals = figures.category_totals(s, user_id, start=start, end=end)
+    categories = s.scalars(select(Category).where(Category.id.in_(totals.by_category))).all()
+    return MonthSummary(
+        start=start,
+        end=end,
+        expense=money(totals.expense),
+        income=money(totals.income),
+        categories=sorted(
+            (
+                CategoryTotal(
+                    id=c.id,
+                    name=c.name,
+                    kind=c.kind,
+                    parent_id=c.parent_id,
+                    icon=c.icon,
+                    color=c.color,
+                    total=money(totals.by_category[c.id]),
+                    share_bps=_share(
+                        totals.by_category[c.id],
+                        totals.expense if c.kind is CategoryKind.expense else totals.income,
+                    ),
+                )
+                for c in categories
+            ),
+            key=lambda c: (-c.total.minor, c.name),
+        ),
+        merchants=_merchants(figures.expense_by_memo(s, user_id, start=start, end=end)),
+    )
+
+
+@router.get("/totals")
+def totals(user_id: UserId, engine: Db, start: date, end: date) -> MonthSummary:
+    """Money in and out by category between two dates, both included (§5)."""
+    if start > end:
+        raise ledger.RuleViolation("period", "the first day must not come after the last")
+    with Session(engine) as s:
+        return _period(s, user_id, start, end)
+
+
 @router.get("/summary")
 def summary(user_id: UserId, engine: Db) -> Summary:
     """The dashboard figures as of today in the user's timezone (§5)."""
@@ -699,8 +739,6 @@ def summary(user_id: UserId, engine: Db) -> Summary:
         today = figures.today(s, user_id)
         start, end = month_bounds(today)
         _, total = figures.credit(s, user_id, today)
-        totals = figures.category_totals(s, user_id, start=start, end=end)
-        categories = s.scalars(select(Category).where(Category.id.in_(totals.by_category))).all()
         positions = figures.friend_positions(s, user_id, today)
         people = s.scalars(
             select(Counterparty).where(Counterparty.user_id == user_id).order_by(Counterparty.name)
@@ -715,32 +753,7 @@ def summary(user_id: UserId, engine: Db) -> Summary:
                 utilization_bps=total.utilization_bps,
                 utilization_display=_pct(total.utilization_bps),
             ),
-            month=MonthSummary(
-                start=start,
-                end=end,
-                expense=money(totals.expense),
-                income=money(totals.income),
-                categories=sorted(
-                    (
-                        CategoryTotal(
-                            id=c.id,
-                            name=c.name,
-                            kind=c.kind,
-                            parent_id=c.parent_id,
-                            icon=c.icon,
-                            color=c.color,
-                            total=money(totals.by_category[c.id]),
-                            share_bps=_share(
-                                totals.by_category[c.id],
-                                totals.expense if c.kind is CategoryKind.expense else totals.income,
-                            ),
-                        )
-                        for c in categories
-                    ),
-                    key=lambda c: (-c.total.minor, c.name),
-                ),
-                merchants=_merchants(figures.expense_by_memo(s, user_id, start=start, end=end)),
-            ),
+            month=_period(s, user_id, start, end),
             friends=[
                 FriendPosition(
                     counterparty_id=p.id,
