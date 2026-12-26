@@ -3,9 +3,8 @@
 // Modal, which could cancel the touch still in progress.
 import { router, usePathname } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentRef, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   type GestureResponderEvent,
   Platform,
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 
 import { FAN, fanCentres, fanHit, type Quick } from "@/lib/fan";
+import { reduceMotion } from "@/lib/motion";
 import { useColors } from "@/lib/theme";
 
 const HOLD_MS = 300;
@@ -27,22 +27,16 @@ const LOOK = {
 
 const openAdd = (quick?: Quick) => router.push(quick ? { pathname: "/add", params: { quick } } : "/add");
 
-/** Where the + is while the fan is open, and the button under the finger. */
-export type Fan = { x: number; y: number; on: Quick | null } | null;
+/** What the + tells the fan. The fan keeps its own state, so a moving finger redraws only the fan
+ *  and never the tabs behind it. */
+export type FanHandle = { open: (x: number, y: number) => void; over: (quick: Quick | null) => void; close: (then?: () => void) => void };
 
-/** The fan's state, kept beside <Tabs> so the overlay can cover the whole screen. */
-export function useFan() {
-  const [fan, setFan] = useState<Fan>(null);
-  const path = usePathname();
-  useEffect(() => setFan(null), [path]); // moving anywhere else closes it
-  const close = useCallback(() => setFan(null), []);
-  return { fan, setFan, close };
-}
-
-export function AddButton({ setFan }: { setFan: (fan: Fan) => void }) {
+export function AddButton({ fan }: { fan: RefObject<FanHandle | null> }) {
   const c = useColors();
   const view = useRef<ComponentRef<typeof View>>(null);
-  const [pressed, setPressed] = useState(false);
+  const size = useRef(new Animated.Value(1)).current;
+  const press = (down: boolean) =>
+    Animated.spring(size, { toValue: down && !reduceMotion() ? 0.88 : 1, speed: 40, bounciness: 6, useNativeDriver: true }).start();
   // One touch: where the + is, whether the fan is out, whether a tap can still count.
   const touch = useRef({ box: { x: 0, y: 0, w: 0, h: 0 }, fan: false, tap: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -63,13 +57,13 @@ export function AddButton({ setFan }: { setFan: (fan: Fan) => void }) {
   };
   const end = () => {
     clearTimeout(timer.current);
-    setPressed(false);
+    press(false);
   };
 
   return (
     <View
       ref={view}
-      style={[styles.slot, { opacity: pressed ? 0.7 : 1 }]}
+      style={styles.slot}
       accessible
       accessibilityRole="button"
       accessibilityLabel="Add transaction"
@@ -88,15 +82,15 @@ export function AddButton({ setFan }: { setFan: (fan: Fan) => void }) {
       onResponderGrant={() => {
         touch.current = { box: { x: 0, y: 0, w: 0, h: 0 }, fan: false, tap: true };
         view.current?.measureInWindow((x, y, w, h) => (touch.current.box = { x, y, w, h }));
-        setPressed(true);
+        press(true);
         timer.current = setTimeout(() => {
           if (!touch.current.box.w) return;
           touch.current.fan = true;
-          setFan({ ...centre(), on: null });
+          fan.current?.open(centre().x, centre().y);
         }, HOLD_MS);
       }}
       onResponderMove={(e) => {
-        if (touch.current.fan) return setFan({ ...centre(), on: under(e) });
+        if (touch.current.fan) return fan.current?.over(under(e));
         if (touch.current.tap && !inside(e)) {
           touch.current.tap = false;
           end();
@@ -109,69 +103,115 @@ export function AddButton({ setFan }: { setFan: (fan: Fan) => void }) {
           return;
         }
         const quick = under(e);
-        setFan(quick ? null : { ...centre(), on: null }); // lifted elsewhere: stays open to be tapped
-        if (quick) openAdd(quick);
+        if (!quick) return fan.current?.over(null); // lifted elsewhere: stays open to be tapped
+        fan.current?.close(() => openAdd(quick));
       }}
       onResponderTerminate={() => {
         end();
-        setFan(null);
+        fan.current?.close();
       }}
     >
-      <View style={[styles.circle, { backgroundColor: c.hero }]}>
+      <Animated.View style={[styles.circle, { backgroundColor: c.hero, transform: [{ scale: size }] }]}>
         <SymbolView name="plus" tintColor="#fff" size={24} weight="semibold" />
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
-/** Mounted only while open, so closed it catches no touches and VoiceOver does not see it. */
-export function AddFan({ fan, close }: { fan: NonNullable<Fan>; close: () => void }) {
-  const out = useRef(new Animated.Value(0)).current; // 0 on the +, 1 in place
+/** One round choice. It swells while the finger is on it. */
+function Choice({ quick, on, onPress }: { quick: Quick; on: boolean; onPress: () => void }) {
+  const look = LOOK[quick];
+  const [down, setDown] = useState(false);
+  const size = useRef(new Animated.Value(1)).current;
+  const big = on || down;
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then((still) => {
-      if (still) out.setValue(1);
-      else Animated.spring(out, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
-    });
-  }, [out]);
-
+    Animated.spring(size, { toValue: big ? 1.15 : 1, speed: 30, bounciness: 6, useNativeDriver: true }).start();
+  }, [big, size]);
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={close}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={[StyleSheet.absoluteFill, styles.dim]} />
-      {fanCentres(fan.x, fan.y).map((b) => {
-        const look = LOOK[b.quick];
-        return (
-          <Animated.View
-            key={b.quick}
-            style={[
-              styles.spot,
-              {
-                left: b.x - styles.spot.width / 2,
-                top: b.y - FAN.size / 2,
-                opacity: out,
-                transform: [
-                  { translateX: out.interpolate({ inputRange: [0, 1], outputRange: [fan.x - b.x, 0] }) },
-                  { translateY: out.interpolate({ inputRange: [0, 1], outputRange: [fan.y - b.y, 0] }) },
-                ],
-              },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={look.label}
-              onPress={() => {
-                close();
-                openAdd(b.quick);
-              }}
-              style={({ pressed }) => [styles.choice, { transform: [{ scale: pressed || fan.on === b.quick ? 1.15 : 1 }] }]}
-            >
-              <View style={[styles.round, { backgroundColor: look.color }]}>
-                <SymbolView name={look.icon} tintColor="#fff" size={28} weight="bold" />
-              </View>
-              <Text maxFontSizeMultiplier={1.3} style={styles.label}>{look.label}</Text>
-            </Pressable>
-          </Animated.View>
-        );
-      })}
+    <Pressable accessibilityRole="button" accessibilityLabel={look.label} onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)}>
+      <Animated.View style={[styles.choice, { transform: [{ scale: size }] }]}>
+        <View style={[styles.round, { backgroundColor: look.color }]}>
+          <SymbolView name={look.icon} tintColor="#fff" size={28} weight="bold" />
+        </View>
+        <Text maxFontSizeMultiplier={1.3} style={styles.label}>{look.label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Beside <Tabs>, over the whole screen. Draws nothing while closed, so it catches no touches and
+ *  VoiceOver does not see it. */
+export function AddFan({ ref }: { ref: Ref<FanHandle> }) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null); // the centre of the +
+  const [on, setOn] = useState<Quick | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const out = useRef(new Animated.Value(0)).current; // 0 on the +, 1 in place
+  const dim = useRef(new Animated.Value(0)).current;
+  const path = usePathname();
+
+  // `then` waits for the fan to be gone: building the Add screen at the same time freezes it halfway.
+  const close = (then?: () => void) => {
+    setLeaving(true);
+    setOn(null);
+    const quickly = { toValue: 0, duration: reduceMotion() ? 0 : 130, useNativeDriver: true };
+    // Stopped by a new open: that one owns the fan now.
+    Animated.parallel([Animated.timing(out, quickly), Animated.timing(dim, quickly)]).start(({ finished }) => {
+      if (!finished) return;
+      setAt(null);
+      then?.();
+    });
+  };
+  useImperativeHandle(ref, () => ({
+    open: (x, y) => {
+      setAt({ x, y });
+      setLeaving(false);
+      if (reduceMotion()) {
+        out.setValue(1);
+        dim.setValue(1);
+        return;
+      }
+      Animated.parallel([
+        Animated.spring(out, { toValue: 1, friction: 8, tension: 90, useNativeDriver: true }),
+        Animated.timing(dim, { toValue: 1, duration: 160, useNativeDriver: true }),
+      ]).start();
+    },
+    over: setOn, // the same value again redraws nothing
+    close,
+  }));
+  useEffect(() => {
+    if (at) close(); // moving anywhere else closes it
+  }, [path]);
+
+  if (!at) return null;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents={leaving ? "none" : "auto"} accessibilityViewIsModal onAccessibilityEscape={() => close()}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, { opacity: dim }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => close()} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      {fanCentres(at.x, at.y).map((b) => (
+        <Animated.View
+          key={b.quick}
+          style={[
+            styles.spot,
+            {
+              left: b.x - styles.spot.width / 2,
+              top: b.y - FAN.size / 2,
+              opacity: out.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: "clamp" }),
+              transform: [
+                { translateX: out.interpolate({ inputRange: [0, 1], outputRange: [at.x - b.x, 0] }) },
+                { translateY: out.interpolate({ inputRange: [0, 1], outputRange: [at.y - b.y, 0] }) },
+                { scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
+              ],
+            },
+          ]}
+        >
+          <Choice
+            quick={b.quick}
+            on={on === b.quick}
+            onPress={() => close(() => openAdd(b.quick))}
+          />
+        </Animated.View>
+      ))}
     </View>
   );
 }

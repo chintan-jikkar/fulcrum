@@ -27,6 +27,7 @@ import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contac
 import { checkDraft, type Draft, describeDraft, readPreset, worthKeeping } from "@/lib/draft";
 import { deleteDraft, readDraft, writeDraft } from "@/lib/draftStore";
 import { type Quick, readQuick } from "@/lib/fan";
+import { easeLayout } from "@/lib/motion";
 import { oddAmount } from "@/lib/oddAmount";
 import type { Preset } from "@/lib/preset";
 import { startPicks } from "@/lib/startPicks";
@@ -216,6 +217,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
     if (worthKeeping(draft)) {
       writeDraft(draft);
       ownsDraft.current = true;
+      if (offer) easeLayout();
       setOffer(null);
     } else if (ownsDraft.current) {
       deleteDraft();
@@ -361,6 +363,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
                 accessibilityRole="button"
                 onPress={() => {
                   deleteDraft();
+                  easeLayout();
                   setOffer(null);
                 }}
                 style={styles.offerButton}
@@ -371,7 +374,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
           </Group>
         )}
         {short ? (
-          <Pressable accessibilityRole="button" onPress={() => setShort(false)} style={styles.otherTypes}>
+          <Pressable accessibilityRole="button" onPress={() => { easeLayout(); setShort(false); }} style={styles.otherTypes}>
             <Text style={{ color: c.a, fontSize: 15, fontWeight: "600" }}>Other types</Text>
           </Pressable>
         ) : (

@@ -2,10 +2,11 @@
 // bar is not a tab: it opens the add sheet (D-116), or when held a quick spend / income fan
 // (D-118).
 import { Tabs } from "expo-router";
+import { useRef } from "react";
 import { View } from "react-native";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
-import { AddButton, AddFan, useFan } from "@/components/AddButton";
+import { AddButton, AddFan, type FanHandle } from "@/components/AddButton";
 import { useColors } from "@/lib/theme";
 
 const TABS: { name: string; title: string; icon: SymbolViewProps["name"] }[] = [
@@ -18,7 +19,7 @@ const TABS: { name: string; title: string; icon: SymbolViewProps["name"] }[] = [
 
 export default function TabLayout() {
   const c = useColors();
-  const { fan, setFan, close } = useFan();
+  const fan = useRef<FanHandle>(null);
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -37,13 +38,13 @@ export default function TabLayout() {
             name={t.name}
             options={
               t.name === "add-button"
-                ? { title: t.title, tabBarButton: () => <AddButton setFan={setFan} /> }
+                ? { title: t.title, tabBarButton: () => <AddButton fan={fan} /> }
                 : { title: t.title, tabBarIcon: ({ color }) => <SymbolView name={t.icon} tintColor={color} size={24} /> }
             }
           />
         ))}
       </Tabs>
-      {fan && <AddFan fan={fan} close={close} />}
+      <AddFan ref={fan} />
     </View>
   );
 }
