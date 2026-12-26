@@ -27,10 +27,17 @@ function Form({ book, id, kind = "expense", parent }: Params & { book: Book }) {
   const [name, setName] = useState(editing?.name ?? "");
   const [icon, setIcon] = useState(editing?.icon ?? null);
   const [color, setColor] = useState(editing?.color ?? null);
+  const [parentId, setParentId] = useState(editing?.parent_id ?? null);
   const [merging, setMerging] = useState(false);
   const { busy, error, setError, run } = useSubmit();
   const parentName = book.categories.find((k) => k.id === parent)?.name;
   const targets = editing ? pickable(book.categories, editing.kind).filter((k) => k.id !== editing.id) : [];
+
+  // One level only: a category with its own subcategories cannot go inside another (the server refuses it).
+  const parents =
+    editing && !editing.is_archived && !book.categories.some((k) => k.parent_id === editing.id)
+      ? book.categories.filter((k) => k.kind === editing.kind && !k.parent_id && !k.is_archived && k.id !== editing.id)
+      : [];
 
   const done = async () => {
     await refreshBook();
@@ -48,6 +55,7 @@ function Form({ book, id, kind = "expense", parent }: Params & { book: Book }) {
         if (name.trim() !== editing.name) body.name = name.trim();
         if (icon !== editing.icon) body.icon = icon;
         if (color !== editing.color) body.color = color;
+        if (parentId !== editing.parent_id) body.parent_id = parentId;
         if (Object.keys(body).length) await post(`/categories/${editing.id}`, body);
       }
       await done();
@@ -97,6 +105,18 @@ function Form({ book, id, kind = "expense", parent }: Params & { book: Book }) {
       <Group>
         <Field label="Name" value={name} onText={setName} autoFocus={!editing} />
       </Group>
+
+      {parents.length > 0 && (
+        <>
+          <SectionTitle>Inside</SectionTitle>
+          <ChipWrap>
+            <Chip label="Nothing, on its own" on={parentId === null} onPress={() => setParentId(null)} />
+            {parents.map((k) => (
+              <Chip key={k.id} label={k.name} on={parentId === k.id} onPress={() => setParentId(k.id)} />
+            ))}
+          </ChipWrap>
+        </>
+      )}
 
       <SectionTitle>Icon</SectionTitle>
       <View style={styles.grid}>

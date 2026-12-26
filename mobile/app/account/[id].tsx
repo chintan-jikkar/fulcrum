@@ -149,7 +149,7 @@ function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void
       accessibilityLabel={label}
       style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.hero : c.card, opacity: pressed ? 0.7 : 1 }]}
     >
-      <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600", textAlign: "center" }}>{label}</Text>
     </Pressable>
   );
 }

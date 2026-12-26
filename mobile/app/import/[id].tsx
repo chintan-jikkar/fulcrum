@@ -208,7 +208,7 @@ function Row({ row, book, on, disabled, onToggle, onPress }: {
             color={c.warn}
           />
         )}
-        {row.needs && <Badge icon="exclamationmark.circle" text={NEEDS[row.needs]} color={c.out} />}
+        {on && row.needs && <Badge icon="exclamationmark.circle" text={NEEDS[row.needs]} color={c.out} />}
         {!on && <Badge icon="minus.circle" text="Left out" color={c.muted} />}
       </Pressable>
       <Switch
