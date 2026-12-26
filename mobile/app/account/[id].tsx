@@ -71,6 +71,7 @@ export default function AccountScreen() {
             ] as [string, string][])
           : []),
         ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : credit.due_day ? ([["Statement day", "Add it in Edit to see each bill"]] as [string, string][]) : []),
+        ...(credit.due_day ? ([["Payment day", `${credit.due_day} of each month`]] as [string, string][]) : []),
         ...(credit.apr_bps != null ? ([["Interest rate (APR)", `${bpsText(credit.apr_bps)}%`]] as [string, string][]) : []),
         ...(credit.linked_bank_name ? ([["Paid from", credit.linked_bank_name]] as [string, string][]) : []),
       ]

@@ -16,6 +16,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { shareExport } from "@/lib/export";
 import { remindersOn, setReminders } from "@/lib/reminders";
 import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
+import { cardWords } from "@/lib/words";
 
 export default function ProfileScreen() {
   const c = useColors();
@@ -136,7 +137,7 @@ export default function ProfileScreen() {
             key={a.id}
             first={i === 0}
             label={a.name}
-            detail={a.balance.display}
+            detail={a.subtype === "credit_card" ? cardWords(a.balance, null).amount : a.balance.display}
             onPress={() => openAccount(a.id)}
             left={<Mark brand={a.brand} fallback={accountFallback(a)} size={28} />}
           />
