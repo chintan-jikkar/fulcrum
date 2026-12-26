@@ -5,10 +5,10 @@
 import Constants from "expo-constants";
 import { useState } from "react";
 import { router } from "expo-router";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import { Group, Mark, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
+import { Group, Mark, Row, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { APP_NAME } from "@/lib/appName";
 import { authOff, useSession } from "@/lib/auth";
@@ -16,58 +16,6 @@ import { refreshBook, useBook } from "@/lib/book";
 import { shareExport } from "@/lib/export";
 import { remindersOn, setReminders } from "@/lib/reminders";
 import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
-
-function Row({
-  label,
-  detail,
-  onPress,
-  left,
-  icon,
-  first,
-  tint,
-  right,
-}: {
-  label: string;
-  detail?: string;
-  onPress?: () => void;
-  left?: React.ReactNode;
-  icon?: SymbolViewProps["name"];
-  first?: boolean;
-  tint?: string;
-  right?: React.ReactNode; // a control on the right, such as a switch
-}) {
-  const c = useColors();
-  return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      accessible={!right} // let VoiceOver reach the control itself
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? c.line : c.card },
-        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
-      ]}
-    >
-      {icon && (
-        <View style={[styles.icon, { backgroundColor: c.hero }]}>
-          <SymbolView name={icon} tintColor="#fff" size={16} />
-        </View>
-      )}
-      {left}
-      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1, minWidth: 90 }} numberOfLines={2}>
-        {label}
-      </Text>
-      {detail ? (
-        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "100%", marginLeft: "auto" }} numberOfLines={2}>
-          {detail}
-        </Text>
-      ) : null}
-      {right}
-      {onPress && !tint && <SymbolView name="chevron.right" size={13} tintColor={c.muted} />}
-    </Pressable>
-  );
-}
 
 export default function ProfileScreen() {
   const c = useColors();
@@ -277,8 +225,6 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
-  icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   note: { fontSize: 13, lineHeight: 18, marginTop: 8, marginHorizontal: 4 },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

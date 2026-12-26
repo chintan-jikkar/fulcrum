@@ -24,6 +24,9 @@ import { post } from "@/lib/api";
 import { confirmOdd } from "@/lib/confirmOdd";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
+import { checkDraft, type Draft, describeDraft, readPreset, worthKeeping } from "@/lib/draft";
+import { deleteDraft, readDraft, writeDraft } from "@/lib/draftStore";
+import { type Quick, readQuick } from "@/lib/fan";
 import { oddAmount } from "@/lib/oddAmount";
 import type { Preset } from "@/lib/preset";
 import { startPicks } from "@/lib/startPicks";
@@ -39,21 +42,6 @@ function dayBefore(iso: string): string {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** A link from outside can carry anything here, so what cannot be read is ignored. */
-function readPreset(text?: string): Preset {
-  try {
-    const kept = Object.entries(JSON.parse(text ?? "{}") ?? {}).filter(([k, v]) => {
-      if (k === "counted") return typeof v === "boolean";
-      if (k !== "refundOf") return typeof v === "string" && (k !== "date" || ISO_DAY.test(v));
-      const spend = v as Preset["refundOf"];
-      return typeof spend?.id === "string" && typeof spend.label === "string";
-    });
-    return Object.fromEntries(kept) as Preset;
-  } catch {
-    return {};
-  }
-}
 
 /** A spend from a Wallet tap (lib/walletTap.ts), with the category this shop had last time. */
 function tapPreset(text: string, book: Book): Preset & { notice: string } {
@@ -78,29 +66,60 @@ function tapPreset(text: string, book: Book): Preset & { notice: string } {
 export default function AddScreen() {
   const { book, error } = useBook();
   // Opened from "Refund…" or "Void and enter again", or by a link from Shortcuts: start filled in.
-  const params = useLocalSearchParams<{ preset?: string; tap?: string }>();
+  const params = useLocalSearchParams<{ preset?: string; tap?: string; quick?: string }>();
+  const [resume, setResume] = useState<Draft | null>(null); // "Continue" on a half-finished entry
   if (!book) return <Loading error={error} />;
+  // Only a sheet opened plainly from + keeps or offers a half-finished entry (D-117).
+  const plain = params.preset === undefined && params.tap === undefined;
+  const resumed = plain ? resume : null;
+  // Held + (D-118): a continued draft shows the whole sheet again.
+  const quick = plain && !resumed ? readQuick(params.quick) : undefined;
   // A second tap while the sheet is open starts it again with the new payment.
-  return <AddForm key={`${params.preset} ${params.tap}`} book={book} preset={params.preset} tap={params.tap} />;
+  return (
+    <AddForm
+      key={`${params.preset} ${params.tap} ${params.quick} ${!!resumed}`}
+      book={book}
+      preset={params.preset}
+      tap={params.tap}
+      quick={quick}
+      resume={resumed}
+      onContinue={setResume}
+    />
+  );
 }
 
-function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: string }) {
+type FormProps = { book: Book; preset?: string; tap?: string; quick?: Quick; resume: Draft | null; onContinue: (draft: Draft) => void };
+
+function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
   const c = useColors();
-  const [p] = useState<Preset & { notice?: string }>(() => (typeof tap === "string" ? tapPreset(tap, book) : readPreset(preset)));
-  const [templateId, setTemplateId] = useState(
-    TEMPLATES.find((t) => t.id === p.template)?.id ?? TEMPLATES[0].id,
-  );
+  const plain = preset === undefined && tap === undefined;
+  const check = (draft: Draft) =>
+    checkDraft(draft, {
+      accounts: book.accounts,
+      people: book.people,
+      categoryIds: (kind) => pickable(book.categories, kind).map((k) => k.id),
+      today: book.summary.as_of,
+    });
+  const [p] = useState<Draft & { notice?: string }>(() => {
+    if (resume) return check(resume);
+    return typeof tap === "string" ? tapPreset(tap, book) : readPreset(preset);
+  });
+  // Read once, so typing a new entry does not change what the card says.
+  const [offer, setOffer] = useState(() => (plain && !resume ? readDraft() : null));
+  const [first] = useState(() => TEMPLATES.find((t) => t.id === (quick ?? p.template)) ?? TEMPLATES[0]);
+  const [templateId, setTemplateId] = useState(first.id);
+  const [short, setShort] = useState(!!quick); // no type chips until "Other types"
   const [amount, setAmount] = useState(p.amount ?? "");
   const picksFor = (t: TemplateSpec) =>
     startPicks(t, book.transactions, book.accounts, t.category ? pickable(book.categories, t.category).map((k) => k.id) : []);
   // Opened empty, start as last time (D-113). A preset or Wallet tap is left as it came: an
   // unmatched card must stay a question.
-  const [start] = useState(() => (preset === undefined && tap === undefined ? picksFor(TEMPLATES[0]) : p));
+  const [start] = useState(() => (plain && !resume ? picksFor(first) : p));
   const [a, setA] = useState(start.a ?? "");
   const [b, setB] = useState(start.b ?? "");
   const [category, setCategory] = useState(start.category ?? "");
   const [person, setPerson] = useState(p.person ?? "");
-  const [newPerson, setNewPerson] = useState("");
+  const [newPerson, setNewPerson] = useState(p.newPerson ?? "");
   const [picks, setPicks] = useState(0); // counts contact picks, to refresh the name field
   const [picked, setPicked] = useState<Picked | null>(null); // the contact the name came from
   const [memo, setMemo] = useState(p.memo ?? "");
@@ -111,6 +130,9 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
   const [refundOf, setRefundOf] = useState(p.refundOf);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // What the boxes hold right now. Closing or saving straight after typing can come before the
+  // state has caught up: "12.50" was once kept as "1".
+  const typed = useRef({ amount, memo, newPerson });
   const running = useRef(false); // set at once, so a second tap cannot open a second question
 
   const spec = TEMPLATES.find((t) => t.id === templateId)!;
@@ -172,6 +194,37 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     setError(null);
   }, [templateId, amount, a, b, category, person, newPerson, memo, method, date, refundOf, counted.answer]);
 
+  // Keep what is half typed, so it survives a crash or iOS closing the app (D-117).
+  const ownsDraft = useRef(!!resume); // this sheet wrote or resumed the kept one
+  const recorded = useRef(false); // saved: nothing may write the draft again
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (!plain || recorded.current) return;
+    const draft: Draft = {
+      template: templateId,
+      a,
+      b,
+      category,
+      person,
+      newPerson: spec.person && person === "new" ? typed.current.newPerson : "",
+      amount: typed.current.amount,
+      memo: typed.current.memo,
+      method,
+      date: day, // the day itself, so tomorrow it is still the right one
+      counted: counted.tapped,
+    };
+    if (worthKeeping(draft)) {
+      writeDraft(draft);
+      ownsDraft.current = true;
+      setOffer(null);
+    } else if (ownsDraft.current) {
+      deleteDraft();
+      ownsDraft.current = false;
+    }
+  };
+  useEffect(() => keep.current(), [templateId, amount, a, b, category, person, newPerson, memo, method, day, counted.tapped]);
+  useEffect(() => () => keep.current(), []); // closing: with the last letters typed
+
   // What Save will record, shown under the top bar.
   const nameOf = (id: string) => book.accounts.find((x) => x.id === id)?.name;
   const accountIds = spec.id === "card_payment" ? [b, a] : [a, spec.b ? b : ""]; // the way the money goes
@@ -186,6 +239,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
 
   const fill = (pick: Picked) => {
     setPicked(pick);
+    typed.current.newPerson = pick.name;
     setNewPerson(pick.name);
     setPicks((n) => n + 1);
   };
@@ -200,13 +254,15 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
   };
 
   const save = async () => {
-    if (missing || amountMinor === null) return setError(missing);
+    if (missing) return setError(missing);
+    const minor = toMinor(typed.current.amount);
+    if (!minor) return setError("Enter an amount");
     if (running.current) return;
     running.current = true;
     // The account the money leaves. Already in the balance: the balance will not change.
     const fromId = spec.id === "card_payment" ? b : ["spend", "transfer", "lend", "repay_friend"].includes(spec.id) ? a : "";
     const from = counted.yes ? null : (book.accounts.find((x) => x.id === fromId) ?? null);
-    if (!(await confirmOdd(oddAmount(amountMinor, from)))) {
+    if (!(await confirmOdd(oddAmount(minor, from)))) {
       running.current = false;
       return;
     }
@@ -215,7 +271,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
     try {
       let personId = person;
       if (spec.person && person === "new") {
-        const id = await saveFriend(book.people, newPerson, picked);
+        const id = await saveFriend(book.people, typed.current.newPerson, picked);
         if (id === null) {
           setSaving(false);
           running.current = false;
@@ -226,9 +282,9 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
       }
       // Field names match the Python request models; the server rejects anything extra.
       await post(`/transactions/${spec.id}`, {
-        amount_minor: amountMinor,
+        amount_minor: minor,
         occurred_on: day,
-        memo: memo.trim(),
+        memo: typed.current.memo.trim(),
         [spec.a.key]: a,
         ...(spec.b && { [spec.b.key]: b }),
         ...(pickCategory && { category_id: category }),
@@ -237,6 +293,8 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
         ...(method && { method }),
         ...(counted.yes && { already_counted: true }),
       });
+      recorded.current = true;
+      if (ownsDraft.current) deleteDraft();
       counted.keep();
       await refreshBook();
       router.back();
@@ -273,7 +331,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.barButton}>
             <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
           </Pressable>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>Add transaction</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>{short ? (quick === "spend" ? "Money out" : "Money in") : "Add transaction"}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={save} disabled={saving} style={[styles.barButton, { alignItems: "flex-end" }]}>
             {saving ? <ActivityIndicator /> : <Text maxFontSizeMultiplier={1.4} style={{ color: missing ? c.muted : c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>}
           </Pressable>
@@ -291,24 +349,53 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <ChipWrap>
-          {TEMPLATES.map((t) => (
-            <Chip
-              key={t.id}
-              label={t.label}
-              on={t.id === templateId}
-              onPress={() => choose(t.id)}
-              left={
-                <SymbolView
-                  name={t.icon as SymbolViewProps["name"]}
-                  size={15}
-                  tintColor={t.id === templateId ? "#fff" : c.a}
+        {offer && (
+          <Group style={styles.offer}>
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Finish your last entry?</Text>
+            <Text style={{ color: c.muted, fontSize: 14, marginTop: 4 }}>{describeDraft(check(offer))}</Text>
+            <View style={styles.offerButtons}>
+              <Pressable accessibilityRole="button" onPress={() => onContinue(offer)} style={styles.offerButton}>
+                <Text style={{ color: c.a, fontSize: 16, fontWeight: "700" }}>Continue</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  deleteDraft();
+                  setOffer(null);
+                }}
+                style={styles.offerButton}
+              >
+                <Text style={{ color: c.muted, fontSize: 16, fontWeight: "600" }}>Discard</Text>
+              </Pressable>
+            </View>
+          </Group>
+        )}
+        {short ? (
+          <Pressable accessibilityRole="button" onPress={() => setShort(false)} style={styles.otherTypes}>
+            <Text style={{ color: c.a, fontSize: 15, fontWeight: "600" }}>Other types</Text>
+          </Pressable>
+        ) : (
+          <>
+            <ChipWrap>
+              {TEMPLATES.map((t) => (
+                <Chip
+                  key={t.id}
+                  label={t.label}
+                  on={t.id === templateId}
+                  onPress={() => choose(t.id)}
+                  left={
+                    <SymbolView
+                      name={t.icon as SymbolViewProps["name"]}
+                      size={15}
+                      tintColor={t.id === templateId ? "#fff" : c.a}
+                    />
+                  }
                 />
-              }
-            />
-          ))}
-        </ChipWrap>
-        <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
+              ))}
+            </ChipWrap>
+            <Text style={[styles.blurb, { color: c.muted }]}>{spec.blurb}</Text>
+          </>
+        )}
         {p.notice && <Text style={[styles.blurb, { color: c.warn }]}>{p.notice}</Text>}
 
         <View style={styles.amountRow}>
@@ -318,7 +405,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
             accessibilityLabel="Amount in dollars"
             maxFontSizeMultiplier={1.3}
             defaultValue={amount}
-            onChangeText={setAmount}
+            onChangeText={(t) => { typed.current.amount = t; setAmount(t); }}
             placeholder="0.00"
             placeholderTextColor={c.muted}
             keyboardType="decimal-pad"
@@ -341,7 +428,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
                 accessibilityLabel="Their name"
                 style={[styles.input, { color: c.text, backgroundColor: c.card, marginTop: 8 }]}
                 defaultValue={newPerson}
-                onChangeText={setNewPerson}
+                onChangeText={(t) => { typed.current.newPerson = t; setNewPerson(t); }}
                 placeholder="Their name"
                 placeholderTextColor={c.muted}
               />
@@ -392,7 +479,7 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
           <TextInput
             style={[styles.input, { color: c.text }]}
             defaultValue={memo}
-            onChangeText={setMemo}
+            onChangeText={(t) => { typed.current.memo = t; setMemo(t); }}
             placeholder="What was it? (optional)"
             placeholderTextColor={c.muted}
           />
@@ -421,6 +508,9 @@ function AddForm({ book, preset, tap }: { book: Book; preset?: string; tap?: str
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 60 },
+  offer: { paddingHorizontal: 14, paddingTop: 12, marginBottom: 14 },
+  offerButtons: { flexDirection: "row", gap: 24 },
+  offerButton: { height: 44, justifyContent: "center" },
   header: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
   topBar: { flexDirection: "row", alignItems: "center", gap: 8 },
   barButton: { minWidth: 76, minHeight: 44, justifyContent: "center" },
@@ -432,5 +522,6 @@ const styles = StyleSheet.create({
   // A fixed minimum width: iOS keeps the empty field's width, which cut "12.50" off to "12…".
   amount: { fontSize: 52, fontWeight: "700", minWidth: 240, textAlign: "center", fontVariant: ["tabular-nums"] },
   input: { fontSize: 16, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 12 },
+  otherTypes: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
   contacts: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
 });

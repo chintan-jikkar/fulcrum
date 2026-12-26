@@ -1,6 +1,6 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 
@@ -85,6 +85,59 @@ export function SectionTitle({ children }: { children: string }) {
 export function Group({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const c = useColors();
   return <View style={[styles.group, { backgroundColor: c.card }, style]}>{children}</View>;
+}
+
+/** One line in a Group: label, detail on the right, chevron. The detail wraps below when it is long. */
+export function Row({
+  label,
+  detail,
+  onPress,
+  left,
+  icon,
+  first,
+  tint,
+  right,
+}: {
+  label: string;
+  detail?: string;
+  onPress?: () => void;
+  left?: React.ReactNode;
+  icon?: SymbolViewProps["name"];
+  first?: boolean;
+  tint?: string;
+  right?: React.ReactNode; // a control on the right, such as a switch
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      onPress={onPress}
+      disabled={!onPress}
+      accessible={!right} // let VoiceOver reach the control itself
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? c.line : c.card },
+        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
+      ]}
+    >
+      {icon && (
+        <View style={[styles.icon, { backgroundColor: c.hero }]}>
+          <SymbolView name={icon} tintColor="#fff" size={16} />
+        </View>
+      )}
+      {left}
+      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1, minWidth: 90 }} numberOfLines={2}>
+        {label}
+      </Text>
+      {detail ? (
+        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "100%", marginLeft: "auto" }} numberOfLines={2}>
+          {detail}
+        </Text>
+      ) : null}
+      {right}
+      {onPress && !tint && <SymbolView name="chevron.right" size={13} tintColor={c.muted} />}
+    </Pressable>
+  );
 }
 
 /** A tappable pill. `on` fills it with the accent colour. */
@@ -222,6 +275,8 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
+  icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2 },
   button: { marginTop: 12, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },

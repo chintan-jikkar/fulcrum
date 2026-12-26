@@ -19,6 +19,8 @@ export function useAlreadyCounted(accounts: Account[], entries: Entry[], preset?
   return {
     typed,
     answer,
+    // What was answered on this screen (or came with it), not what was remembered from before.
+    tapped: typed.length && picked && (picked.key === null || picked.key === key) ? picked.yes : undefined,
     setAnswer: (yes: boolean) => setPicked({ key, yes }),
     missing: typed.length && answer === null ? "Say if it's already in your balance" : null,
     yes: typed.length > 0 && answer === true, // send already_counted
