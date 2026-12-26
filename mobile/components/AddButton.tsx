@@ -1,4 +1,4 @@
-// The + in the tab bar, and the fan it opens when held: money out to the upper left, money in to the
+// The + in the tab bar, and the fan it opens when held: spend to the upper left, income to the
 // upper right. Slide onto one and lift, or lift first and tap one. The fan is a plain overlay, not a
 // Modal, which could cancel the touch still in progress.
 import { router, usePathname } from "expo-router";
@@ -21,8 +21,8 @@ import { useColors } from "@/lib/theme";
 const HOLD_MS = 300;
 // The same in both themes: white on each is over 5:1.
 const LOOK = {
-  spend: { label: "Money out", icon: "minus", color: "#c0392b" },
-  income: { label: "Money in", icon: "plus", color: "#0f7551" },
+  spend: { label: "Spend", icon: "minus", color: "#c0392b" },
+  income: { label: "Income", icon: "plus", color: "#0f7551" },
 } as const;
 
 const openAdd = (quick?: Quick) => router.push(quick ? { pathname: "/add", params: { quick } } : "/add");
@@ -73,7 +73,7 @@ export function AddButton({ setFan }: { setFan: (fan: Fan) => void }) {
       accessible
       accessibilityRole="button"
       accessibilityLabel="Add transaction"
-      accessibilityHint="Hold for money out or money in"
+      accessibilityHint="Hold for spend or income"
       accessibilityActions={[
         ...(Platform.OS === "android" ? [{ name: "activate" }] : []), // iOS uses onAccessibilityTap
         { name: "spend", label: LOOK.spend.label },

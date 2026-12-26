@@ -1,5 +1,5 @@
 // The four tabs, with SF Symbols on iOS. Same order as the web app. The + in the middle of the
-// bar is not a tab: it opens the add sheet (D-116), or when held a quick money out / money in fan
+// bar is not a tab: it opens the add sheet (D-116), or when held a quick spend / income fan
 // (D-118).
 import { Tabs } from "expo-router";
 import { View } from "react-native";

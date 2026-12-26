@@ -331,7 +331,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.barButton}>
             <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
           </Pressable>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>{short ? (quick === "spend" ? "Money out" : "Money in") : "Add transaction"}</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.topTitle, { color: c.text }]}>{short ? (quick === "spend" ? "Spend" : "Income") : "Add transaction"}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={save} disabled={saving} style={[styles.barButton, { alignItems: "flex-end" }]}>
             {saving ? <ActivityIndicator /> : <Text maxFontSizeMultiplier={1.4} style={{ color: missing ? c.muted : c.a, fontSize: 17, fontWeight: "700" }}>Save</Text>}
           </Pressable>
