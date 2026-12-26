@@ -29,7 +29,7 @@ import { checkDraft, type Draft, describeDraft, readPreset, worthKeeping } from 
 import { deleteDraft, readDraft, writeDraft } from "@/lib/draftStore";
 import { type Quick, readQuick } from "@/lib/fan";
 import { easeLayout } from "@/lib/motion";
-import { oddAmount } from "@/lib/oddAmount";
+import { oddAmount, oddRepay } from "@/lib/oddAmount";
 import type { Preset } from "@/lib/preset";
 import { keepPicks, startPicks } from "@/lib/startPicks";
 import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
@@ -264,7 +264,10 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
     // The account the money leaves. Already in the balance: the balance will not change.
     const fromId = spec.id === "card_payment" ? b : ["spend", "transfer", "lend", "repay_friend"].includes(spec.id) ? a : "";
     const from = counted.yes ? null : (book.accounts.find((x) => x.id === fromId) ?? null);
-    if (!(await confirmOdd(oddAmount(minor, from)))) {
+    // Money for a new friend has no position yet; the name is only for the question.
+    const friend = book.people.find((p) => p.id === person);
+    const owed = book.summary.friends.find((f) => f.counterparty_id === person)?.position ?? null;
+    if (!(await confirmOdd(oddAmount(minor, from) ?? oddRepay(spec.id, minor, friend?.name ?? "This person", owed)))) {
       running.current = false;
       return;
     }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dollars, oddAmount, oddLimit } from "./oddAmount.ts";
+import { dollars, oddAmount, oddLimit, oddRepay } from "./oddAmount.ts";
 
 const account = (name, subtype, minor, credit = null) => ({ name, subtype, balance: { minor }, credit });
 const checking = (minor) => account("Checking", "bank", minor);
@@ -55,4 +55,16 @@ test("a limit below what is owed", () => {
   assert.equal(oddLimit(500, 0), null);
   assert.equal(oddLimit(500, -60000), null); // a card in credit: the API sends a negative balance
   assert.equal(oddLimit(null, 60000), null);
+});
+
+test("a repayment above what is owed is asked about, either way round", () => {
+  const owesMe = { minor: 5000, display: "$50.00" };
+  const iOwe = { minor: -5000, display: "-$50.00" };
+  assert.equal(oddRepay("friend_repay", 5000, "Dev", owesMe), null);
+  assert.equal(oddRepay("friend_repay", 5001, "Dev", owesMe), "That is $50.01, but Dev owes you $50.00.");
+  assert.equal(oddRepay("friend_repay", 100, "Dev", iOwe), "Dev doesn't owe you anything.");
+  assert.equal(oddRepay("repay_friend", 5000, "Dev", iOwe), null);
+  assert.equal(oddRepay("repay_friend", 500000, "Dev", iOwe), "That is $5,000.00, but you owe Dev $50.00.");
+  assert.equal(oddRepay("repay_friend", 100, "Dev", null), "You don't owe Dev anything.");
+  assert.equal(oddRepay("lend", 999999, "Dev", null), null);
 });

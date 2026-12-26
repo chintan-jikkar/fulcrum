@@ -12,14 +12,16 @@ function month(today: string, back: number) {
   return { start: `${yy}-${pad(mm)}-01`, end: `${yy}-${pad(mm)}-${pad(days)}`, label: yy === y ? name : `${name} ${yy}` };
 }
 
-/** This month, the three before it, three months together, and the year so far. */
+/** This month, the three before it, three months together, the year so far, and last year (tax time). */
 export function periods(today: string): Period[] {
   const now = month(today, 0);
   const year = today.slice(0, 4);
+  const last = String(Number(year) - 1);
   return [
     { ...now, key: "now", label: "This month" },
     ...[1, 2, 3].map((n) => ({ ...month(today, n), key: `m${n}` })),
     { key: "three", label: "Last 3 months", start: month(today, 2).start, end: now.end },
     { key: "year", label: year, start: `${year}-01-01`, end: now.end },
+    { key: "last", label: last, start: `${last}-01-01`, end: `${last}-12-31` },
   ];
 }

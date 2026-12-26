@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { TrendChart } from "@/components/TrendChart";
-import { CategoryMark, Chip, ChipRow, ErrorText, Group, Loading, SectionTitle } from "@/components/ui";
+import { CategoryMark, Chip, ChipWrap, ErrorText, Group, Loading, SectionTitle } from "@/components/ui";
 import { get, type Summary } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
 import { periods } from "@/lib/periods";
@@ -94,11 +94,11 @@ export default function MonthScreen() {
     >
       {error && <ErrorText style={{ marginTop: 0 }}>{`${error} Showing what was last loaded. Pull down to try again.`}</ErrorText>}
 
-      <ChipRow>
+      <ChipWrap>
         {all.map((p) => (
           <Chip key={p.key} label={p.label} on={p.key === key} onPress={() => setKey(p.key)} />
         ))}
-      </ChipRow>
+      </ChipWrap>
 
       {failed && <ErrorText style={{ marginTop: 0 }}>{failed}</ErrorText>}
       {!totals && !failed && <Loading error={null} />}

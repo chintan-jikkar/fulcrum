@@ -13,6 +13,7 @@ test("whole calendar months, three together ending with this one, and the year",
     m3: "September 2026-09-01 2026-09-30",
     three: "Last 3 months 2026-10-01 2026-12-31",
     year: "2026 2026-01-01 2026-12-31",
+    last: "2025 2025-01-01 2025-12-31",
   });
 });
 

@@ -27,3 +27,14 @@ export function oddLimit(limitMinor: number | null, owedMinor: number): string |
   if (limitMinor === null || limitMinor >= owedMinor) return null;
   return `The limit is ${dollars(limitMinor)}, but ${dollars(owedMinor)} is owed on the card.`;
 }
+
+/** Repaying more than is owed turns the debt around: right now and then, more often a slip.
+ *  `position` is the friend's, as the API sends it: positive when they owe you. */
+export function oddRepay(template: string, minor: number, name: string, position: { minor: number; display: string } | null): string | null {
+  const theirs = template === "friend_repay";
+  if (!theirs && template !== "repay_friend") return null;
+  const owed = position && (theirs ? position.minor > 0 : position.minor < 0) ? position.display.replace("-", "") : null;
+  if (!owed) return theirs ? `${name} doesn't owe you anything.` : `You don't owe ${name} anything.`;
+  if (Math.abs(position!.minor) >= minor) return null;
+  return theirs ? `That is ${dollars(minor)}, but ${name} owes you ${owed}.` : `That is ${dollars(minor)}, but you owe ${name} ${owed}.`;
+}

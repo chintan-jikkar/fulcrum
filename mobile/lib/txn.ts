@@ -16,12 +16,16 @@ const ICON: Record<string, string> = {
 export const templateLabel = (t: Txn["template"]) => LABEL[t] ?? t;
 export const templateIcon = (t: Txn["template"]) => ICON[t] ?? "circle";
 
+/** A friend's side of an entry is just their name: "Pocket → I owe Dev" read as a debt it may not be. */
+export const legName = (l: { account_name: string; subtype: string }): string =>
+  l.subtype === "receivable" ? l.account_name.replace(/ owes me$/, "") : l.subtype === "payable" ? l.account_name.replace(/^I owe /, "") : l.account_name;
+
 /** "Harbor Checking → Wallet", leaving out the two outside accounts the user never sees. */
 export function route(txn: Txn): string {
   const shown = txn.legs.filter((l) => l.subtype !== "world" && l.subtype !== "opening");
   const from = shown.find((l) => l.amount.minor < 0);
   const to = shown.find((l) => l.amount.minor > 0);
-  return [from?.account_name, to?.account_name].filter(Boolean).join(" → ");
+  return [from, to].flatMap((l) => (l ? [legName(l)] : [])).join(" → ");
 }
 
 /** The figure shown on the row: the change in net worth, signed; or the amount moved when

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
+import { legName } from "@/lib/txn";
 
 const SHOWN_MS = 6000;
 let show: (id: string) => void = () => {};
@@ -32,7 +33,7 @@ export function SavedBar() {
   const names = t?.legs
     .filter((l) => l.subtype !== "world" && l.subtype !== "opening")
     .sort((a, b) => a.amount.minor - b.amount.minor)
-    .map((l) => l.account_name)
+    .map(legName)
     .join(" → ");
   const text = t && `Saved ${t.amount.display} · ${names}`;
   useEffect(() => {
