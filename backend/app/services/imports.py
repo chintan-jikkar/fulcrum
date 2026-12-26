@@ -226,7 +226,8 @@ def _kind(template: T) -> CategoryKind:
 
 
 def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -> None:
-    """What each row probably is, and the category last used for the same words."""
+    """What each row probably is, the category last used for the same words, and the other
+    account when the line names one of the user's own (D-124)."""
     card = account.subtype is AccountSubtype.credit_card
     q = (
         select(Transaction.memo, Category.kind, Category.id)
@@ -241,6 +242,15 @@ def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -
     )
     # ponytail: the whole history each time; keep a normalised column if it gets slow.
     last = {(statements.normalise(memo), kind): cat for memo, kind, cat in session.execute(q)}
+    # Cash is left out: "CASH APP PAYMENT" is not the wallet.
+    others = session.scalars(
+        select(Account).where(
+            Account.user_id == account.user_id,
+            Account.id != account.id,
+            Account.is_active,
+            Account.subtype.in_((AccountSubtype.bank, AccountSubtype.credit_card)),
+        )
+    ).all()
     for r in rows:
         if r.amount_minor < 0:
             r.template = T.spend
@@ -253,6 +263,18 @@ def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -
         known = words and r.template in CATEGORISED
         r.category_id = last.get((words, _kind(r.template))) if known else None
         r.other_account_id = r.counterparty_id = None
+        if r.category_id or r.template is T.refund or (card and r.template is T.spend):
+            continue  # what the user called it before wins; a card only takes payments in
+        named = [a for a in others if statements.names_account(r.description, a.name)]
+        if len(named) != 1:
+            continue
+        if named[0].subtype is AccountSubtype.bank:
+            r.template = T.card_payment if card else T.transfer
+        elif r.amount_minor < 0 and not card:
+            r.template = T.card_payment
+        else:
+            continue
+        r.other_account_id = named[0].id
 
 
 # --- Writing ---------------------------------------------------------------------------------

@@ -65,6 +65,8 @@ Commit calls the existing template functions in `services/ledger.py`; it writes 
 
 Suggested at reading time: money out is a `spend`; money in is `income` on a bank and `refund` on a card, or `card_payment` when a
 card row says "payment". The category comes from the user's latest transaction with the same normalised description; otherwise it is empty.
+Without such a category, a line that says money moved (transfer, payment) and holds the whole name of exactly one of the user's other bank
+or card accounts is suggested as a `transfer` or `card_payment` with that account (D-124). Cash accounts are never guessed.
 An included row that still needs a category, account or person blocks the commit with a message naming the row.
 A card payment appears on both the bank's and the card's statement: importing the second finds the first as a duplicate, because
 the comparison is per account and the payment touches both.

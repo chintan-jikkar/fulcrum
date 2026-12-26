@@ -205,6 +205,15 @@ def _direction(text: str, is_card: bool) -> int:
     return bool(money_in) - bool(money_out)
 
 
+_MOVES = _PAID | {"transfer", "xfer", "tfr", "pmt"}
+
+
+def names_account(description: str, name: str) -> bool:
+    """Whether a line says money moved and holds every word of an account's name."""
+    words, wanted = _words(description), _words(name)
+    return bool(wanted) and wanted <= words and bool((words - wanted) & _MOVES)
+
+
 def says_payment(description: str) -> bool:
     """Whether a card line calls itself a payment."""
     return bool(_words(description) & _PAID)

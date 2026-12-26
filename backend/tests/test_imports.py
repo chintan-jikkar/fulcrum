@@ -355,6 +355,56 @@ def typed(me: Caller, bank: str, amount: int, day: date, memo: str) -> str:
     return str(r["id"])
 
 
+def test_a_line_naming_my_own_account_is_not_spending(me: Caller) -> None:
+    """A transfer or card payment left as a spend would count twice."""
+    checking = me.account("Union Checking", "bank")
+    reserve = me.account("Reserve", "bank")
+    card = me.account("Platinum", "credit_card")
+    me.account("Cash", "cash")
+    text = (
+        "Date,Description,Amount\n"
+        "03/02/2026,ONLINE TRANSFER TO RESERVE 0042,-300.00\n"
+        "03/03/2026,PLATINUM CARD PAYMENT,-120.00\n"
+        "03/04/2026,TRANSFER FROM RESERVE,50.00\n"
+        "03/05/2026,RESERVE WINE BAR,-31.00\n"  # no word for moving money
+        "03/06/2026,CASH APP PAYMENT,-9.00\n"  # never guessed to be the wallet
+        "03/07/2026,TRANSFER RESERVE PLATINUM,-5.00\n"  # two of mine: not guessed
+    )
+    got = [(r["template"], r["other_account_id"]) for r in rows(me, start(me, checking, text))]
+    spend = ("spend", None)
+    assert got == [
+        ("transfer", reserve),
+        ("card_payment", card),
+        ("transfer", reserve),
+        spend,
+        spend,
+        spend,
+    ]
+    paid = (
+        "Date,Description,Amount\n"
+        "03/03/2026,PAYMENT FROM UNION CHECKING,-120.00\n"
+        "03/04/2026,SHOES,40.00\n"
+    )
+    first = rows(me, start(me, card, paid))[0]
+    assert (first["template"], first["other_account_id"]) == ("card_payment", checking)
+
+
+def test_what_i_called_spending_before_stays_spending(me: Caller) -> None:
+    checking = me.account("Union Checking", "bank")
+    me.account("Reserve", "bank")
+    me.post(
+        "/transactions/spend",
+        amount_minor=900,
+        occurred_on="2026-03-01",
+        funding_id=checking,
+        category_id=me.cat["Groceries"],
+        memo="RESERVE PAYMENT",
+    )
+    text = "Date,Description,Amount\n03/02/2026,RESERVE PAYMENT,-31.00\n"
+    row = rows(me, start(me, checking, text))[0]
+    assert (row["template"], row["category_id"]) == ("spend", me.cat["Groceries"])
+
+
 def test_same_and_likely_duplicates_are_left_out(me: Caller, engine: Engine) -> None:
     bank = me.account("Chase", "bank", opening=100000)
     typed(me, bank, 1200, DAY, "Corner Grocer")
