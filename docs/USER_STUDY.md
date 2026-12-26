@@ -10,8 +10,8 @@ Average scores of 5: looks 3.9, easy start 3.8, trust 2.8, easy adding 2.5, fits
 3. **Built (D-113).** Add screen: Save always visible, a sole account preselected, last account and category as the start (9 scrolled; 1 quit).
 4. **Built (D-114).** Job form: a prefilled 0 joins what is typed (5 → 50, 22 → 220; check on iPhone), raw `payday_lag_days` error, pay-period wording (2 of 2).
 5. **Built (D-115).** Question amounts far above the balance ($140 saved as $114,040) and a card limit below what is owed.
-6. "Add account" first on an empty Overview; it is below the fold on a small iPhone.
-7. The round add button covers figures on Overview (4 screens).
+6. **Built (D-116).** "Add account" first on an empty Overview; it is below the fold on a small iPhone.
+7. **Built (D-116).** The round add button covers figures on Overview (4 screens).
 8. Offer back a half-finished entry.
 9. Words: "Choose into", two "Other"s, "Void", raw `2027-01-02`, "after: -$120.00"; add Cheque.
 

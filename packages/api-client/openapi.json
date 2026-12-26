@@ -1883,6 +1883,10 @@
       },
       "NetWorthPoint": {
         "properties": {
+          "big_rise": {
+            "title": "Big Rise",
+            "type": "boolean"
+          },
           "change": {
             "anyOf": [
               {
@@ -1905,7 +1909,8 @@
         "required": [
           "date",
           "net_worth",
-          "change"
+          "change",
+          "big_rise"
         ],
         "title": "NetWorthPoint",
         "type": "object"

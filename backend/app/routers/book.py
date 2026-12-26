@@ -593,6 +593,7 @@ class NetWorthPoint(BaseModel):
     date: dt.date
     net_worth: Money
     change: Money | None  # from the point before; None for the first
+    big_rise: bool  # up a lot from the point before (D-116)
 
 
 @router.get("/net-worth/trend")
@@ -604,7 +605,8 @@ def net_worth_trend(user_id: UserId, engine: Db, months: int = 12) -> list[NetWo
     previous: int | None = None
     for day, worth in points:
         change = None if previous is None else money(worth - previous)
-        out.append(NetWorthPoint(date=day, net_worth=money(worth), change=change))
+        big = figures.big_rise(previous, worth)
+        out.append(NetWorthPoint(date=day, net_worth=money(worth), change=change, big_rise=big))
         previous = worth
     return out
 

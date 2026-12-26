@@ -165,6 +165,14 @@ def net_worth_trend(
     return points
 
 
+def big_rise(before: int | None, now: int) -> bool:
+    """Up at least $500 and at least 10% from the point before, and now above zero (D-116)."""
+    if before is None or now <= 0:
+        return False
+    rise = now - before
+    return rise >= 50000 and rise * 10 >= abs(before)
+
+
 def utilization_bps(owed: int, limit_minor: int | None) -> int | None:
     """max(owed, 0) * 10000 / limit in basis points, rounded half up, in integers (D-014)."""
     if limit_minor is None:

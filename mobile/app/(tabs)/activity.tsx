@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
-import { onScrollFab } from "@/components/Fab";
 import TxnList from "@/components/TxnList";
 import { Chip, ChipWrap, Mark, Loading, CategoryMark } from "@/components/ui";
 import type { Txn } from "@/lib/api";
@@ -114,7 +113,6 @@ export default function ActivityScreen() {
       txns={shown}
       today={book.summary.as_of}
       header={header}
-      onScroll={onScrollFab}
       empty={query || filter ? "Nothing matches." : "No transactions yet. Tap + to add one."}
     />
   );

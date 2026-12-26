@@ -1911,6 +1911,8 @@ export interface components {
         };
         /** NetWorthPoint */
         NetWorthPoint: {
+            /** Big Rise */
+            big_rise: boolean;
             change: components["schemas"]["Money"] | null;
             /**
              * Date

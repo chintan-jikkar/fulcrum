@@ -8,7 +8,6 @@ import { ActionSheetIOS, Alert, Pressable, RefreshControl, ScrollView, StyleShee
 import { Group, SectionTitle, Loading } from "@/components/ui";
 import { refreshBook, useBook } from "@/lib/book";
 import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
-import { onScrollFab } from "@/components/Fab";
 import { useColors } from "@/lib/theme";
 import { standing } from "@/lib/txn";
 
@@ -88,8 +87,6 @@ export default function FriendsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
-      onScroll={onScrollFab}
-      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={
         <RefreshControl
@@ -135,7 +132,7 @@ export default function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 100 },
+  page: { padding: 16, paddingBottom: 24 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 6 },
   action: { flexGrow: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
   actionText: { color: "#fff", fontSize: 16, fontWeight: "600" },

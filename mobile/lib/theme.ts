@@ -34,6 +34,9 @@ const tint = { a: "#6f7cf2", b: "#1dc4a0" };
 // `hero` is one deep tint for both modes, used behind white text (net worth card, filled
 // buttons, picked chips). `a` is for accent-coloured text and icons.
 const hero = "#5b67e0";
+// The net worth card below zero, and after a big rise (D-116). Deep, so white text reads in both modes.
+const heroRed = "#a93226";
+const heroGreen = "#0c6444";
 
 const light = {
   bg: "#f2f3f8",
@@ -45,6 +48,8 @@ const light = {
   out: "#c0392b",
   warn: "#a85410",
   hero,
+  heroRed,
+  heroGreen,
   ...tint,
   a: "#4f5ad1", // darker than the dark-mode accent so link text is readable on white
 };
@@ -59,6 +64,8 @@ const dark: typeof light = {
   out: "#ff6b5b",
   warn: "#ffa45c",
   hero,
+  heroRed,
+  heroGreen,
   a: "#8b97ff",
   b: tint.b,
 };

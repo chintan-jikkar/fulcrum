@@ -8,7 +8,6 @@ import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import { onScrollFab } from "@/components/Fab";
 import { Group, Mark, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
 import { APP_NAME } from "@/lib/appName";
@@ -157,7 +156,7 @@ export default function ProfileScreen() {
   const people = book.people.length;
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} onScroll={onScrollFab} scrollEventThrottle={16}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
       {/* Who you are */}
       <Pressable accessibilityRole="button" onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
         <View style={[styles.avatar, { backgroundColor: c.hero }]}>
@@ -274,7 +273,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 100 },
+  page: { padding: 16, paddingBottom: 24 },
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },

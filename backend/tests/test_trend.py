@@ -92,3 +92,32 @@ def test_nothing_dated_up_to_today_means_no_points_and_tenants_stay_apart(
     post(me, "opening", 100, "2026-06-01", account_id=bank)
 
     assert points(me) == []
+
+
+@pytest.mark.parametrize(
+    ("before", "now", "expected"),
+    [
+        (None, 1_000_000, False),  # the first point
+        (500000, 550000, True),  # exactly 10% and exactly $500
+        (500010, 550010, False),  # $500, just under 10%
+        (100000, 150000, True),  # exactly $500
+        (100000, 149999, False),  # just under $500
+        (-200000, -100000, False),  # rose, still negative
+        (-100000, 0, False),  # rose to zero
+        (-100000, 1, True),
+        (0, 50000, True),
+        (200000, 100000, False),  # a fall
+    ],
+)
+def test_big_rise(before: int | None, now: int, expected: bool) -> None:
+    assert figures.big_rise(before, now) is expected
+
+
+def test_the_trend_marks_big_rises(me: Caller) -> None:
+    history(me)
+
+    # January is the first point; February is +$250 (under $500).
+    assert [p["big_rise"] for p in me.get("/net-worth/trend")] == [False] * 5
+    bank = me.account("Savings", "bank")
+    post(me, "opening", 60000, "2026-05-01", account_id=bank)  # May: 101000 -> 160000
+    assert [p["big_rise"] for p in me.get("/net-worth/trend")] == [False] * 4 + [True]

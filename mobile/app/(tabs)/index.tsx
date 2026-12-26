@@ -7,7 +7,6 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { Mark as BrandMark, accountFallback, ErrorText, Loading, CategoryMark } from "@/components/ui";
 import type { Account, Rule } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
-import { onScrollFab } from "@/components/Fab";
 import { BudgetSummary } from "@/components/BudgetSummary";
 import { TrendChart } from "@/components/TrendChart";
 import { PaySummary } from "@/components/PaySummary";
@@ -24,6 +23,11 @@ function monthName(isoDate: string): string {
   // "2026-12-01" → "December 2026". Built from the parts so the phone's timezone can't shift it.
   const [y, m] = isoDate.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
+function monthOnly(isoDate: string): string {
+  const [y, m] = isoDate.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long" });
 }
 
 function Mark({ account }: { account: Account }) {
@@ -95,6 +99,20 @@ export default function OverviewScreen() {
   const parentName = (id?: string | null) => book.categories.find((k) => k.id === id)?.name;
   const spending = summary.month.categories.filter((k) => k.kind === "expense").slice(0, 6);
 
+  // The server decides what counts as a big rise; the last point of the trend is today.
+  const [before, latest] = book.trend.slice(-2);
+  const rise = latest?.big_rise ? latest.change : null;
+  const heroColor = summary.net_worth.minor < 0 ? c.heroRed : rise ? c.heroGreen : c.hero;
+  const addAccount = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/account-new")}
+      style={({ pressed }) => [styles.addAccount, { backgroundColor: active.length ? c.card : c.hero, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Text style={{ color: active.length ? c.a : "#fff", fontSize: 16, fontWeight: "600" }}>+ Add account or card</Text>
+    </Pressable>
+  );
+
   const ruleRow = (r: Rule, sub: string, last: boolean) => (
     <Pressable
       accessibilityRole="button"
@@ -121,14 +139,12 @@ export default function OverviewScreen() {
     <ScrollView
       style={{ backgroundColor: c.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      onScroll={onScrollFab}
-      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
       {error && <ErrorText style={{ marginTop: 0 }}>{`${error} Showing what was last loaded. Pull down to try again.`}</ErrorText>}
 
-      <View style={[styles.hero, { backgroundColor: c.hero }]}>
+      <View style={[styles.hero, { backgroundColor: heroColor }]}>
         <Text style={styles.heroLabel}>NET WORTH</Text>
         <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={1}>
           {summary.net_worth.display}
@@ -136,9 +152,19 @@ export default function OverviewScreen() {
         <View style={styles.chips}>
           <Text style={styles.chip}>{`In ${summary.month.income.display}`}</Text>
           <Text style={styles.chip}>{`Out ${summary.month.expense.display}`}</Text>
+          {rise && summary.net_worth.minor >= 0 && (
+            <Text style={styles.chip}>{`Up ${rise.display} since ${monthOnly(before.date)}`}</Text>
+          )}
           <Text style={styles.heroMonth}>{monthName(summary.month.start)}</Text>
         </View>
       </View>
+
+      {active.length === 0 && (
+        <View style={styles.start}>
+          {addAccount}
+          <Text style={[styles.startHint, { color: c.muted }]}>Start with what&apos;s in your bank, wallet or cards today.</Text>
+        </View>
+      )}
 
       {due.length > 0 && (
         <View>
@@ -207,13 +233,7 @@ export default function OverviewScreen() {
         );
       })}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/account-new")}
-        style={({ pressed }) => [styles.addAccount, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}
-      >
-        <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>+ Add account or card</Text>
-      </Pressable>
+      {active.length > 0 && <View style={styles.bottomAdd}>{addAccount}</View>}
     </ScrollView>
   );
 }
@@ -223,8 +243,11 @@ const styles = StyleSheet.create({
   // Wraps, so that at large text sizes an amount drops to its own line instead of being cut off.
   spendTop: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 },
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
-  addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
-  page: { padding: 16, paddingBottom: 100, gap: 8 },
+  addAccount: { borderRadius: 14, paddingVertical: 14, alignItems: "center" },
+  bottomAdd: { marginTop: 16 },
+  start: { gap: 6, marginBottom: 4 },
+  startHint: { fontSize: 13, textAlign: "center" },
+  page: { padding: 16, paddingBottom: 24, gap: 8 },
   hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },
   heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", letterSpacing: 1 },
   heroValue: { color: "#fff", fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
