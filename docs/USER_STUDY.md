@@ -71,6 +71,21 @@ categories, month ends): no difference. No person found a wrong balance either.
 17. Saving said nothing, so a typo went in silently (Lola) → "Saved $1,450.00 · Tip jar", tap to see or fix it.
 18. A split could not leave someone out of the drinks, hold something only yours, or have another date (Theo, Kofi) → "Part of it was shared differently" and a date (D-125).
 
+## Second round, after the fixes
+
+Four of them did the same jobs again on fresh accounts, without knowing what had changed. Again no wrong balance.
+
+| Person | Before | After |
+|---|---|---|
+| Omar | maybe, 4 2 4 4 3 | **yes**, 4 4 4 4 4 |
+| Vik | maybe, 3 4 4 3 2 | maybe, 3 4 5 4 3 |
+| Kofi | maybe, 3 2 4 3 2 | maybe, 3 3 5 3 3 |
+| Mina | maybe, 3 3 4 3 2 | maybe, 4 3 5 3 2 |
+
+Fixed from this round: a card payment entered ahead shows on the card, and future days say "not counted until then" (Omar); all periods in view, with last year
+(Mina never found the three months, off the right edge); a question before repaying more than is owed, and "Pocket → Dev", not "→ I owe Dev" (Kofi); the payment day
+always on the card, "in credit" on Profile too (Vik); searching a category finds its subcategories (Omar); an overspent budget says "$55.89 over".
+
 ## Still open, most asked first
 - Splits: correct a whole split at once (needs a new column, so the owner's decision), a refund shared back (Theo, Kofi).
 - Before payday: what comes in, what is due (Rosa). Time-and-a-half; the rate box refuses 35.625 (Rosa).
@@ -79,4 +94,9 @@ categories, month ends): no difference. No person found a wrong balance either.
 - Import: use the file's own category column (Nadia).
 - Balance transfer between cards and statement credits (Vik); pay-off estimate (Carl).
 
-**Owner's decision, asked for again:** a friend paying for everyone (Theo, Kofi, Carl) touches LOCKED rules.
+**Owner's decision (each touches LOCKED rules or needs a new column), most asked first:**
+1. A friend paid for everyone (Theo, Kofi, Carl).
+2. Link the entries of one split or receipt: correct or cross out all at once, share a refund back, show the receipt's total (Theo, Kofi, Omar).
+3. Balance transfer between cards, and points or statement credits (Vik).
+4. Write off what a client or friend will not repay (Mina).
+5. Recurring payments that stop after a number of payments (Omar); time-and-a-half and rates with three decimals (Rosa).

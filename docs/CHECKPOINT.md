@@ -11,17 +11,19 @@ Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffo
 ### Done (all committed)
 - Second simulated study: ten people with complex entries, about 6,500 entries compared with separate books, no wrong figure (`USER_STUDY.md`, "Second study"; D-120 to D-125).
 - From it: what a card owes and its bill, money in and out for any period, friends' "Send what they owe", one-tap payments, recurring payments can be changed, one receipt across categories, better bill splitting, a category can go inside another, own accounts recognised in imports, Match my bank says the difference first.
-- Seen in a browser copy of the app with made-up data: card, money in and out, friend, receipt, match, category and import screens.
+- Four people did it all again after the fixes: Omar went from maybe to yes, the others' trust rose to 5 of 5, nobody found a wrong balance.
+- 978 server tests and 101 app tests pass (2026-12-26). CI has not run on these commits.
+- Seen in the iPhone simulator: Overview, card, money in and out, receipt (saved), split (opened), the "Saved" bar. In a browser copy only: friend page, Match my bank, category, import, scheduled payments.
 
 ### Known and open
-- **Not seen on an iPhone or in the simulator:** anything built on 2026-12-26. Icons, native date picker, share sheet and dialogs were stand-ins in the browser copy.
+- Not seen on iOS: the share sheet of "Send what they owe", Match my bank's question, the import screen.
 - The first Add after an app restart sometimes waits about 3 seconds. The app is idle meanwhile, cause unknown. Check on a real iPhone.
 - Not tried: real iPhone, VoiceOver, Reduce Motion.
 - The owner's demo database `fulcrum` is still at migration 0009. Back it up, then upgrade to 0011, before running the current server on it; ask the owner first.
 - The simulator runs on a throwaway database, `balcheck`, with sample data. It can be dropped.
 
 ### Waiting on the owner
-- **Two decisions that touch LOCKED rules:** a friend as the payer of a bill (asked for by Theo, Kofi and Carl); linking the entries of one split or receipt (a new column), so the whole can be corrected or crossed out at once (Theo).
+- **Five decisions at the end of `USER_STUDY.md`.** The first two (a friend paid; linking the entries of a split) would help the most people.
 - Free iPhone install: about 20 GB free disk, then their own Apple sign-in in Xcode.
 - Hosting, Supabase, Expo and Apple accounts; a longer store name and a trademark check; D-103.
 
