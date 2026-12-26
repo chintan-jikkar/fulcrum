@@ -68,12 +68,13 @@ categories, month ends): no difference. No person found a wrong balance either.
 14. An imported line naming my own account or card came in as spending (Nadia) → suggested as a transfer or card payment (D-124).
 15. One receipt could not go to several categories (Omar, Mina) → "Several categories on one receipt"; the last part is the rest (D-123).
 16. Match my bank saved without showing the difference (June, Nadia) → "Correct by +$37.15?" first.
+17. Saving said nothing, so a typo went in silently (Lola) → "Saved $1,450.00 · Tip jar", tap to see or fix it.
 
 ## Still open, most asked first
 - Splits: correct a whole split at once, "only mine" part, exact amounts, tip, another date, a refund shared back (Theo, Kofi).
 - Before payday: what comes in, what is due (Rosa). Time-and-a-half; the rate box refuses 35.625 (Rosa).
 - Recurring with a number of payments or an end date (Omar). Restore a crossed-out entry; cheque number, cleared mark (June).
-- Say what was saved, with a way back (Lola). Write off a debt (Mina).
+- Write off a debt (Mina).
 - Import: use the file's own category column (Nadia).
 - Balance transfer between cards and statement credits (Vik); pay-off estimate (Carl).
 

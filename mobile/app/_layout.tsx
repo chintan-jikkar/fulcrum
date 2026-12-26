@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import 'react-native-reanimated';
 
+import { SavedBar } from '@/components/SavedBar';
 import { useColorScheme } from '@/components/useColorScheme';
 import { session, useSession } from '@/lib/auth';
 import { refreshBook } from '@/lib/book';
@@ -49,6 +50,7 @@ export default function RootLayout() {
   return (
     <>
       <RootLayoutNav />
+      {phase === 'in' && <SavedBar />}
       {/* Only when signed in; a reminder tapped earlier waits until then. */}
       {Platform.OS !== 'web' && phase === 'in' && <ReminderTaps />}
     </>

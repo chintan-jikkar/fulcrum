@@ -2,35 +2,31 @@
 
 > Work after the launch queue is in `docs/AUTOPILOT.md`, on branch `next-features` (keyword: `FULCRUM GO`).
 
-Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-25.
+Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-26.
 
 ## Latest stop
 
-**Saved:** 2026-12-25, branch `next-features`. Commits are on this Mac only; nothing is pushed.
+**Saved:** 2026-12-26, branch `next-features`. GitHub has everything up to 89c4a79; the commits after it are on this Mac only.
 
 ### Done (all committed)
-- All nine "before anyone else tries it" items in `USER_STUDY.md` (D-112 to D-119).
-- Hold + for Spend or Income, calmer Overview, This month screen, half-typed entries offered back, smooth + animations.
-- Plain words, written-out dates, Cheque (D-119, migration 0011). The website is frozen (D-084) and got only the Cheque label.
-- 936 server tests and 90 app tests pass; the changed screens were seen on the simulator.
-
-### In progress
-- Nothing half-finished.
+- Second simulated study: ten people with complex entries, about 6,500 entries compared with separate books, no wrong figure (`USER_STUDY.md`, "Second study"; D-120 to D-125).
+- From it: what a card owes and its bill, money in and out for any period, friends' "Send what they owe", one-tap payments, recurring payments can be changed, one receipt across categories, better bill splitting, a category can go inside another, own accounts recognised in imports, Match my bank says the difference first.
+- Seen in a browser copy of the app with made-up data: card, money in and out, friend, receipt, match, category and import screens.
 
 ### Known and open
-- The first Add after an app restart sometimes waits about 3 seconds. The app is idle meanwhile, it is not the keyboard, cause unknown. Check on a real iPhone.
-- Not tried: real iPhone, VoiceOver, Reduce Motion, a bill due or payday under Needs attention.
-
+- **Not seen on an iPhone or in the simulator:** anything built on 2026-12-26. Icons, native date picker, share sheet and dialogs were stand-ins in the browser copy.
+- The first Add after an app restart sometimes waits about 3 seconds. The app is idle meanwhile, cause unknown. Check on a real iPhone.
+- Not tried: real iPhone, VoiceOver, Reduce Motion.
 - The owner's demo database `fulcrum` is still at migration 0009. Back it up, then upgrade to 0011, before running the current server on it; ask the owner first.
 - The simulator runs on a throwaway database, `balcheck`, with sample data. It can be dropped.
 
 ### Waiting on the owner
+- **Two decisions that touch LOCKED rules:** a friend as the payer of a bill (asked for by Theo, Kofi and Carl); linking the entries of one split or receipt (a new column), so the whole can be corrected or crossed out at once (Theo).
 - Free iPhone install: about 20 GB free disk, then their own Apple sign-in in Xcode.
 - Hosting, Supabase, Expo and Apple accounts; a longer store name and a trademark check; D-103.
-- A friend as the payer of a split (LOCKED rule).
 
 ### Next
-"Next" and "Later" in `USER_STUDY.md`; widgets, more alerts, optional location; older iOS check.
+"Still open" under the second study in `USER_STUDY.md`; then widgets, more alerts, optional location; older iOS check.
 
 ## Where we are
 

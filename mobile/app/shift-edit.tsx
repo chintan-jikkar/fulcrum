@@ -63,7 +63,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
       const override = rate.trim() ? toMinor(rate) : null;
       if (!job) return setError("Choose a job.");
       if (!HOURS.test(worked)) return setError("Enter hours like 7.50.");
-      if (rate.trim() && !override) return setError("Enter the rate like 20.00, or leave it empty.");
+      if (rate.trim() && !override) return setError("Enter the rate in dollars and cents, like 20.00 (two decimals at most), or leave it empty.");
       if (!editing) {
         await post("/wage/shifts", { profile_id: job, worked_on: day, hours: worked, ...(override && { rate_override_minor: override }), note: note.trim() });
       } else {

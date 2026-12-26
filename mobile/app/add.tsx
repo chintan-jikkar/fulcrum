@@ -17,6 +17,7 @@ import {
 } from "react-native";
 
 import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
+import { saySaved } from "@/components/SavedBar";
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { dayBefore, shortDay } from "@/lib/alreadyCounted";
 import { toMinor } from "@/lib/amount";
@@ -282,7 +283,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
         setPerson(personId); // a retry after a later failure must not create them twice
       }
       // Field names match the Python request models; the server rejects anything extra.
-      await post(`/transactions/${spec.id}`, {
+      const { id } = await post<{ id: string }>(`/transactions/${spec.id}`, {
         amount_minor: minor,
         occurred_on: day,
         memo: typed.current.memo.trim(),
@@ -299,6 +300,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
       counted.keep();
       await refreshBook();
       router.back();
+      saySaved(id);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
