@@ -75,7 +75,7 @@ export default function TxnList({
   const sections = useMemo(() => {
     const byDay = new Map<string, Txn[]>();
     for (const t of txns) byDay.set(t.occurred_on, [...(byDay.get(t.occurred_on) ?? []), t]);
-    return [...byDay.entries()].map(([day, data]) => ({ title: dayLabel(day, today), data }));
+    return [...byDay.entries()].map(([day, data]) => ({ title: day > today ? `${dayLabel(day, today)} · not counted until then` : dayLabel(day, today), data }));
   }, [txns, today]);
 
   return (

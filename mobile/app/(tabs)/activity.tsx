@@ -43,6 +43,7 @@ export default function ActivityScreen() {
   const shown = useMemo(() => {
     if (!book) return [];
     const parentOf = new Map(book.categories.map((k) => [k.id, k.parent_id]));
+    const nameOf = new Map(book.categories.map((k) => [k.id, k.name]));
     const q = query.trim().toLowerCase();
     const matches = (t: Txn) => {
       if (filter?.kind === "brand" && t.brand?.key !== filter.key) return false;
@@ -51,7 +52,7 @@ export default function ActivityScreen() {
         if (!id || (id !== filter.id && parentOf.get(id) !== filter.id)) return false;
       }
       if (!q) return true;
-      return [t.memo, t.brand?.name, t.category?.name, ...t.legs.map((l) => l.account_name)]
+      return [t.memo, t.brand?.name, t.category?.name, nameOf.get(parentOf.get(t.category?.id ?? "") ?? ""), ...t.legs.map((l) => l.account_name)]
         .filter(Boolean)
         .some((s) => s!.toLowerCase().includes(q));
     };

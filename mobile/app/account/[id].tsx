@@ -63,6 +63,10 @@ export default function AccountScreen() {
         ...(credit.next_due_on && account.balance.minor > 0
           ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${dateText(credit.next_due_on)}`]] as [string, string][])
           : []),
+        // Entered ahead of its day: said here, or two people pay the same bill.
+        ...txns
+          .filter((t) => t.template === "card_payment" && !t.voided_at && t.occurred_on > book.summary.as_of)
+          .map((t): [string, string] => [`Payment set for ${dateText(t.occurred_on)}`, t.amount.display]),
         ...(bill
           ? ([
               [`Statement of ${dateText(bill.closed_on)}`, bill.amount.display],
