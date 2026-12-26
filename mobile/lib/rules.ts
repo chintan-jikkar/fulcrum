@@ -1,10 +1,12 @@
 // Recurring-payment actions shared by the Recurring payments page and the Overview reminders (D-079).
+import { router } from "expo-router";
 import { ActionSheetIOS, Alert } from "react-native";
 
 import { lastAnswer, typedAfter, typedText } from "./alreadyCounted";
 import { post, type Rule } from "./api";
 import { type Book, refreshBook } from "./book";
 import { keepAnswer, keptAnswers } from "./countedMemory";
+import { dateText } from "./words";
 
 export const CADENCE: Record<string, string> = { weekly: "every week", monthly: "every month", yearly: "every year" };
 
@@ -48,6 +50,7 @@ export function ruleMenu(rule: Rule, book: Book) {
   const items: [string, () => void][] = rule.is_active
     ? [
         [`Paid ${rule.amount.display} — record it`, () => paid(rule, book)],
+        ["Change amount, date or account", () => router.push({ pathname: "/subscription-new", params: { id: rule.id } })],
         ["Skip this time", () => ruleAction(rule, "skip")],
         ["Stop tracking", () => ruleAction(rule, "cancel")],
       ]
@@ -55,7 +58,7 @@ export function ruleMenu(rule: Rule, book: Book) {
   ActionSheetIOS.showActionSheetWithOptions(
     {
       title: rule.name,
-      message: `${rule.amount.display} ${CADENCE[rule.cadence] ?? rule.cadence} from ${rule.funding_name} · next ${rule.next_due_on}`,
+      message: `${rule.amount.display} ${CADENCE[rule.cadence] ?? rule.cadence} from ${rule.funding_name} · next ${dateText(rule.next_due_on)}`,
       options: [...items.map(([l]) => l), "Cancel"],
       cancelButtonIndex: items.length,
       destructiveButtonIndex: rule.is_active ? items.length - 1 : undefined,

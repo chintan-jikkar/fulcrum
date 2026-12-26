@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askFor, dateText, thenStanding } from "./words.ts";
+import { askFor, cardWords, dateText, thenStanding, underParents } from "./words.ts";
 
 test("dateText names the month and always says the year", () => {
   assert.equal(dateText("2027-01-02"), "Jan 2, 2027");
@@ -18,4 +18,17 @@ test("thenStanding says who owed whom, with no minus sign", () => {
   assert.equal(thenStanding(-12000, "-$120.00"), "you owed $120.00");
   assert.equal(thenStanding(4000, "$40.00"), "they owed $40.00");
   assert.equal(thenStanding(0, "$0.00"), "settled up");
+});
+
+const m = (minor, display) => ({ minor, display });
+test("cardWords never puts what is left where the debt is expected", () => {
+  assert.deepEqual(cardWords(m(112634, "$1,126.34"), m(187366, "$1,873.66")), { amount: "$1,126.34 owed", sub: "$1,873.66 left to spend" });
+  assert.deepEqual(cardWords(m(61474, "$614.74"), m(-1474, "-$14.74")), { amount: "$614.74 owed", sub: "$14.74 over the limit" });
+  assert.deepEqual(cardWords(m(-2500, "-$25.00"), m(52500, "$525.00")), { amount: "$25.00 in credit", sub: "$525.00 left to spend" });
+  assert.deepEqual(cardWords(m(0, "$0.00"), null), { amount: "$0.00", sub: null });
+});
+
+test("underParents lists a subcategory once, under its parent; alone if the parent is not there", () => {
+  const list = [{ id: "food", parent_id: null }, { id: "kids", parent_id: null }, { id: "school", parent_id: "kids" }, { id: "vet", parent_id: "pets" }];
+  assert.deepEqual(underParents(list).map((r) => [r.item.id, r.under]), [["food", false], ["kids", false], ["school", true], ["vet", false]]);
 });

@@ -7,6 +7,7 @@ import { TrendChart } from "@/components/TrendChart";
 import { CategoryMark, ErrorText, Group, Loading, SectionTitle } from "@/components/ui";
 import { refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
+import { underParents } from "@/lib/words";
 
 export default function MonthScreen() {
   const c = useColors();
@@ -21,7 +22,7 @@ export default function MonthScreen() {
 
   if (!book) return <Loading error={error} />;
 
-  // Each row is its own total (subcategories aren't folded into parents); the server sorts biggest first.
+  // A parent's total already counts its subcategories, so they go under it as "of which".
   const parentName = (id?: string | null) => book.categories.find((k) => k.id === id)?.name;
   const spending = book.summary.month.categories.filter((k) => k.kind === "expense");
 
@@ -42,11 +43,11 @@ export default function MonthScreen() {
           <Text style={{ color: c.muted, fontSize: 15, marginLeft: 16 }}>Nothing spent yet this month.</Text>
         ) : (
           <Group style={{ paddingVertical: 6 }}>
-            {spending.map((k) => (
-              <View key={k.id} style={styles.spendRow}>
+            {underParents(spending).map(({ item: k, under }) => (
+              <View key={k.id} style={[styles.spendRow, under && { paddingLeft: 42 }]}>
                 <View style={styles.spendTop}>
                   <CategoryMark icon={k.icon} color={k.color} size={20} />
-                  <Text style={{ color: c.text, fontSize: 15, flexShrink: 1 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
+                  <Text style={{ color: c.text, fontSize: 15, flexShrink: 1 }}>{under ? `of which ${k.name}` : k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
                   <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"], marginLeft: "auto" }}>{k.total.display}</Text>
                 </View>
                 <View style={[styles.bar, { backgroundColor: c.line }]}>

@@ -1,13 +1,13 @@
 // Track a new recurring payment: a subscription, transit pass, rent… (D-079). Nothing posts by itself; on the due
 // date it shows as a reminder with Paid / Skip.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Calendar, Chip, ChipWrap, Group, Mark, SectionTitle, accountFallback, Loading, ErrorText, CategoryMark } from "@/components/ui";
 import { toMinor } from "@/lib/amount";
-import { post } from "@/lib/api";
-import { pickable, refreshBook, useBook } from "@/lib/book";
+import { post, type Rule } from "@/lib/api";
+import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
 
 const CADENCES: [string, string][] = [
@@ -23,20 +23,26 @@ const REMIND: [number, string][] = [
 ];
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export default function NewSubscription() {
+/** With an `id`, the same form changes that payment. It waits for the book, so the boxes start filled in. */
+export default function SubscriptionScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { book, error } = useBook();
+  if (!book) return <Loading error={error} />;
+  return <SubscriptionForm key={id ?? "new"} book={book} rule={book.rules.find((r) => r.id === id)} />;
+}
+
+function SubscriptionForm({ book, rule }: { book: Book; rule?: Rule }) {
   const c = useColors();
-  const { book, error: loadError } = useBook();
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [funding, setFunding] = useState("");
-  const [category, setCategory] = useState("");
-  const [cadence, setCadence] = useState("monthly");
-  const [picked, setNext] = useState("");
-  const next = picked || (book?.summary.as_of ?? ""); // today until another day is picked
-  const [remind, setRemind] = useState(3);
+  const [name, setName] = useState(rule?.name ?? "");
+  const [amount, setAmount] = useState(rule ? rule.amount.display.replace("$", "") : "");
+  const [funding, setFunding] = useState(rule?.funding_id ?? "");
+  const [category, setCategory] = useState(rule?.category_id ?? "");
+  const [cadence, setCadence] = useState<string>(rule?.cadence ?? "monthly");
+  const [picked, setNext] = useState(rule?.next_due_on ?? "");
+  const next = picked || book.summary.as_of; // today until another day is picked
+  const [remind, setRemind] = useState(rule?.remind_days ?? 3);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!book) return <Loading error={loadError} />;
 
   const accounts = book.accounts.filter((a) => a.is_active && ["cash", "bank", "credit_card"].includes(a.subtype));
   const minor = toMinor(amount);
@@ -57,13 +63,14 @@ export default function NewSubscription() {
     setBusy(true);
     setError(null);
     try {
-      await post("/recurring", {
+      await post(rule ? `/recurring/${rule.id}` : "/recurring", {
         name: name.trim(),
         amount_minor: minor,
         funding_id: funding,
         category_id: category,
         cadence,
-        next_due_on: next,
+        // Only when changed: a date sent also becomes its day of the month, so "the 31st" edited in February would stay on the 28th.
+        ...(next !== rule?.next_due_on && { next_due_on: next }),
         remind_days: remind,
       });
       await refreshBook();
@@ -80,7 +87,7 @@ export default function NewSubscription() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
           <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
-        <Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" }}>New recurring payment</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" }}>{rule ? "Change recurring payment" : "New recurring payment"}</Text>
         <View style={{ width: 56 }} />
       </View>
 
@@ -91,7 +98,7 @@ export default function NewSubscription() {
           onChangeText={setName}
           placeholder="Name (Netflix, transit pass, rent…)"
           placeholderTextColor={c.muted}
-          autoFocus
+          autoFocus={!rule}
         />
         <TextInput
           style={[styles.input, { color: c.text, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
@@ -111,7 +118,7 @@ export default function NewSubscription() {
       </ChipWrap>
 
       <SectionTitle>Next charge</SectionTitle>
-      {next !== "" && <Calendar value={next} min={book?.summary.as_of} onChange={setNext} />}
+      {next !== "" && <Calendar value={next} min={rule && rule.next_due_on < book.summary.as_of ? rule.next_due_on : book.summary.as_of} onChange={setNext} />}
 
       <SectionTitle>Remind me</SectionTitle>
       <ChipWrap>
@@ -147,7 +154,7 @@ export default function NewSubscription() {
         disabled={busy}
         style={({ pressed }) => [styles.save, { backgroundColor: missing ? c.line : c.hero, opacity: pressed || busy ? 0.7 : 1 }]}
       >
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: missing ? c.muted : "#fff", fontSize: 17, fontWeight: "700" }}>{missing ?? "Start tracking"}</Text>}
+        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: missing ? c.muted : "#fff", fontSize: 17, fontWeight: "700" }}>{missing ?? (rule ? "Save changes" : "Start tracking")}</Text>}
       </Pressable>
     </ScrollView>
   );

@@ -25,3 +25,23 @@ export function thenStanding(minor: number, display: string): string {
   if (minor < 0) return `you owed ${amount}`;
   return "settled up";
 }
+
+type Shown = { minor: number; display: string };
+const noSign = (m: Shown) => m.display.replace(/^-/, "");
+
+/** A card on Overview: the debt says "owed" beside it, so what is left to spend can't be read as the debt. */
+export function cardWords(balance: Shown, available: Shown | null): { amount: string; sub: string | null } {
+  return {
+    amount: balance.minor > 0 ? `${balance.display} owed` : balance.minor < 0 ? `${noSign(balance)} in credit` : balance.display,
+    sub: available && (available.minor < 0 ? `${noSign(available)} over the limit` : `${available.display} left to spend`),
+  };
+}
+
+/** Subcategories right after the parent whose total already counts them. The server's order is kept otherwise. */
+export function underParents<T extends { id: string; parent_id: string | null }>(list: T[]): { item: T; under: boolean }[] {
+  const shown = new Set(list.map((k) => k.id));
+  const isUnder = (k: T) => k.parent_id !== null && shown.has(k.parent_id);
+  return list
+    .filter((k) => !isUnder(k))
+    .flatMap((k) => [{ item: k, under: false }, ...list.filter((s) => s.parent_id === k.id).map((item) => ({ item, under: true }))]);
+}

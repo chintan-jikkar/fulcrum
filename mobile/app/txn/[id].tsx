@@ -11,7 +11,7 @@ import { pickable, refreshBook, useBook } from "@/lib/book";
 import { openAdd, presetFrom, refundOfPreset, refundPreset } from "@/lib/preset";
 import { METHODS, TEMPLATES } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
-import { dayLabel, route, rowAmount, templateLabel } from "@/lib/txn";
+import { route, rowAmount, templateLabel } from "@/lib/txn";
 import { dateText } from "@/lib/words";
 
 /** Starts afresh when a link swaps the id, or when the data arrives after the screen: otherwise the
@@ -97,7 +97,7 @@ function Detail({ id }: { id: string }) {
 
   const facts: [string, string][] = [
     ["Type", templateLabel(txn.template)],
-    ["Date", dayLabel(txn.occurred_on, book.summary.as_of) + (txn.occurred_on === book.summary.as_of ? "" : ` · ${dateText(txn.occurred_on)}`)],
+    ["Date", dateText(txn.occurred_on)],
     ["Accounts", route(txn) || "—"],
     ...(txn.brand ? ([["Shop", txn.brand.name]] as [string, string][]) : []),
     ...(refundOf ? ([["Refund of", refundOf]] as [string, string][]) : []),

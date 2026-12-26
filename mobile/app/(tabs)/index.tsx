@@ -13,6 +13,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
+import { cardWords } from "@/lib/words";
 
 function monthOnly(isoDate: string): string {
   // "2026-12-01" → "December". Built from the parts so the phone's timezone can't shift it.
@@ -22,9 +23,7 @@ function monthOnly(isoDate: string): string {
 
 function AccountRow({ account, c, first }: { account: Account; c: Colors & { dark: boolean }; first: boolean }) {
   const credit = account.credit;
-  // A card's balance is what is owed; below zero the card is in credit.
-  const owed = account.balance.minor < 0 ? "In credit" : "Owed";
-  const sub = credit ? (credit.limit ? `${owed} · ${credit.available?.display} left` : owed) : null;
+  const { amount, sub } = credit ? cardWords(account.balance, credit.available) : { amount: account.balance.display, sub: null };
   const due = credit?.days_until_due ?? null;
   return (
     <Pressable
@@ -44,7 +43,7 @@ function AccountRow({ account, c, first }: { account: Account; c: Colors & { dar
           <Text style={[styles.rowSub, { color: c.warn, fontWeight: "600" }]}>{`Payment ${dueText(due)}`}</Text>
         )}
       </View>
-      <Text style={[styles.rowAmount, { color: c.text }]}>{account.balance.display}</Text>
+      <Text style={[styles.rowAmount, { color: c.text }]}>{amount}</Text>
     </Pressable>
   );
 }
