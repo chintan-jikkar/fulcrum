@@ -102,7 +102,15 @@ export default function OverviewScreen() {
   // The server decides what counts as a big rise; the last point of the trend is today.
   const [before, latest] = book.trend.slice(-2);
   const rise = latest?.big_rise ? latest.change : null;
-  const heroColor = summary.net_worth.minor < 0 ? c.heroRed : rise ? c.heroGreen : c.hero;
+  // [card, writing, the pill behind In and Out]
+  const pill = c.dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)";
+  const [heroColor, ink, chipColor] =
+    summary.net_worth.minor < 0
+      ? [c.redTint, c.redInk, pill]
+      : rise
+        ? [c.greenTint, c.greenInk, pill]
+        : [c.hero, "#fff", "rgba(255,255,255,0.18)"];
+  const chip = [styles.chip, { color: ink, backgroundColor: chipColor }];
   const addAccount = (
     <Pressable
       accessibilityRole="button"
@@ -145,17 +153,17 @@ export default function OverviewScreen() {
       {error && <ErrorText style={{ marginTop: 0 }}>{`${error} Showing what was last loaded. Pull down to try again.`}</ErrorText>}
 
       <View style={[styles.hero, { backgroundColor: heroColor }]}>
-        <Text style={styles.heroLabel}>NET WORTH</Text>
-        <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={1}>
+        <Text style={[styles.heroLabel, { color: ink }]}>NET WORTH</Text>
+        <Text style={[styles.heroValue, { color: ink }]} adjustsFontSizeToFit numberOfLines={1}>
           {summary.net_worth.display}
         </Text>
         <View style={styles.chips}>
-          <Text style={styles.chip}>{`In ${summary.month.income.display}`}</Text>
-          <Text style={styles.chip}>{`Out ${summary.month.expense.display}`}</Text>
+          <Text style={chip}>{`In ${summary.month.income.display}`}</Text>
+          <Text style={chip}>{`Out ${summary.month.expense.display}`}</Text>
           {rise && summary.net_worth.minor >= 0 && (
-            <Text style={styles.chip}>{`Up ${rise.display} since ${monthOnly(before.date)}`}</Text>
+            <Text style={chip}>{`Up ${rise.display} since ${monthOnly(before.date)}`}</Text>
           )}
-          <Text style={styles.heroMonth}>{monthName(summary.month.start)}</Text>
+          <Text style={[styles.heroMonth, { color: ink }]}>{monthName(summary.month.start)}</Text>
         </View>
       </View>
 
@@ -249,12 +257,10 @@ const styles = StyleSheet.create({
   startHint: { fontSize: 13, textAlign: "center" },
   page: { padding: 16, paddingBottom: 24, gap: 8 },
   hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },
-  heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", letterSpacing: 1 },
-  heroValue: { color: "#fff", fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  heroLabel: { fontSize: 13, fontWeight: "600", letterSpacing: 1 },
+  heroValue: { fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
   chips: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" },
   chip: {
-    color: "#fff",
-    backgroundColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
@@ -263,7 +269,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  heroMonth: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
+  heroMonth: { fontSize: 13 },
   sectionTitle: { fontSize: 13, fontWeight: "600", marginTop: 12, marginBottom: 6, marginLeft: 16 },
   group: { borderRadius: 16, overflow: "hidden" },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
