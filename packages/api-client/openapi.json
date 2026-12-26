@@ -576,6 +576,32 @@
         "title": "BudgetOut",
         "type": "object"
       },
+      "CardBill": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "closed_on",
+          "amount",
+          "paid",
+          "left"
+        ],
+        "title": "CardBill",
+        "type": "object"
+      },
       "CardCredit": {
         "properties": {
           "apr_bps": {
@@ -593,6 +619,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardBill"
               },
               {
                 "type": "null"
@@ -721,6 +757,7 @@
           "apr_bps",
           "next_due_on",
           "days_until_due",
+          "bill",
           "design",
           "linked_bank_id",
           "linked_bank_name"

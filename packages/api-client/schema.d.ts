@@ -1418,11 +1418,23 @@ export interface components {
             /** Used Display */
             used_display: string | null;
         };
+        /** CardBill */
+        CardBill: {
+            amount: components["schemas"]["Money"];
+            /**
+             * Closed On
+             * Format: date
+             */
+            closed_on: string;
+            left: components["schemas"]["Money"];
+            paid: components["schemas"]["Money"];
+        };
         /** CardCredit */
         CardCredit: {
             /** Apr Bps */
             apr_bps: number | null;
             available: components["schemas"]["Money"] | null;
+            bill: components["schemas"]["CardBill"] | null;
             /** Days Until Due */
             days_until_due: number | null;
             /** Design */

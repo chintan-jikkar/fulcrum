@@ -13,7 +13,7 @@ import { refreshBook, useBook } from "@/lib/book";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
-import { cardWords } from "@/lib/words";
+import { billLine, cardWords } from "@/lib/words";
 
 function monthOnly(isoDate: string): string {
   // "2026-12-01" → "December". Built from the parts so the phone's timezone can't shift it.
@@ -40,7 +40,7 @@ function AccountRow({ account, c, first }: { account: Account; c: Colors & { dar
         <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{account.name}</Text>
         {sub && <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text>}
         {due != null && due <= 3 && account.balance.minor > 0 && (
-          <Text style={[styles.rowSub, { color: c.warn, fontWeight: "600" }]}>{`Payment ${dueText(due)}`}</Text>
+          <Text style={[styles.rowSub, credit?.bill?.left.minor === 0 ? { color: c.muted } : { color: c.warn, fontWeight: "600" }]}>{billLine(credit?.bill ?? null, dueText(due))}</Text>
         )}
       </View>
       <Text style={[styles.rowAmount, { color: c.text }]}>{amount}</Text>

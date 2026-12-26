@@ -119,6 +119,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     assert accounts["Chase"]["credit"] is None
     assert accounts["Amex"]["kind"] == "LIABILITY"
     assert accounts["Amex"]["credit"] == {
+        "bill": None,  # no due or statement day
         "limit": {"minor": 500000, "display": "$5,000.00"},
         "available": {"minor": 499000, "display": "$4,990.00"},
         "utilization_bps": 20,

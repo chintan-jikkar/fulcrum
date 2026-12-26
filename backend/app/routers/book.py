@@ -43,6 +43,13 @@ def month_bounds(day: date) -> tuple[date, date]:
 # --- Accounts -------------------------------------------------------------------------------
 
 
+class CardBill(BaseModel):
+    closed_on: date
+    amount: Money  # owed when the statement closed
+    paid: Money  # payments since then, up to today
+    left: Money  # still to pay of it
+
+
 class CardCredit(BaseModel):
     limit: Money | None
     available: Money | None
@@ -53,6 +60,7 @@ class CardCredit(BaseModel):
     apr_bps: int | None  # display only
     next_due_on: date | None  # today in the user's timezone counts as not yet passed
     days_until_due: int | None  # 0 means due today
+    bill: CardBill | None  # what the next payment is for; None when it can't be known (D-121)
     design: str | None  # the drawn design the user picked for this card (D-072)
     linked_bank_id: uuid.UUID | None  # the bank account that pays this card off (D-075)
     linked_bank_name: str | None
@@ -116,6 +124,7 @@ def _account_out(
     today: date,
     banks: dict[str, str],
     set_on: date | None,
+    bill: figures.Bill | None,
 ) -> AccountOut:
     due_day = acct.meta.get("due_day")
     due = None if due_day is None else figures.next_due(today, due_day)
@@ -145,6 +154,14 @@ def _account_out(
             apr_bps=acct.meta.get("apr_bps"),
             next_due_on=due,
             days_until_due=None if due is None else (due - today).days,
+            bill=None
+            if bill is None
+            else CardBill(
+                closed_on=bill.closed_on,
+                amount=money(bill.amount),
+                paid=money(bill.paid),
+                left=money(bill.left),
+            ),
             design=acct.meta.get("card_design"),
             linked_bank_id=acct.meta.get("linked_bank_id"),
             linked_bank_name=banks.get(acct.meta.get("linked_bank_id", "")),
@@ -166,7 +183,15 @@ def list_accounts(user_id: UserId, engine: Db) -> list[AccountOut]:
         banks = _bank_names(s, user_id)
         typed = ledger.balance_set_on(s, user_id)
         return [
-            _account_out(a, raw[a.id], cards.get(a.id), today, banks, typed.get(a.id))
+            _account_out(
+                a,
+                raw[a.id],
+                cards.get(a.id),
+                today,
+                banks,
+                typed.get(a.id),
+                figures.card_bill(s, user_id, a, today, typed.get(a.id)) if a.id in cards else None,
+            )
             for a in accounts
         ]
 
@@ -180,7 +205,7 @@ def create_account(
         acct = ledger.create_account(s, user_id, name=body.name, subtype=body.subtype, meta=meta)
         cards, _ = figures.credit(s, user_id)
         today, banks = figures.today(s, user_id), _bank_names(s, user_id)
-        out = _account_out(acct, 0, cards.get(acct.id), today, banks, None)
+        out = _account_out(acct, 0, cards.get(acct.id), today, banks, None, None)
         return 201, out.model_dump(mode="json")
 
     return idempotent(engine, user_id, key, request_id(request, body), work)
@@ -195,7 +220,8 @@ def _account_now(s: Session, user_id: uuid.UUID, acct: Account) -> dict[str, Any
     raw = figures.balances(s, user_id)[acct.id]
     today, banks = figures.today(s, user_id), _bank_names(s, user_id)
     set_on = ledger.balance_set_on(s, user_id).get(acct.id)
-    out = _account_out(acct, raw, cards.get(acct.id), today, banks, set_on)
+    bill = figures.card_bill(s, user_id, acct, today, set_on) if acct.id in cards else None
+    out = _account_out(acct, raw, cards.get(acct.id), today, banks, set_on, bill)
     return out.model_dump(mode="json")
 
 

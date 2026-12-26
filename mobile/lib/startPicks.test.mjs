@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accountsOf, startPicks } from "./startPicks.ts";
+import { accountsOf, keepPicks, startPicks } from "./startPicks.ts";
 import { TEMPLATES } from "./templates.ts";
 
 const spec = (id) => TEMPLATES.find((t) => t.id === id);
@@ -73,4 +73,16 @@ test("accountsOf: a card payment is card first, others money out then in", () =>
   const legs = [leg("chk", "bank", -5), leg("visa", "credit_card", 5)];
   assert.deepEqual(accountsOf({ template: "card_payment", legs }, spec("card_payment")), { a: "visa", b: "chk" });
   assert.deepEqual(accountsOf({ template: "transfer", legs }, spec("transfer")), { a: "chk", b: "visa" });
+});
+
+test("changing the type keeps what fits and asks for the rest", () => {
+  const keep = (id, now, categories = ["food"]) => keepPicks(spec(id), { ...none, ...now }, accounts, categories);
+  // The loan from the purse that was really a purchase: same account, category asked for.
+  assert.deepEqual(keep("spend", { a: "chk" }), { a: "chk", b: "", category: "" });
+  assert.deepEqual(keep("refund", { a: "visa", category: "food" }), { a: "visa", b: "", category: "food" });
+  // Income cannot go into a card, and a food category is not an income one.
+  assert.deepEqual(keep("income", { a: "visa", category: "food" }, ["pay"]), none);
+  // A spend from the bank that was really a card payment: the bank is what paid.
+  assert.deepEqual(keep("card_payment", { a: "chk" }), { a: "", b: "chk", category: "" });
+  assert.deepEqual(keep("spend", { a: "old" }), none);
 });

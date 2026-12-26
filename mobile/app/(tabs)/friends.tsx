@@ -21,7 +21,9 @@ export default function FriendsScreen() {
   const positions = new Map(book.summary.friends.map((f) => [f.counterparty_id, f]));
   const people = book.people.map((p) => ({ person: p, pos: positions.get(p.id) }));
   const open = people.filter((x) => x.pos && x.pos.position.minor !== 0);
-  const settled = people.filter((x) => !x.pos || x.pos.position.minor === 0);
+  // Someone removed and settled has nothing left to show; their entries stay in Activity. The name is the server's (ledger.erase_counterparty).
+  const removed = /^Removed person [0-9a-f]{12}$/;
+  const settled = people.filter((x) => (!x.pos || x.pos.position.minor === 0) && !removed.test(x.person.name));
 
   const create = async (name: string, pick: Picked | null = null) => {
     if (!name.trim()) return;

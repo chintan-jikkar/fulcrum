@@ -26,6 +26,8 @@ export default function AccountScreen() {
 
   const credit = account.credit;
   const isCard = account.subtype === "credit_card";
+  const bill = credit?.bill ?? null;
+  const pay = (amount: string) => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined, amount: amount.replace(/[^0-9.]/g, "") });
   const txns = book.transactions.filter((t) => t.legs.some((l) => l.account_id === id));
 
   const archive = () =>
@@ -61,7 +63,14 @@ export default function AccountScreen() {
         ...(credit.next_due_on && account.balance.minor > 0
           ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${dateText(credit.next_due_on)}`]] as [string, string][])
           : []),
-        ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
+        ...(bill
+          ? ([
+              [`Statement of ${dateText(bill.closed_on)}`, bill.amount.display],
+              ["Paid since then", bill.paid.display],
+              ["Still to pay of it", bill.left.display],
+            ] as [string, string][])
+          : []),
+        ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : credit.due_day ? ([["Statement day", "Add it in Edit to see each bill"]] as [string, string][]) : []),
         ...(credit.apr_bps != null ? ([["Interest rate (APR)", `${bpsText(credit.apr_bps)}%`]] as [string, string][]) : []),
         ...(credit.linked_bank_name ? ([["Paid from", credit.linked_bank_name]] as [string, string][]) : []),
       ]
@@ -99,11 +108,10 @@ export default function AccountScreen() {
 
       {isCard && account.is_active && account.balance.minor > 0 && (
         <View style={styles.actions}>
-          <Btn
-            label={`Pay all ${account.balance.display}`}
-            c={c}
-            onPress={() => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined, amount: account.balance.display.replace(/[^0-9.]/g, "") })}
-          />
+          {bill && bill.left.minor > 0 && bill.left.minor !== account.balance.minor && (
+            <Btn label={`Pay statement ${bill.left.display}`} c={c} onPress={() => pay(bill.left.display)} />
+          )}
+          <Btn label={`Pay all ${account.balance.display}`} c={c} onPress={() => pay(account.balance.display)} />
         </View>
       )}
 

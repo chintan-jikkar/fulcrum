@@ -37,3 +37,17 @@ export function startPicks(spec: TemplateSpec, transactions: Txn[], accounts: Ac
   const category = spec.id === "refund" ? "" : (categoryIds.find((id) => id === last?.category?.id) ?? "");
   return { a, b, category };
 }
+
+type Picks = { a: string; b: string; category: string };
+
+/** The picks after changing the type of an entry that came filled in, or where the user has picked
+ *  something: what still fits is kept, and what doesn't is asked for. Never the last-used account:
+ *  correcting a cash loan to a purchase once moved it to a credit card unnoticed (D-122). */
+export function keepPicks(spec: TemplateSpec, now: Picks, accounts: Account[], categoryIds: string[]): Picks {
+  const fits = (field: TemplateSpec["b"], id: string) => !!field && accounts.some((x) => x.id === id && x.is_active && field.subtypes.includes(x.subtype));
+  const mine = [now.a, now.b];
+  const a = mine.find((id) => fits(spec.a, id)) ?? "";
+  // A transfer's direction is asked for, unless both sides were already there.
+  const b = mine.find((id) => id !== a && fits(spec.b, id)) ?? "";
+  return { a, b, category: categoryIds.includes(now.category) ? now.category : "" };
+}

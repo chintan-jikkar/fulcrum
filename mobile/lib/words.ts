@@ -18,12 +18,12 @@ const ASK: Record<string, string> = {
 /** What to say when the account field with this label is still empty. */
 export const askFor = (label: string) => ASK[label] ?? "Choose an account";
 
-/** Where you two stood after an entry: "you owed $12.00". The words carry the sign. */
+/** Where an entry left you two: "left you owing $12.00". The words carry the sign, and that it is after. */
 export function thenStanding(minor: number, display: string): string {
   const amount = display.replace(/^-/, "");
-  if (minor > 0) return `they owed ${amount}`;
-  if (minor < 0) return `you owed ${amount}`;
-  return "settled up";
+  if (minor > 0) return `left them owing ${amount}`;
+  if (minor < 0) return `left you owing ${amount}`;
+  return "left you even";
 }
 
 type Shown = { minor: number; display: string };
@@ -35,6 +35,12 @@ export function cardWords(balance: Shown, available: Shown | null): { amount: st
     amount: balance.minor > 0 ? `${balance.display} owed` : balance.minor < 0 ? `${noSign(balance)} in credit` : balance.display,
     sub: available && (available.minor < 0 ? `${noSign(available)} over the limit` : `${available.display} left to spend`),
   };
+}
+
+/** A card's due date in one line. Without a known bill it says only the date, never an amount. */
+export function billLine(bill: { left: Shown } | null, due: string): string {
+  if (!bill) return `Payment ${due}`;
+  return bill.left.minor === 0 ? "Last statement paid" : `${bill.left.display} of your statement ${due}`;
 }
 
 /** Subcategories right after the parent whose total already counts them. The server's order is kept otherwise. */

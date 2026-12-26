@@ -1,4 +1,4 @@
-"""Net worth at each month end (A5), and totals between two dates. Worked by hand in the comments."""
+"""Net worth at each month end (A5), and totals between two dates. Worked by hand."""
 
 from datetime import date
 from typing import Any

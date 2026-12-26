@@ -30,7 +30,7 @@ import { type Quick, readQuick } from "@/lib/fan";
 import { easeLayout } from "@/lib/motion";
 import { oddAmount } from "@/lib/oddAmount";
 import type { Preset } from "@/lib/preset";
-import { startPicks } from "@/lib/startPicks";
+import { keepPicks, startPicks } from "@/lib/startPicks";
 import { METHODS, TEMPLATES, type TemplateSpec } from "@/lib/templates";
 import { useColors } from "@/lib/theme";
 import { matchCard, readTap } from "@/lib/walletTap";
@@ -135,6 +135,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
   // What the boxes hold right now. Closing or saving straight after typing can come before the
   // state has caught up: "12.50" was once kept as "1".
   const typed = useRef({ amount, memo, newPerson });
+  const own = useRef(!plain || !!resume); // the picks are the user's or the entry's, not our guess
   const running = useRef(false); // set at once, so a second tap cannot open a second question
 
   const spec = TEMPLATES.find((t) => t.id === templateId)!;
@@ -154,7 +155,10 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
 
   const choose = (id: typeof templateId) => {
     if (id === templateId) return;
-    const next = picksFor(TEMPLATES.find((t) => t.id === id)!);
+    const to = TEMPLATES.find((t) => t.id === id)!;
+    const next = own.current
+      ? keepPicks(to, { a, b, category }, book.accounts, to.category ? pickable(book.categories, to.category).map((k) => k.id) : [])
+      : picksFor(to);
     setTemplateId(id);
     setA(next.a);
     setB(next.b);
@@ -163,6 +167,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
   };
 
   const pickA = (id: string) => {
+    own.current = true;
     setA(id);
     if (id === b) setB("");
     // Paying a card starts from the bank it is tied to (D-075); it can still be changed.
@@ -472,7 +477,7 @@ function AddForm({ book, preset, tap, quick, resume, onContinue }: FormProps) {
             <SectionTitle>Category</SectionTitle>
             <ChipWrap>
               {categories.map((k) => (
-                <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
+                <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => { own.current = true; setCategory(k.id); }} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
               ))}
             </ChipWrap>
           </>

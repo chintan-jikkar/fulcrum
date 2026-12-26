@@ -29,3 +29,47 @@ First account (10 of 10), "owes you" wording, pay estimate, split review, due-so
 
 ## Not tested
 Icons, contacts, notifications, Face ID, sign-in, real VoiceOver (the browser copy did not announce selected choices; the app's code does label them).
+
+---
+
+# Second simulated study, 2026-12-26 (complex entries)
+
+Ten AI-played people, each with about three months of made-up history, used a browser copy of the app for 7 to 9 hard jobs each. Leads, not proof.
+**The sums held:** about 6,500 entries in 25 books were written over HTTP and compared with separately kept books (balances, net worth, friends,
+categories, month ends): no difference. No person found a wrong balance either.
+
+| Person | Verdict | Finding / entering / trust / wording / fits |
+|---|---|---|
+| Rosa, two hourly jobs | yes | 4 4 4 3 4 |
+| Theo, flatmates | maybe | 3 3 4 3 3 |
+| Mina, freelancer | maybe | 3 3 4 3 2 |
+| Omar, family budget | maybe | 4 2 4 4 3 |
+| Vik, four cards | maybe | 3 4 4 3 2 |
+| Lola, cash tips | maybe | 3 4 5 4 3 |
+| Carl, in debt | maybe | 3 4 5 4 2 |
+| June, 71, cheques | maybe | 3 4 5 4 3 |
+| Kofi, group trips | maybe | 3 2 4 3 2 |
+| Nadia, importer | | |
+
+## Built from it
+1. Card row "Owed · $1,873.66 left" read as the debt (Rosa, Mina, Theo, Carl, Kofi) → "$1,126.34 owed", "$1,873.66 left to spend", "over the limit", "in credit".
+2. Changing the type while correcting an entry moved it to another account and category (June) → what fits is kept, the rest is asked (D-122).
+3. Transfer started with "To" filled in; two nearly moved money the wrong way (Lola, Rosa) → asked every time (D-120).
+4. No income by category and no other month (Mina, Lola: blocked) → "Money in and out", any recent month, 3 months, the year; tap a category for its entries.
+5. A subcategory was listed beside its parent, so rows added up to too much (Omar) → "of which School", under Kids.
+6. No bill on a card, and "due tomorrow" after paying (Vik, Carl) → statement, paid since, still to pay (D-121); no due date when nothing is owed.
+7. No way to send a friend what they owe and why (Theo, Kofi: blocked) → "Send what they owe".
+8. One-tap amounts: pay the statement, pay all, repay all (Theo, Omar, Vik).
+9. Recurring payments could not be changed (Omar, Mina) → same form; the day of the month survives.
+10. Found while fixing: Activity and account pages silently stopped at 200 entries → 1,000, and it says so.
+11. Smaller: "left them owing", dates once and written out, correction buttons above the long category list.
+
+## Still open, most asked first
+- One receipt across several categories (Omar, Mina).
+- Splits: correct a whole split at once, "only mine" part, exact amounts, tip, another date, a refund shared back (Theo, Kofi).
+- Before payday: what comes in, what is due (Rosa). Time-and-a-half; the rate box refuses 35.625 (Rosa).
+- Recurring with a number of payments or an end date (Omar). Restore a crossed-out entry; cheque number, cleared mark (June).
+- Match my bank: show the difference before saving (June). Say what was saved, with a way back (Lola). Write off a debt (Mina).
+- Balance transfer between cards and statement credits (Vik); pay-off estimate (Carl).
+
+**Owner's decision, asked for again:** a friend paying for everyone (Theo, Kofi, Carl) touches LOCKED rules.

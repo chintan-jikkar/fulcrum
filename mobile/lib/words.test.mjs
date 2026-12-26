@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askFor, cardWords, dateText, thenStanding, underParents } from "./words.ts";
+import { askFor, billLine, cardWords, dateText, thenStanding, underParents } from "./words.ts";
 
 test("dateText names the month and always says the year", () => {
   assert.equal(dateText("2027-01-02"), "Jan 2, 2027");
@@ -15,9 +15,9 @@ test("askFor reads as a sentence for every account field", () => {
 });
 
 test("thenStanding says who owed whom, with no minus sign", () => {
-  assert.equal(thenStanding(-12000, "-$120.00"), "you owed $120.00");
-  assert.equal(thenStanding(4000, "$40.00"), "they owed $40.00");
-  assert.equal(thenStanding(0, "$0.00"), "settled up");
+  assert.equal(thenStanding(-12000, "-$120.00"), "left you owing $120.00");
+  assert.equal(thenStanding(4000, "$40.00"), "left them owing $40.00");
+  assert.equal(thenStanding(0, "$0.00"), "left you even");
 });
 
 const m = (minor, display) => ({ minor, display });
@@ -26,6 +26,12 @@ test("cardWords never puts what is left where the debt is expected", () => {
   assert.deepEqual(cardWords(m(61474, "$614.74"), m(-1474, "-$14.74")), { amount: "$614.74 owed", sub: "$14.74 over the limit" });
   assert.deepEqual(cardWords(m(-2500, "-$25.00"), m(52500, "$525.00")), { amount: "$25.00 in credit", sub: "$525.00 left to spend" });
   assert.deepEqual(cardWords(m(0, "$0.00"), null), { amount: "$0.00", sub: null });
+});
+
+test("billLine never warns about a statement that is paid", () => {
+  assert.equal(billLine(null, "due tomorrow"), "Payment due tomorrow");
+  assert.equal(billLine({ left: m(32500, "$325.00") }, "due tomorrow"), "$325.00 of your statement due tomorrow");
+  assert.equal(billLine({ left: m(0, "$0.00") }, "due tomorrow"), "Last statement paid");
 });
 
 test("underParents lists a subcategory once, under its parent; alone if the parent is not there", () => {

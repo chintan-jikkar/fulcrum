@@ -82,7 +82,7 @@ function Detail({ id }: { id: string }) {
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Cross out",
+          text: andReenter ? "Cross out and fix" : "Cross out",
           style: "destructive",
           onPress: () =>
             run(async () => {
@@ -140,6 +140,14 @@ function Detail({ id }: { id: string }) {
 
       {!voided && (
         <>
+          <Group style={{ marginTop: 14 }}>
+            {txn.refundable && txn.template === "spend" && (
+              <Action label={`Refund… (${txn.refundable.display} left)`} color={c.a} line={c.line} onPress={() => { router.back(); setTimeout(() => openAdd(refundPreset(txn, book)), 350); }} />
+            )}
+            {preset && <Action label="Fix and enter again" color={c.a} line={c.line} onPress={() => voidIt(true)} />}
+            <Action label="Cross out" color={c.out} line={c.line} onPress={() => voidIt(false)} last />
+          </Group>
+
           <SectionTitle>Memo</SectionTitle>
           <Group>
             <TextInput
@@ -170,18 +178,11 @@ function Detail({ id }: { id: string }) {
           </ChipWrap>
 
           <Text style={[styles.note, { color: c.muted }]}>
-            The amount, date and accounts can't be changed once saved. If one is wrong, use Fix and enter again.
+            The amount, date and accounts can't be changed once saved. If one is wrong, use Fix and enter again above.
           </Text>
 
           {error && <ErrorText>{error}</ErrorText>}
 
-          <Group style={{ marginTop: 14 }}>
-            {txn.refundable && txn.template === "spend" && (
-              <Action label={`Refund… (${txn.refundable.display} left)`} color={c.a} line={c.line} onPress={() => { router.back(); setTimeout(() => openAdd(refundPreset(txn, book)), 350); }} />
-            )}
-            {preset && <Action label="Fix and enter again" color={c.a} line={c.line} onPress={() => voidIt(true)} />}
-            <Action label="Cross out" color={c.out} line={c.line} onPress={() => voidIt(false)} last />
-          </Group>
           {busy && <ActivityIndicator style={{ marginTop: 16 }} />}
         </>
       )}
