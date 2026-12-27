@@ -16,7 +16,7 @@ from app.models.ledger import PayFrequency, ShiftLog, WageProfile
 from app.money import Money, money, percent
 from app.routers.deps import Db, IdempotencyKeyHeader, UserId
 from app.routers.transactions import request_id
-from app.services import wage
+from app.services import ahead, wage
 
 router = APIRouter(prefix="/wage", tags=["wage"])
 
@@ -118,6 +118,29 @@ class PeriodOut(BaseModel):
     actual: Money | None  # what arrived, once confirmed
     difference: Money | None  # actual - projected net
     transaction_id: uuid.UUID | None
+
+
+class DueOut(BaseModel):
+    name: str
+    due_on: date
+    days_until_due: int  # below 0 when it is late
+    amount: Money | None  # None: a card whose bill is not known
+    account_id: uuid.UUID | None  # the card; None for a recurring payment
+
+
+class AheadOut(BaseModel):
+    """What is due by the next payday, and today's cash after it (D-127)."""
+
+    payday_on: date
+    days_until_payday: int
+    jobs: list[str]
+    pay: Money  # estimated, from the hours logged so far
+    in_hand: Money  # cash and bank accounts today
+    due: list[DueOut]  # soonest first
+    due_total: Money
+    left: Money  # in_hand - due_total
+    unknown: int  # how many due amounts are missing from the total
+    on_cards: int  # recurring payments a card takes, left out
 
 
 class ConfirmIn(BaseModel):
@@ -313,6 +336,36 @@ def list_paydays(user_id: UserId, engine: Db) -> list[PeriodOut]:
     """Pay periods, newest first. Projections are worked out here and never stored."""
     with Session(engine) as s:
         return [_period(p) for p in wage.periods(s, user_id)]
+
+
+@router.get("/ahead")
+def before_payday(user_id: UserId, engine: Db) -> AheadOut | None:
+    """What is due by the next payday, or null when no pay is on its way."""
+    with Session(engine) as s:
+        a = ahead.before_payday(s, user_id)
+        if a is None:
+            return None
+        return AheadOut(
+            payday_on=a.payday_on,
+            days_until_payday=(a.payday_on - a.today).days,
+            jobs=sorted(p.profile.name for p in a.pay),
+            pay=money(sum(p.net for p in a.pay)),
+            in_hand=money(a.in_hand),
+            due=[
+                DueOut(
+                    name=d.name,
+                    due_on=d.on,
+                    days_until_due=(d.on - a.today).days,
+                    amount=None if d.amount is None else money(d.amount),
+                    account_id=d.account_id,
+                )
+                for d in a.due
+            ],
+            due_total=money(a.due_total),
+            left=money(a.in_hand - a.due_total),
+            unknown=sum(d.amount is None for d in a.due),
+            on_cards=a.on_cards,
+        )
 
 
 @router.post("/profiles/{profile_id}/paydays/confirm", response_model=PeriodOut)

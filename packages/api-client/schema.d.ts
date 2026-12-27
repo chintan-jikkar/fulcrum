@@ -1101,6 +1101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wage/ahead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Before Payday
+         * @description What is due by the next payday, or null when no pay is on its way.
+         */
+        get: operations["before_payday_wage_ahead_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/wage/paydays": {
         parameters: {
             query?: never;
@@ -1348,6 +1368,31 @@ export interface components {
          * @enum {string}
          */
         AccountSubtype: "cash" | "bank" | "credit_card" | "receivable" | "payable" | "world" | "opening";
+        /**
+         * AheadOut
+         * @description What is due by the next payday, and today's cash after it (D-127).
+         */
+        AheadOut: {
+            /** Days Until Payday */
+            days_until_payday: number;
+            /** Due */
+            due: components["schemas"]["DueOut"][];
+            due_total: components["schemas"]["Money"];
+            in_hand: components["schemas"]["Money"];
+            /** Jobs */
+            jobs: string[];
+            left: components["schemas"]["Money"];
+            /** On Cards */
+            on_cards: number;
+            pay: components["schemas"]["Money"];
+            /**
+             * Payday On
+             * Format: date
+             */
+            payday_on: string;
+            /** Unknown */
+            unknown: number;
+        };
         /** BalanceCheck */
         BalanceCheck: {
             change: components["schemas"]["Money"];
@@ -1725,6 +1770,21 @@ export interface components {
             id: string;
             /** Rows */
             rows: number;
+        };
+        /** DueOut */
+        DueOut: {
+            /** Account Id */
+            account_id: string | null;
+            amount: components["schemas"]["Money"] | null;
+            /** Days Until Due */
+            days_until_due: number;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Name */
+            name: string;
         };
         /** FriendLedger */
         FriendLedger: {
@@ -4893,6 +4953,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    before_payday_wage_ahead_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AheadOut"] | null;
                 };
             };
         };

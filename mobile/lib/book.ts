@@ -3,7 +3,7 @@
 // every screen updates.
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type Account, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
+import { type Account, type Ahead, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
 import { syncReminders } from "./reminders";
 import { removeCard } from "./vault";
 
@@ -20,6 +20,7 @@ export type Book = {
   jobs: Job[];
   shifts: Shift[];
   paydays: Period[]; // pay periods, confirmed and estimated
+  ahead: Ahead | null; // what is due by the next payday; null when no pay is on its way
 };
 
 /** The newest entries kept on the phone, the most the server sends at once.
@@ -47,7 +48,7 @@ export async function refreshBook(): Promise<void> {
   const mine = ++run; // a slow load from before a save must not put the old figures back
   set({ loading: true });
   try {
-    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
+    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays, ahead] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
       get<Txn[]>(`/transactions?limit=${MOST_ENTRIES}`),
@@ -60,9 +61,10 @@ export async function refreshBook(): Promise<void> {
       get<Job[]>("/wage/profiles"),
       get<Shift[]>("/wage/shifts"),
       get<Period[]>("/wage/paydays"),
+      get<Ahead | null>("/wage/ahead").catch(() => null), // an extra: an older server without it must not blank the app
     ]);
     if (mine !== run) return;
-    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays };
+    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays, ahead };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
     // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.

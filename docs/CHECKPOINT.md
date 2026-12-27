@@ -2,13 +2,16 @@
 
 > Work after the launch queue is in `docs/AUTOPILOT.md`, on branch `next-features` (keyword: `FULCRUM GO`).
 
-Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-26.
+Overwritten at each checkpoint. History lives in git tags (`checkpoint-p0-scaffold`, `p0-done`) and in git log. Last updated: 2026-12-27.
 
 ## Latest stop
 
-**Saved:** 2026-12-26, branch `next-features`. GitHub has everything up to 89c4a79; the commits after it are on this Mac only.
+**Saved:** 2026-12-27, branch `next-features`. GitHub has everything up to 0cecd10 (draft pull request 2, into `launch-prep`; its four checks pass). The commits after it are on this Mac only.
 
 ### Done (all committed)
+- 2026-12-27: `launch-prep`'s review fixes merged in; a CSV's own category column fills in categories (D-126); "Before payday" on Jobs and pay (D-127), seen in the iPhone simulator. 995 server tests and 102 app tests pass.
+- An API server started before D-127 has no `/wage/ahead`: the app hides that section until the server is restarted.
+- 2026-12-27: iCloud had emptied git's pack file (`bad object HEAD`) on the full disk. `brctl download` on the files in `.git` brought it back; nothing was lost.
 - Second simulated study: ten people with complex entries, about 6,500 entries compared with separate books, no wrong figure (`USER_STUDY.md`, "Second study"; D-120 to D-125).
 - From it: what a card owes and its bill, money in and out for any period, friends' "Send what they owe", one-tap payments, recurring payments can be changed, one receipt across categories, better bill splitting, a category can go inside another, own accounts recognised in imports, Match my bank says the difference first.
 - Four people did it all again after the fixes: Omar went from maybe to yes, the others' trust rose to 5 of 5, nobody found a wrong balance.

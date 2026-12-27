@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askFor, billLine, budgetLeft, cardWords, dateText, thenStanding, underParents } from "./words.ts";
+import { aheadNotes, leftWords, askFor, billLine, budgetLeft, cardWords, dateText, thenStanding, underParents } from "./words.ts";
 
 test("dateText names the month and always says the year", () => {
   assert.equal(dateText("2027-01-02"), "Jan 2, 2027");
@@ -43,4 +43,15 @@ test("a budget says how far over it is, not a negative left", () => {
   assert.equal(budgetLeft({ minor: 2000, display: "$20.00" }), "Left $20.00");
   assert.equal(budgetLeft({ minor: 0, display: "$0.00" }), "Left $0.00");
   assert.equal(budgetLeft({ minor: -5589, display: "-$55.89" }), "$55.89 over");
+});
+
+test("before payday says what is left or missing, and what it does not count", () => {
+  assert.deepEqual(leftWords({ minor: 36700, display: "$367.00" }), { title: "Left after these", figure: "$367.00" });
+  assert.deepEqual(leftWords({ minor: -8000, display: "-$80.00" }), { title: "Short by", figure: "$80.00" });
+  assert.equal(aheadNotes({ due: [1], unknown: 0, on_cards: 0 }).length, 1);
+  assert.deepEqual(aheadNotes({ due: [], unknown: 0, on_cards: 2 }).slice(0, 1), ["Nothing due by then"]);
+  assert.deepEqual(aheadNotes({ due: [1], unknown: 1, on_cards: 2 }).slice(1), [
+    "One card bill is not known, so not counted",
+    "2 payments go on a card, so left out",
+  ]);
 });

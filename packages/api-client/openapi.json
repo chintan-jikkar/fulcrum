@@ -333,6 +333,68 @@
         "title": "AccountSubtype",
         "type": "string"
       },
+      "AheadOut": {
+        "description": "What is due by the next payday, and today's cash after it (D-127).",
+        "properties": {
+          "days_until_payday": {
+            "title": "Days Until Payday",
+            "type": "integer"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/DueOut"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "due_total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "in_hand": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "jobs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "on_cards": {
+            "title": "On Cards",
+            "type": "integer"
+          },
+          "pay": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payday_on": {
+            "format": "date",
+            "title": "Payday On",
+            "type": "string"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payday_on",
+          "days_until_payday",
+          "jobs",
+          "pay",
+          "in_hand",
+          "due",
+          "due_total",
+          "left",
+          "unknown",
+          "on_cards"
+        ],
+        "title": "AheadOut",
+        "type": "object"
+      },
       "BalanceCheck": {
         "properties": {
           "change": {
@@ -1389,6 +1451,54 @@
           "rows"
         ],
         "title": "DiscardOut",
+        "type": "object"
+      },
+      "DueOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_until_due": {
+            "title": "Days Until Due",
+            "type": "integer"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "due_on",
+          "days_until_due",
+          "amount",
+          "account_id"
+        ],
+        "title": "DueOut",
         "type": "object"
       },
       "FriendLedger": {
@@ -7615,6 +7725,41 @@
         "summary": "Void",
         "tags": [
           "transactions"
+        ]
+      }
+    },
+    "/wage/ahead": {
+      "get": {
+        "description": "What is due by the next payday, or null when no pay is on its way.",
+        "operationId": "before_payday_wage_ahead_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AheadOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Before Payday Wage Ahead Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Before Payday",
+        "tags": [
+          "wage"
         ]
       }
     },

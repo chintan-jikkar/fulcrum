@@ -56,3 +56,16 @@ export function underParents<T extends { id: string; parent_id: string | null }>
 export function budgetLeft(left: Shown): string {
   return left.minor < 0 ? `${noSign(left)} over` : `Left ${left.display}`;
 }
+
+/** The last line of "Before payday": what today's money leaves, or how much is missing. */
+export const leftWords = (left: Shown): { title: string; figure: string } =>
+  left.minor < 0 ? { title: "Short by", figure: noSign(left) } : { title: "Left after these", figure: left.display };
+
+/** What that line does not count, said under it. */
+export function aheadNotes({ due, unknown, on_cards }: { due: unknown[]; unknown: number; on_cards: number }): string[] {
+  const notes = ["Counts only the recurring payments and card bills you set up"];
+  if (due.length === 0) notes.unshift("Nothing due by then");
+  if (unknown > 0) notes.push(`${unknown === 1 ? "One card bill is" : `${unknown} card bills are`} not known, so not counted`);
+  if (on_cards > 0) notes.push(`${on_cards === 1 ? "One payment goes" : `${on_cards} payments go`} on a card, so left out`);
+  return notes;
+}
