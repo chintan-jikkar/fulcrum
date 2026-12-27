@@ -3,7 +3,7 @@
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ScreenCapture from "expo-screen-capture";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Group, SectionTitle } from "@/components/ui";
@@ -32,6 +32,7 @@ function Vault({ id }: { id: string }) {
   const [name, setName] = useState("");
   const [until, setUntil] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const running = useRef(false); // set at once; `busy` only changes on the next redraw
   const [busy, setBusy] = useState(false);
 
   ScreenCapture.usePreventScreenCapture("vault");
@@ -59,7 +60,8 @@ function Vault({ id }: { id: string }) {
   }, [id]);
 
   const run = async (work: () => Promise<void>) => {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setNote(null);
     try {
@@ -67,6 +69,7 @@ function Vault({ id }: { id: string }) {
     } catch (e) {
       setNote(message(e));
     }
+    running.current = false;
     setBusy(false);
   };
 
@@ -148,7 +151,13 @@ function Vault({ id }: { id: string }) {
         <Text style={{ color: c.muted, fontSize: 13 }}>{label}</Text>
         <Text style={{ color: c.text, fontSize: 18, fontVariant: ["tabular-nums"] }}>{value}</Text>
       </View>
-      <Pressable onPress={() => copy(label, raw)} accessibilityRole="button" accessibilityLabel={`Copy ${label.toLowerCase()}`} style={styles.copy}>
+      <Pressable
+        onPress={() => copy(label, raw)}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel={`Copy ${label.toLowerCase()}`}
+        style={[styles.copy, busy && { opacity: 0.7 }]}
+      >
         <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>Copy</Text>
       </Pressable>
     </View>

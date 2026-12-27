@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, Group, LegalLinks } from "@/components/ui";
 import { APP_NAME } from "@/lib/appName";
 import { authProblem, sendCode, signInWithCode, useSession } from "@/lib/auth";
@@ -27,8 +28,7 @@ export default function SignInScreen() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, setError, run: submit } = useSubmit();
 
   useEffect(() => {
     if (!wait) return;
@@ -37,15 +37,8 @@ export default function SignInScreen() {
   }, [wait]);
 
   const run = async (work: () => Promise<void>) => {
-    if (busy || authProblem) return;
-    setError(null);
-    setBusy(true);
-    try {
-      await work();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    setBusy(false);
+    if (authProblem) return;
+    await submit(work);
   };
 
   const typed = (): To => {
