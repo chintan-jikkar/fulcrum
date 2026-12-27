@@ -91,7 +91,7 @@ always on the card, "in credit" on Profile too (Vik); searching a category finds
 - Before payday: what comes in, what is due (Rosa). Time-and-a-half; the rate box refuses 35.625 (Rosa).
 - Recurring with a number of payments or an end date (Omar). Restore a crossed-out entry; cheque number, cleared mark (June).
 - Write off a debt (Mina).
-- Import: use the file's own category column (Nadia).
+- ~~Import: use the file's own category column (Nadia).~~ Built (D-126).
 - Balance transfer between cards and statement credits (Vik); pay-off estimate (Carl).
 
 **Owner's decision (each touches LOCKED rules or needs a new column), most asked first:**

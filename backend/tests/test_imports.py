@@ -340,6 +340,52 @@ def test_the_category_comes_from_the_last_time(me: Caller) -> None:
     assert [x["category_id"] for x in rows(me, i)] == [me.cat["Groceries"], None, None]
 
 
+def test_the_files_own_category_fills_what_is_left(me: Caller, engine: Engine) -> None:
+    card = me.account("Visa", "credit_card")
+    me.txn("spend", 999, funding_id=card, category_id=me.cat["Eating out"], memo="Corner Grocer")
+    text_ = (
+        "Transaction Date,Description,Category,Type,Amount\n"
+        "03/02/2026,CORNER GROCER,Groceries,Sale,-12.00\n"  # my own choice before wins
+        "03/03/2026,POWER CO,Bills & Utilities,Sale,-40.00\n"
+        "03/04/2026,SHOE SHOP,shopping,Return,8.00\n"
+        "03/05/2026,PAYMENT THANK YOU,Utilities,Payment,50.00\n"
+        "03/06/2026,ODD SHOP,Zebra words,Sale,-3.00\n"  # nothing of mine: left to choose
+        "03/07/2026,JOB,Salary,Sale,-4.00\n"  # an income category does not fit a spend
+    )
+    i = start(me, card, text_)
+    want = [me.cat["Eating out"], me.cat["Utilities"], me.cat["Shopping"], None, None, None]
+    assert [x["category_id"] for x in rows(me, i)] == want
+    assert "zebra" not in str(me.get(f"/imports/{i}")).lower()  # the bank's word is not kept
+    # The file is gone by the time of a flip, but what still fits stays.
+    assert me.post_raw(f"/imports/{i}/flip").status_code == 200
+    assert [x["category_id"] for x in rows(me, i)] == want
+
+
+def test_the_files_category_does_not_hide_a_transfer(me: Caller) -> None:
+    bank, reserve = me.account("Union", "bank"), me.account("Reserve", "bank")
+    text_ = "Date,Description,Category,Amount\n03/02/2026,TRANSFER TO RESERVE,Shopping,-30.00\n"
+    row = rows(me, start(me, bank, text_))[0]
+    assert (row["template"], row["other_account_id"], row["category_id"]) == (
+        "transfer",
+        reserve,
+        None,
+    )
+
+
+def test_the_files_category_never_finds_an_archived_or_foreign_one(
+    me: Caller, them: Caller
+) -> None:
+    them.post("/categories", name="Falconry", kind="expense")
+    mine = me.post("/categories", name="Archery", kind="expense")["id"]
+    assert me.post_raw(f"/categories/{mine}/archive").status_code == 200
+    text_ = (
+        "Date,Description,Category,Amount\n"
+        "03/02/2026,A SHOP,Archery,-3.00\n03/02/2026,B SHOP,Falconry,-4.00\n"
+    )
+    got = rows(me, start(me, me.account("Chase", "bank"), text_))
+    assert [x["category_id"] for x in got] == [None, None]
+
+
 # --- Duplicates ------------------------------------------------------------------------------
 
 

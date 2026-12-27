@@ -29,7 +29,7 @@ import subprocess
 import sys
 import threading
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import date
 from itertools import islice
 from typing import Literal, NamedTuple
@@ -50,6 +50,7 @@ class Line(NamedTuple):
     occurred_on: date
     amount_minor: int  # signed from the user's side, never 0
     description: str
+    category: str = ""  # the bank's own word for it; only compared, never stored
 
 
 class Statement(NamedTuple):
@@ -65,6 +66,7 @@ class _Raw(NamedTuple):
     mark: str  # "", "-", "+", "CR" or "DR"
     clue: int  # what the type column or section says: 1 in, -1 out, 0 nothing
     description: str
+    category: str = ""
 
 
 def _refuse(message: str) -> RuleViolation:
@@ -97,7 +99,7 @@ def read(source: Literal["csv", "pdf"], data: bytes, is_card: bool, today: date)
         elif not clue and not has_signs:
             clue = _direction(r.description, is_card) or -1
         sign = {"CR": 1, "DR": -1, "-": -plain, "+": plain}.get(r.mark) or clue or plain
-        rows.append(Line(r.day, sign * r.minor, r.description))
+        rows.append(Line(r.day, sign * r.minor, r.description, r.category))
     return Statement(rows, len(lines) - len(found))
 
 
@@ -214,6 +216,19 @@ def names_account(description: str, name: str) -> bool:
     return bool(wanted) and wanted <= words and bool((words - wanted) & _MOVES)
 
 
+def which_category(said: str, names: Sequence[str]) -> int | None:
+    """Which of the user's category names the bank's word means: the same name, else the only one
+    whose every word is in it ("Utilities" in "Bills & Utilities"). None when unsure."""
+    same = [i for i, name in enumerate(names) if normalise(name) == normalise(said)]
+    if normalise(said) and same:
+        return same[0] if len(same) == 1 else None
+    words = _words(said)
+    # "Other" inside a longer name ("Other Services") says nothing.
+    held = [i for i, name in enumerate(names) if {"other"} != _words(name) and _words(name)]
+    held = [i for i in held if _words(names[i]) <= words]
+    return held[0] if len(held) == 1 else None
+
+
 def says_payment(description: str) -> bool:
     """Whether a card line calls itself a payment."""
     return bool(_words(description) & _PAID)
@@ -242,6 +257,7 @@ _AMOUNT_HEADS = ("amount", "transaction amount", "amount usd")
 _DEBIT_HEADS = ("debit", "debits", "debit amount", "withdrawal", "withdrawals", "money out")
 _CREDIT_HEADS = ("credit", "credits", "credit amount", "deposit", "deposits", "money in")
 _TYPE_HEADS = ("type", "transaction type")
+_CATEGORY_HEADS = ("category", "transaction category")
 
 
 class _Columns(NamedTuple):
@@ -249,6 +265,7 @@ class _Columns(NamedTuple):
     text: list[int]
     amount: list[int]  # one column, or debit then credit
     kind: list[int]
+    category: list[int]
 
 
 def _columns(row: list[str]) -> _Columns | None:
@@ -264,7 +281,9 @@ def _columns(row: list[str]) -> _Columns | None:
     debit, credit = pick(_DEBIT_HEADS), pick(_CREDIT_HEADS)
     if not amount and debit and credit:
         amount = [debit[0], credit[0]]
-    return _Columns(day[0], text, amount, pick(_TYPE_HEADS)) if day and text and amount else None
+    if not (day and text and amount):
+        return None
+    return _Columns(day[0], text, amount, pick(_TYPE_HEADS), pick(_CATEGORY_HEADS))
 
 
 def _csv(data: bytes, is_card: bool, today: date) -> Iterator[_Raw | None]:
@@ -293,7 +312,8 @@ def _csv(data: bytes, is_card: bool, today: date) -> Iterator[_Raw | None]:
             cells = [cell.strip() for cell in row]
             if not any(cells):
                 continue
-            cells += [""] * (max(columns.day, *columns.text, *columns.amount, *columns.kind) + 1)
+            last = max(columns.day, *(i for some in columns[1:] for i in some))
+            cells += [""] * (last + 1)
             description = next(filter(None, (_clean(cells[i]) for i in columns.text)), "")
             if not _NOT_A_LINE.match(description):
                 yield _csv_row(cells, columns, description, is_card, today)
@@ -315,7 +335,8 @@ def _csv_row(
     if day is None or len(amounts) != 1 or not amounts[0] or not amounts[0][0]:
         return None
     clue = _direction(cells[columns.kind[0]][:100], is_card) if columns.kind else 0
-    return _Raw(day, *amounts[0], clue, description or "(no description)")
+    category = cells[columns.category[0]][:100] if columns.category else ""
+    return _Raw(day, *amounts[0], clue, description or "(no description)", category)
 
 
 # --- PDF -----------------------------------------------------------------------------------

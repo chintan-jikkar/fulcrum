@@ -67,6 +67,8 @@ Suggested at reading time: money out is a `spend`; money in is `income` on a ban
 card row says "payment". The category comes from the user's latest transaction with the same normalised description; otherwise it is empty.
 Without such a category, a line that says money moved (transfer, payment) and holds the whole name of exactly one of the user's other bank
 or card accounts is suggested as a `transfer` or `card_payment` with that account (D-124). Cash accounts are never guessed.
+Failing both, a CSV's own category column is used when it means exactly one of the user's categories (D-126). The bank's word is only
+compared, never stored, so after a flip a row keeps the category it had if that still fits.
 An included row that still needs a category, account or person blocks the commit with a message naming the row.
 A card payment appears on both the bank's and the card's statement: importing the second finds the first as a duplicate, because
 the comparison is per account and the payment touches both.

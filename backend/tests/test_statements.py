@@ -15,7 +15,7 @@ from pypdf import PdfReader, PdfWriter
 
 from app import statements
 from app.services.ledger import MAX_MINOR, RuleViolation
-from app.statements import Line, normalise, read
+from app.statements import Line, normalise, read, which_category
 
 TODAY = date(2026, 3, 20)
 
@@ -238,6 +238,27 @@ def test_csv_card_where_a_purchase_is_negative() -> None:
         "03/06/2026,03/07/2026,Corner Grocer,Food,Return,3.00\n"
     )
     assert [r[1] for r in csv_rows(head + rows, is_card=True)] == [-1200, 5000, 300]
+
+
+@pytest.mark.parametrize(
+    ("said", "want"),
+    [
+        ("groceries", "Groceries"),
+        ("Bills & Utilities", "Utilities"),
+        ("Food and Health", None),  # two fit
+        ("Other Services", None),
+        ("Other", "Other"),
+        ("Épicerie", "Épicerie"),
+        ("Merchandise", None),
+        ("", None),
+        ("***", None),
+    ],
+)
+def test_the_banks_word_for_a_category(said: str, want: str | None) -> None:
+    names = ["Groceries", "Utilities", "Food", "Health", "Other", "Épicerie", "!!"]
+    i = which_category(said, names)
+    assert (None if i is None else names[i]) == want
+    assert which_category("Kids", ["Kids", "kids"]) is None  # the same name twice: not guessed
 
 
 def test_csv_card_where_a_purchase_is_positive() -> None:

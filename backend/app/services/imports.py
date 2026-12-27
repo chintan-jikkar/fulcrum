@@ -225,9 +225,12 @@ def _kind(template: T) -> CategoryKind:
     return CategoryKind.income if template is T.income else CategoryKind.expense
 
 
-def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -> None:
+def _suggest(
+    session: Session, account: Account, rows: Sequence[StatementRow], said: Sequence[str] = ()
+) -> None:
     """What each row probably is, the category last used for the same words, and the other
-    account when the line names one of the user's own (D-124)."""
+    account when the line names one of the user's own (D-124). Failing both, the category the
+    file itself gives in `said`, or the one the row already has (D-126)."""
     card = account.subtype is AccountSubtype.credit_card
     q = (
         select(Transaction.memo, Category.kind, Category.id)
@@ -251,7 +254,28 @@ def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -
             Account.subtype.in_((AccountSubtype.bank, AccountSubtype.credit_card)),
         )
     ).all()
-    for r in rows:
+    q_live = select(Category).where(
+        Category.user_id == account.user_id, Category.is_archived.is_(False)
+    )
+    live: dict[CategoryKind, list[Category]] = {kind: [] for kind in CategoryKind}
+    for category in session.scalars(q_live.order_by(Category.id)):
+        live[category.kind].append(category)
+
+    def fallback(r: StatementRow, had: uuid.UUID | None, word: str) -> uuid.UUID | None:
+        choices = live[_kind(r.template)]
+        if had in {c.id for c in choices}:
+            return had
+        i = statements.which_category(word, [c.name for c in choices])
+        return None if i is None else choices[i].id
+
+    def own_account(r: StatementRow) -> Account | None:
+        if r.category_id or r.template is T.refund or (card and r.template is T.spend):
+            return None  # what the user called it before wins; a card only takes payments in
+        named = [a for a in others if statements.names_account(r.description, a.name)]
+        return named[0] if len(named) == 1 else None
+
+    for r, word in zip(rows, said or [""] * len(rows), strict=True):
+        had = r.category_id
         if r.amount_minor < 0:
             r.template = T.spend
         elif not card:
@@ -263,18 +287,13 @@ def _suggest(session: Session, account: Account, rows: Sequence[StatementRow]) -
         known = words and r.template in CATEGORISED
         r.category_id = last.get((words, _kind(r.template))) if known else None
         r.other_account_id = r.counterparty_id = None
-        if r.category_id or r.template is T.refund or (card and r.template is T.spend):
-            continue  # what the user called it before wins; a card only takes payments in
-        named = [a for a in others if statements.names_account(r.description, a.name)]
-        if len(named) != 1:
-            continue
-        if named[0].subtype is AccountSubtype.bank:
-            r.template = T.card_payment if card else T.transfer
-        elif r.amount_minor < 0 and not card:
-            r.template = T.card_payment
-        else:
-            continue
-        r.other_account_id = named[0].id
+        other = own_account(r)
+        if other and other.subtype is AccountSubtype.bank:
+            r.template, r.other_account_id = T.card_payment if card else T.transfer, other.id
+        elif other and r.amount_minor < 0 and not card:
+            r.template, r.other_account_id = T.card_payment, other.id
+        elif r.category_id is None and r.template in CATEGORISED:
+            r.category_id = fallback(r, had, word)
 
 
 # --- Writing ---------------------------------------------------------------------------------
@@ -328,7 +347,7 @@ def create(
         )
         for position, line in enumerate(read.rows, 1)
     ]
-    _suggest(session, account, rows)
+    _suggest(session, account, rows, [line.category for line in read.rows])
     session.add_all(rows)
     session.flush()
     return imp
