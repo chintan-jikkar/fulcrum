@@ -3,7 +3,7 @@
 // every screen updates.
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type Account, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
+import { type Account, type Ahead, type Budget, type Category, get, type Job, type Period, type Person, type Profile, type Rule, type Shift, type Summary, type TrendPoint, type Txn } from "./api";
 import { syncReminders } from "./reminders";
 import { removeCard } from "./vault";
 
@@ -20,7 +20,12 @@ export type Book = {
   jobs: Job[];
   shifts: Shift[];
   paydays: Period[]; // pay periods, confirmed and estimated
+  ahead: Ahead | null; // what is due by the next payday; null when no pay is on its way
 };
+
+/** The newest entries kept on the phone, the most the server sends at once.
+ *  ponytail: one page; load older ones on scroll when someone gets there. */
+export const MOST_ENTRIES = 1000;
 
 type State = { book: Book | null; error: string | null; loading: boolean };
 
@@ -43,10 +48,10 @@ export async function refreshBook(): Promise<void> {
   const mine = ++run; // a slow load from before a save must not put the old figures back
   set({ loading: true });
   try {
-    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays] = await Promise.all([
+    const [accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays, ahead] = await Promise.all([
       get<Account[]>("/accounts"),
       get<Summary>("/summary"),
-      get<Txn[]>("/transactions"),
+      get<Txn[]>(`/transactions?limit=${MOST_ENTRIES}`),
       get<Category[]>("/categories"),
       get<Person[]>("/counterparties"),
       get<Profile>("/me"),
@@ -56,9 +61,10 @@ export async function refreshBook(): Promise<void> {
       get<Job[]>("/wage/profiles"),
       get<Shift[]>("/wage/shifts"),
       get<Period[]>("/wage/paydays"),
+      get<Ahead | null>("/wage/ahead").catch(() => null), // an extra: an older server without it must not blank the app
     ]);
     if (mine !== run) return;
-    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays };
+    const book = { accounts, summary, transactions, categories, people, profile, rules, budgets, trend, jobs, shifts, paydays, ahead };
     set({ book, error: null, loading: false });
     syncReminders(book); // keep the phone's reminders in step with the data
     // An archived card loses its saved details (D-073), whether it was archived here or elsewhere.
@@ -88,12 +94,12 @@ export function useBook(): State {
 
 /** Categories a transaction of `kind` can take: each parent, then its subcategories as
  *  "Food › Groceries". Archived ones are left out (I8). Same as web/src/Categories.tsx. */
-export function pickable(all: Category[], kind: Category["kind"]): { id: string; label: string }[] {
+export function pickable(all: Category[], kind: Category["kind"]): { id: string; label: string; icon: string | null; color: string | null }[] {
   const live = all.filter((c) => c.kind === kind && !c.is_archived);
   return live
     .filter((c) => !c.parent_id)
     .flatMap((p) => [
-      { id: p.id, label: p.name },
-      ...live.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, label: `${p.name} › ${c.name}` })),
+      { id: p.id, label: p.name, icon: p.icon, color: p.color },
+      ...live.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, label: `${p.name} › ${c.name}`, icon: c.icon, color: c.color })),
     ]);
 }

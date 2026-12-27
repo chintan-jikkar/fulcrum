@@ -5,8 +5,11 @@ Never the full card number or the security code: Parity does not store them (D-0
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
-from app.services.figures import next_due
+from app.services import figures
+from app.services.figures import next_due, statement_before
 from tests.test_api import Caller
 
 
@@ -126,3 +129,93 @@ def test_a_plain_colour_is_a_design_too(me: Caller) -> None:
     for bad in ("red", "#12345", "#1234567", "#12345g", "1a2b3c"):
         r = me.post_raw(f"/accounts/{card['id']}", card_design=bad)
         assert r.status_code == 422, bad
+
+
+def test_a_card_may_carry_an_apr(me: Caller) -> None:
+    card = me.post("/accounts", name="Card", subtype="credit_card", apr_bps=2499)
+    assert card["credit"]["apr_bps"] == 2499
+    path = f"/accounts/{card['id']}"
+
+    assert me.post_raw(path, name="Visa").json()["credit"]["apr_bps"] == 2499
+    for value in (0, 10000):
+        assert me.post_raw(path, apr_bps=value).json()["credit"]["apr_bps"] == value
+    assert me.post_raw(path, apr_bps=None).json()["credit"]["apr_bps"] is None
+
+
+def test_a_bad_apr_is_refused(me: Caller) -> None:
+    card = me.account("Card", "credit_card")
+    bank = me.account("Bank", "bank")
+
+    for bad in (-1, 10001, True, 1.5, "100"):
+        assert me.post_raw(f"/accounts/{card}", apr_bps=bad).status_code == 422, bad
+    r = me.post_raw(f"/accounts/{bank}", apr_bps=100)
+    assert (r.status_code, r.json()["code"]) == (422, "account")
+
+
+def test_another_tenants_apr_cannot_be_set(me: Caller, api: TestClient, engine: Engine) -> None:
+    them = Caller(api, engine)
+    theirs = them.account("Card", "credit_card")
+
+    assert me.post_raw(f"/accounts/{theirs}", apr_bps=100).status_code == 404
+    assert them.get("/accounts")[0]["credit"]["apr_bps"] is None
+
+
+@pytest.mark.parametrize(
+    ("due", "statement_day", "want"),
+    [
+        (date(2026, 12, 28), 3, date(2026, 12, 3)),  # earlier the same month
+        (date(2027, 1, 4), 9, date(2026, 12, 9)),  # the month before, over the year end
+        (date(2026, 3, 1), 31, date(2026, 2, 28)),  # a short month uses its last day
+        (date(2026, 12, 15), 15, date(2026, 11, 15)),  # closing on the due day is the next bill
+    ],
+)
+def test_statement_before(due: date, statement_day: int, want: date) -> None:
+    assert statement_before(due, statement_day) == want
+
+
+def test_the_bill_behind_the_next_payment(me: Caller, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Due the 28th, statement the 3rd. Owed on Dec 3: 50000 + 2500 = 52500."""
+    monkeypatch.setattr(figures, "today", lambda s, u: date(2026, 12, 26))
+    bank = me.account("Bank", "bank")
+    card = me.account("Card", "credit_card", due_day=28, statement_day=3)
+    food = me.cat["Groceries"]
+
+    def on(day: str, template: str, amount: int, **body: str) -> str:
+        path = f"/transactions/{template}"
+        out: str = me.post(path, amount_minor=amount, occurred_on=day, **body)["id"]
+        return out
+
+    def bill() -> tuple[str, int, int, int] | None:
+        b = next(a for a in me.get("/accounts") if a["id"] == card)["credit"]["bill"]
+        if b is None:
+            return None
+        return b["closed_on"], b["amount"]["minor"], b["paid"]["minor"], b["left"]["minor"]
+
+    on("2026-11-20", "opening", 50000, account_id=card)
+    on("2026-12-03", "spend", 2500, funding_id=card, category_id=food)  # the closing day counts
+    on("2026-12-04", "spend", 9900, funding_id=card, category_id=food)  # on the next bill
+    assert bill() == ("2026-12-03", 52500, 0, 52500)
+    on("2026-12-10", "card_payment", 20000, card_id=card, funding_id=bank)
+    on("2026-12-27", "card_payment", 1000, card_id=card, funding_id=bank)  # tomorrow: not yet
+    assert bill() == ("2026-12-03", 52500, 20000, 32500)
+    # A refund is not a payment: 62400 - 20000 - 1000 = 41400 owed now, still over 32500.
+    on("2026-12-11", "refund", 1000, funding_id=card, category_id=food)
+    assert bill() == ("2026-12-03", 52500, 20000, 32500)
+    # But never more than is owed: 41400 - 40000 = 1400.
+    on("2026-12-12", "refund", 40000, funding_id=card, category_id=food)
+    assert bill() == ("2026-12-03", 52500, 20000, 1400)
+    gone = on("2026-12-13", "card_payment", 32500, card_id=card, funding_id=bank)
+    assert bill() == ("2026-12-03", 52500, 52500, 0)
+    assert me.post_raw(f"/transactions/{gone}/void").status_code == 200
+    assert bill() == ("2026-12-03", 52500, 20000, 1400)
+    # Typed in after the statement closed: what was owed then is not known any more.
+    assert me.post_raw(f"/accounts/{card}/balance", balance_minor=60000).status_code == 200
+    assert bill() is None
+
+
+def test_no_bill_before_the_statement_closes(me: Caller, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Due the 15th, statement the 5th: on Dec 26 the next payment, Jan 15, is for Jan 5."""
+    monkeypatch.setattr(figures, "today", lambda s, u: date(2026, 12, 26))
+    card = me.account("Card", "credit_card", due_day=15, statement_day=5)
+    credit = next(a for a in me.get("/accounts") if a["id"] == card)["credit"]
+    assert (credit["next_due_on"], credit["bill"]) == ("2027-01-15", None)

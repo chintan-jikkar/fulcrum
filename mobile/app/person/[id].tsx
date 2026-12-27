@@ -3,15 +3,17 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
 import { useSubmit } from "@/components/Form";
 import { Button, ErrorText, Group, SectionTitle } from "@/components/ui";
 import { type FriendLedger, get, post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
+import { oweText } from "@/lib/oweText";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
 import { dayLabel, METHOD_LABEL, templateIcon, templateLabel } from "@/lib/txn";
+import { dateText, thenStanding } from "@/lib/words";
 
 const ACTIONS: { template: string; label: string; icon: string }[] = [
   { template: "lend", label: "Lend", icon: "arrow.up.right" },
@@ -47,8 +49,8 @@ function Person({ id }: { id: string }) {
   }, [load, book]);
 
   const name = ledger?.name ?? book?.people.find((p) => p.id === id)?.name ?? "";
-  const pos = book?.summary.friends.find((f) => f.counterparty_id === id);
   const minor = ledger?.position.minor ?? 0;
+  const bare = ledger?.position.display.replace(/^-/, "") ?? ""; // the words carry the sign
   const contact = book?.people.find((p) => p.id === id)?.contact ?? null;
 
   // Rename, contact and removal. The system's own prompts, so a change cannot be sent twice.
@@ -110,8 +112,8 @@ function Person({ id }: { id: string }) {
                 {minor === 0
                   ? "Settled up"
                   : minor > 0
-                    ? `${name} owes you ${pos?.amount.display ?? ""}`
-                    : `You owe ${name} ${pos?.amount.display ?? ""}`}
+                    ? `${name} owes you ${bare}`
+                    : `You owe ${name} ${bare}`}
               </Text>
             </View>
 
@@ -128,6 +130,17 @@ function Person({ id }: { id: string }) {
                 </Pressable>
               ))}
             </View>
+
+            {minor !== 0 && (
+              <>
+                <Button
+                  label={minor > 0 ? `They repaid all ${bare}` : `Repay all ${bare}`}
+                  onPress={() => openAdd({ template: minor > 0 ? "friend_repay" : "repay_friend", person: id, amount: bare.replace(/[^0-9.]/g, "") })}
+                />
+                <Button label={minor > 0 ? "Send what they owe" : "Send what you owe"} onPress={() => Share.share({ message: oweText(ledger.position, ledger.rows) ?? "" }).catch(() => {})} />
+              </>
+            )}
+            <Button label="Add what was already owed" onPress={() => router.push({ pathname: "/person-opening", params: { id } })} />
 
             <SectionTitle>History</SectionTitle>
             {ledger.rows.length === 0 ? (
@@ -159,7 +172,7 @@ function Person({ id }: { id: string }) {
                           {r.memo || templateLabel(r.template)}
                         </Text>
                         <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>
-                          {[book ? dayLabel(r.occurred_on, book.summary.as_of) : r.occurred_on, r.memo ? templateLabel(r.template) : null, r.method ? METHOD_LABEL[r.method] : null, r.voided ? "Voided" : null]
+                          {[book ? dayLabel(r.occurred_on, book.summary.as_of) : dateText(r.occurred_on), r.memo ? templateLabel(r.template) : null, r.method ? METHOD_LABEL[r.method] : null, r.voided ? "Crossed out" : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </Text>
@@ -168,7 +181,7 @@ function Person({ id }: { id: string }) {
                         <Text style={{ color: r.voided ? c.muted : up ? c.in : c.out, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
                           {up ? `+${r.change.display}` : r.change.display}
                         </Text>
-                        <Text style={{ color: c.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{`after: ${r.position_after.display}`}</Text>
+                        <Text style={{ color: c.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{thenStanding(r.position_after.minor, r.position_after.display)}</Text>
                       </View>
                     </Pressable>
                   );
@@ -183,7 +196,7 @@ function Person({ id }: { id: string }) {
             {saveError && <ErrorText>{saveError}</ErrorText>}
             <Button label="Remove name and contact" color={c.out} onPress={erase} disabled={busy} />
             <Text style={[styles.note, { color: c.muted }]}>
-              + means they owe you more, − means you owe them more. A void stays listed but no longer counts.
+              + means they owe you more, − means you owe them more. A crossed-out entry stays listed but no longer counts.
             </Text>
           </>
         )}

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import 'react-native-reanimated';
 
+import { SavedBar } from '@/components/SavedBar';
 import { useColorScheme } from '@/components/useColorScheme';
 import { session, useSession } from '@/lib/auth';
 import { refreshBook } from '@/lib/book';
@@ -49,13 +50,14 @@ export default function RootLayout() {
   return (
     <>
       <RootLayoutNav />
+      {phase === 'in' && <SavedBar />}
       {/* Only when signed in; a reminder tapped earlier waits until then. */}
       {Platform.OS !== 'web' && phase === 'in' && <ReminderTaps />}
     </>
   );
 }
 
-/** Tapping a reminder opens the card or the subscriptions list, even if the app was closed. */
+/** Tapping a reminder opens the card or the recurring payments list, even if the app was closed. */
 function ReminderTaps() {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
@@ -78,6 +80,8 @@ function RootLayoutNav() {
       <Stack>
         <Stack.Protected guard={phase === 'in'}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="month" options={{ title: 'Money in and out', headerBackTitle: 'Overview' }} />
+          <Stack.Screen name="entries" options={{ title: '', headerBackTitle: 'Back' }} />
           <Stack.Screen
             name="add"
             // The sheet draws its own top bar (app/add.tsx): the system's see-through sheet header
@@ -86,13 +90,18 @@ function RootLayoutNav() {
           />
           <Stack.Screen name="txn/[id]" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="split" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="receipt" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="person/[id]" options={{ title: '', headerBackTitle: 'Friends' }} />
+          <Stack.Screen name="person-opening" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="import/[id]" options={{ title: 'Check statement', headerBackTitle: 'Back' }} />
           <Stack.Screen name="account-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="account-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="match" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="card-vault" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="categories" options={{ title: 'Categories', headerBackTitle: 'Profile' }} />
-          <Stack.Screen name="subscriptions" options={{ title: 'Subscriptions', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="category-edit" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="subscriptions" options={{ title: 'Recurring payments', headerBackTitle: 'Back' }} />
           <Stack.Screen name="subscription-new" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="budgets" options={{ title: 'Budgets', headerBackTitle: 'Back' }} />
           <Stack.Screen name="budget-edit" options={{ presentation: 'modal', headerShown: false }} />
@@ -100,6 +109,8 @@ function RootLayoutNav() {
           <Stack.Screen name="job-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="shift-edit" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="payday-confirm" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="wallet-setup" options={{ title: 'Wallet taps', headerBackTitle: 'Profile' }} />
+          <Stack.Screen name="restore" options={{ title: 'Load a backup', headerBackTitle: 'Profile' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Delete account', headerBackTitle: 'Profile' }} />
         </Stack.Protected>
         <Stack.Protected guard={phase === 'out'}>

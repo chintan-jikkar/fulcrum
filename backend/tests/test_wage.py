@@ -291,6 +291,22 @@ def test_bad_profiles_are_refused(me: Caller, bad: dict[str, Any]) -> None:
     assert me.get("/wage/profiles") == []
 
 
+@pytest.mark.parametrize(
+    "bad,words",
+    [
+        ({"payday_lag_days": 50}, "days until payday must be 0 to 31"),
+        ({"holdback_periods": 5}, "pay periods held back must be 0 to 4"),
+        ({"withholding_bps": 22000}, "withholding must be 0 to 100 percent"),
+    ],
+)
+def test_refusals_name_the_field_in_words(me: Caller, bad: dict[str, int], words: str) -> None:
+    body = profile_body(me, me.account("Bank", "bank"))
+    r = me.post_raw("/wage/profiles", **(body | bad))
+    assert r.status_code == 422
+    assert words in r.text
+    assert next(iter(bad)) not in r.text
+
+
 def test_semimonthly_is_refused_naming_the_open_item(me: Caller) -> None:
     pid, bank = job(me)
     body = profile_body(me, bank, name="Other", pay_frequency="semimonthly")

@@ -7,7 +7,7 @@ type Subtype = Account["subtype"];
 type AccountField = { key: string; label: string; subtypes: Subtype[] };
 
 export type TemplateSpec = {
-  id: Exclude<Template, "opening">;
+  id: Exclude<Template, "opening" | "adjustment">;
   label: string;
   blurb: string;
   icon: string; // SF Symbol
@@ -36,6 +36,7 @@ export const METHODS: [string, string][] = [
   ["", "Not recorded"],
   ["cash", "Cash"],
   ["bank_transfer", "Bank transfer"],
+  ["cheque", "Cheque"],
   ["card", "Card"],
-  ["other", "Other"],
+  ["other", "Another way"],
 ];

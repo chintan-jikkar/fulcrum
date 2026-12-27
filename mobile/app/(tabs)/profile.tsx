@@ -1,73 +1,22 @@
 // Profile: who you are at the top, then everything you can set, in groups:
 // Account (name, timezone) · Money (accounts and cards, archived) · Spending (categories,
-// subscriptions) · App (appearance, server, version) · Your data (export, delete, privacy).
+// recurring payments) · App (appearance, server, version) · Your data (export, delete, privacy).
 // Colours follow the phone.
 import Constants from "expo-constants";
 import { useState } from "react";
 import { router } from "expo-router";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { ActionSheetIOS, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import { onScrollFab } from "@/components/Fab";
-import { Group, Mark, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
+import { Group, Mark, Row, SectionTitle, accountFallback, Loading, LegalLinks, confirmSignOut } from "@/components/ui";
 import { API_URL, post } from "@/lib/api";
+import { APP_NAME } from "@/lib/appName";
 import { authOff, useSession } from "@/lib/auth";
 import { refreshBook, useBook } from "@/lib/book";
 import { shareExport } from "@/lib/export";
 import { remindersOn, setReminders } from "@/lib/reminders";
 import { LOOKS, getLook, setLook, useColors } from "@/lib/theme";
-
-function Row({
-  label,
-  detail,
-  onPress,
-  left,
-  icon,
-  first,
-  tint,
-  right,
-}: {
-  label: string;
-  detail?: string;
-  onPress?: () => void;
-  left?: React.ReactNode;
-  icon?: SymbolViewProps["name"];
-  first?: boolean;
-  tint?: string;
-  right?: React.ReactNode; // a control on the right, such as a switch
-}) {
-  const c = useColors();
-  return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      accessible={!right} // let VoiceOver reach the control itself
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? c.line : c.card },
-        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
-      ]}
-    >
-      {icon && (
-        <View style={[styles.icon, { backgroundColor: c.hero }]}>
-          <SymbolView name={icon} tintColor="#fff" size={16} />
-        </View>
-      )}
-      {left}
-      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1, minWidth: 90 }} numberOfLines={2}>
-        {label}
-      </Text>
-      {detail ? (
-        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "100%", marginLeft: "auto" }} numberOfLines={2}>
-          {detail}
-        </Text>
-      ) : null}
-      {right}
-      {onPress && !tint && <SymbolView name="chevron.right" size={13} tintColor={c.muted} />}
-    </Pressable>
-  );
-}
+import { cardWords } from "@/lib/words";
 
 export default function ProfileScreen() {
   const c = useColors();
@@ -75,7 +24,7 @@ export default function ProfileScreen() {
   const [look, setLookState] = useState(getLook);
   const [reminders, setRemindersState] = useState(remindersOn);
   const [exporting, setExporting] = useState(false);
-  const { email } = useSession();
+  const { who } = useSession();
   if (!book) return <Loading error={loadError} />;
   const { profile } = book;
   const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -114,7 +63,7 @@ export default function ProfileScreen() {
     try {
       if (!(await setReminders(on, book))) {
         setRemindersState(false);
-        Alert.alert("Notifications are off", "Allow notifications for Parity in Settings, then turn reminders on.", [
+        Alert.alert("Notifications are off", `Allow notifications for ${APP_NAME} in Settings, then turn reminders on.`, [
           { text: "Cancel", style: "cancel" },
           { text: "Open Settings", onPress: () => Linking.openSettings() },
         ]);
@@ -125,7 +74,7 @@ export default function ProfileScreen() {
     }
   };
 
-  const exportData = async (kind: "json" | "csv") => {
+  const exportData = async (kind: "xlsx" | "json" | "csv") => {
     if (exporting) return;
     setExporting(true);
     try {
@@ -156,7 +105,7 @@ export default function ProfileScreen() {
   const people = book.people.length;
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} onScroll={onScrollFab} scrollEventThrottle={16}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
       {/* Who you are */}
       <Pressable accessibilityRole="button" onPress={editName} style={({ pressed }) => [styles.card, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}>
         <View style={[styles.avatar, { backgroundColor: c.hero }]}>
@@ -177,7 +126,7 @@ export default function ProfileScreen() {
       <Group>
         <Row first icon="person.fill" label="Name" detail={profile.display_name} onPress={editName} />
         <Row icon="globe" label="Timezone" detail={profile.timezone} onPress={editZone} />
-        {!authOff && <Row icon="envelope.fill" label="Signed in as" detail={email} />}
+        {!authOff && <Row icon="person.fill" label="Signed in as" detail={who} />}
         {!authOff && <Row icon="rectangle.portrait.and.arrow.right" label="Sign out" onPress={confirmSignOut} />}
       </Group>
 
@@ -188,7 +137,7 @@ export default function ProfileScreen() {
             key={a.id}
             first={i === 0}
             label={a.name}
-            detail={a.balance.display}
+            detail={a.subtype === "credit_card" ? cardWords(a.balance, null).amount : a.balance.display}
             onPress={() => openAccount(a.id)}
             left={<Mark brand={a.brand} fallback={accountFallback(a)} size={28} />}
           />
@@ -224,7 +173,7 @@ export default function ProfileScreen() {
         />
         <Row
           icon="arrow.triangle.2.circlepath"
-          label="Subscriptions"
+          label="Recurring payments"
           detail={`${book.rules.filter((r) => r.is_active).length} active`}
           onPress={() => router.push("/subscriptions")}
         />
@@ -246,32 +195,37 @@ export default function ProfileScreen() {
             <Switch
               value={reminders}
               onValueChange={toggleReminders}
-              accessibilityLabel="Reminders for card payments and subscriptions"
+              accessibilityLabel="Reminders for card payments and recurring payments"
             />
           }
         />
+        <Row icon="wave.3.right" label="Wallet taps" onPress={() => router.push("/wallet-setup")} />
         <Row icon="server.rack" label="Server" detail={API_URL.replace(/^https?:\/\//, "")} />
         <Row icon="info.circle.fill" label="Version" detail={Constants.expoConfig?.version ?? "dev"} />
       </Group>
       <SectionTitle>Your data</SectionTitle>
       <Group>
-        <Row first icon="square.and.arrow.up" label="Export everything (JSON)" onPress={() => exportData("json")} />
-        <Row icon="tablecells" label="Export transactions (CSV)" onPress={() => exportData("csv")} />
+        <Row first icon="tablecells" label="Excel workbook" onPress={() => exportData("xlsx")} />
+        <Row icon="square.and.arrow.up" label="Full backup (JSON)" onPress={() => exportData("json")} />
+        <Row icon="doc.text.fill" label="Transactions (CSV)" onPress={() => exportData("csv")} />
+        <Row icon="square.and.arrow.down" label="Load a backup" onPress={() => router.push("/restore")} />
         <Row icon="trash.fill" label="Delete account" tint={c.out} onPress={() => router.push("/delete-account")} />
       </Group>
+      <Text style={[styles.note, { color: c.muted }]}>
+        The full backup is the file that can be loaded into a new account. It is not password-protected, and saved card numbers are not in it.
+      </Text>
       <LegalLinks />
 
-      <Text style={[styles.foot, { color: c.muted }]}>Parity · every figure is worked out by the server, never on the phone.</Text>
+      <Text style={[styles.foot, { color: c.muted }]}>{APP_NAME} · every figure is worked out by the server, never on the phone.</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 100 },
+  page: { padding: 16, paddingBottom: 24 },
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
-  icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  note: { fontSize: 13, lineHeight: 18, marginTop: 8, marginHorizontal: 4 },
   foot: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

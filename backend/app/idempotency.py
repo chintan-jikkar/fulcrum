@@ -39,10 +39,14 @@ def _ledger_error(e: LedgerError) -> tuple[int, dict[str, str]]:
     raise e
 
 
-def _user_exists(s: Session, user_id: uuid.UUID) -> bool:
+def _user_exists(s: Session, user_id: uuid.UUID, *, exclusive: bool = False) -> bool:
     """Taken first in every write, so account deletion waits for writes in progress and a write
-    that comes after it sees the user is gone, rather than the two deadlocking."""
-    lock = select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True)
+    that comes after it sees the user is gone, rather than the two deadlocking.
+
+    `exclusive` (FOR UPDATE) also shuts out every other write of this user. It must be the
+    transaction's first lock: two holders of the share lock that both upgrade would deadlock."""
+    lock = select(User.id).where(User.id == user_id)
+    lock = lock.with_for_update(read=not exclusive, key_share=not exclusive)
     return s.scalar(lock) is not None
 
 
@@ -51,7 +55,13 @@ def _gone() -> JSONResponse:
 
 
 def idempotent(
-    engine: Engine, user_id: uuid.UUID, key: str, request: str, work: Work
+    engine: Engine,
+    user_id: uuid.UUID,
+    key: str,
+    request: str,
+    work: Work,
+    *,
+    exclusive: bool = False,  # no other write of this user's runs beside the work
 ) -> JSONResponse:
     """Run `work` at most once for this user's `key` and return its response, stored for replays.
 
@@ -94,7 +104,7 @@ def idempotent(
             return JSONResponse(row.response_body, row.response_status)
 
     with Session(engine) as s:
-        if not _user_exists(s, user_id):
+        if not _user_exists(s, user_id, exclusive=exclusive):
             return _gone()
         try:
             try:

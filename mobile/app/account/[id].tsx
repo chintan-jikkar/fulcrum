@@ -3,12 +3,15 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
+import Imports from "@/components/Imports";
 import TxnList from "@/components/TxnList";
 import { Mark, accountFallback, Loading } from "@/components/ui";
 import { post } from "@/lib/api";
+import { bpsText } from "@/lib/apr";
 import { refreshBook, useBook } from "@/lib/book";
 import { openAdd } from "@/lib/preset";
 import { useColors } from "@/lib/theme";
+import { dateText } from "@/lib/words";
 import { dueText } from "@/lib/txn";
 
 const KIND: Record<string, string> = { cash: "Cash", bank: "Bank account", credit_card: "Credit card" };
@@ -23,6 +26,8 @@ export default function AccountScreen() {
 
   const credit = account.credit;
   const isCard = account.subtype === "credit_card";
+  const bill = credit?.bill ?? null;
+  const pay = (amount: string) => openAdd({ template: "card_payment", a: id, b: credit?.linked_bank_id ?? undefined, amount: amount.replace(/[^0-9.]/g, "") });
   const txns = book.transactions.filter((t) => t.legs.some((l) => l.account_id === id));
 
   const archive = () =>
@@ -54,10 +59,24 @@ export default function AccountScreen() {
         ["Limit", credit.limit?.display ?? "Not set"],
         ...(credit.available ? ([["Available", credit.available.display]] as [string, string][]) : []),
         ...(credit.utilization_display ? ([["Used", credit.utilization_display]] as [string, string][]) : []),
-        ...(credit.next_due_on
-          ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${credit.next_due_on}`]] as [string, string][])
+        // Nothing owed, nothing due: a date there only teaches people to ignore dates.
+        ...(credit.next_due_on && account.balance.minor > 0
+          ? ([["Next payment", `${credit.days_until_due != null ? dueText(credit.days_until_due) : "due"} · ${dateText(credit.next_due_on)}`]] as [string, string][])
           : []),
-        ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : []),
+        // Entered ahead of its day: said here, or two people pay the same bill.
+        ...txns
+          .filter((t) => t.template === "card_payment" && !t.voided_at && t.occurred_on > book.summary.as_of)
+          .map((t): [string, string] => [`Payment set for ${dateText(t.occurred_on)}`, t.amount.display]),
+        ...(bill
+          ? ([
+              [`Statement of ${dateText(bill.closed_on)}`, bill.amount.display],
+              ["Paid since then", bill.paid.display],
+              ["Still to pay of it", bill.left.display],
+            ] as [string, string][])
+          : []),
+        ...(credit.statement_day ? ([["Statement day", `${credit.statement_day} of each month`]] as [string, string][]) : credit.due_day ? ([["Statement day", "Add it in Edit to see each bill"]] as [string, string][]) : []),
+        ...(credit.due_day ? ([["Payment day", `${credit.due_day} of each month`]] as [string, string][]) : []),
+        ...(credit.apr_bps != null ? ([["Interest rate (APR)", `${bpsText(credit.apr_bps)}%`]] as [string, string][]) : []),
         ...(credit.linked_bank_name ? ([["Paid from", credit.linked_bank_name]] as [string, string][]) : []),
       ]
     : [];
@@ -71,8 +90,8 @@ export default function AccountScreen() {
           {account.last4 ? ` ••${account.last4}` : ""}
           {account.is_active ? "" : " · archived"}
         </Text>
-        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{account.balance.display}</Text>
-        <Text style={{ color: c.muted, fontSize: 14 }}>{isCard ? "owed" : "balance"}</Text>
+        <Text style={[styles.balance, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{isCard ? account.balance.display.replace(/^-/, "") : account.balance.display}</Text>
+        <Text style={{ color: c.muted, fontSize: 14 }}>{!isCard ? "balance" : account.balance.minor < 0 ? "in credit: the bank owes you this" : "owed"}</Text>
       </View>
 
       {facts.length > 0 && (
@@ -83,6 +102,21 @@ export default function AccountScreen() {
               <Text style={{ color: c.text, fontSize: 15, marginLeft: "auto" }}>{v}</Text>
             </View>
           ))}
+        </View>
+      )}
+
+      {account.is_active && (
+        <View style={styles.actions}>
+          <Btn label={account.subtype === "cash" ? "Correct balance" : "Match my bank"} c={c} onPress={() => router.push({ pathname: "/match", params: { id } })} />
+        </View>
+      )}
+
+      {isCard && account.is_active && account.balance.minor > 0 && (
+        <View style={styles.actions}>
+          {bill && bill.left.minor > 0 && bill.left.minor !== account.balance.minor && (
+            <Btn label={`Pay statement ${bill.left.display}`} c={c} onPress={() => pay(bill.left.display)} />
+          )}
+          <Btn label={`Pay all ${account.balance.display}`} c={c} onPress={() => pay(account.balance.display)} />
         </View>
       )}
 
@@ -99,6 +133,8 @@ export default function AccountScreen() {
         <Btn label="Edit" c={c} onPress={() => router.push({ pathname: "/account-edit", params: { id } })} />
         <Btn label={account.is_active ? "Archive" : "Restore"} c={c} onPress={archive} />
       </View>
+
+      <Imports accountId={id} canImport={account.is_active} accounts={book.accounts} />
     </View>
   );
 
@@ -118,7 +154,7 @@ function Btn({ label, onPress, filled, c }: { label: string; onPress: () => void
       accessibilityLabel={label}
       style={({ pressed }) => [styles.btn, { backgroundColor: filled ? c.hero : c.card, opacity: pressed ? 0.7 : 1 }]}
     >
-      <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: filled ? "#fff" : c.a, fontSize: 16, fontWeight: "600", textAlign: "center" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -130,5 +166,5 @@ const styles = StyleSheet.create({
   facts: { borderRadius: 16, marginTop: 12, overflow: "hidden" },
   fact: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  btn: { flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
+  btn: { justifyContent: "center", flex: 1, alignItems: "center", paddingVertical: 12, minHeight: 44, borderRadius: 12 },
 });

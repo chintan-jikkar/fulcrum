@@ -1,4 +1,4 @@
-"""The ledger write path: the ten templates of CLAUDE.md §4, void, the allowed edits, and archiving.
+"""The ledger write path: the templates of CLAUDE.md §4, void, the allowed edits, and archiving.
 
 Nothing else writes postings. Every function takes the session, then the user id, and only ever
 reads or writes that user's rows; another user's id raises NotFound, exactly as a missing id does
@@ -9,8 +9,16 @@ Locking, so concurrent requests cannot break a rule between check and write:
 - Every account a template posts to is read FOR SHARE, and archiving takes FOR UPDATE, so an
   account cannot be archived (I9) while a posting to it is in flight (I4).
 - `opening` takes FOR UPDATE on its account, so two openings cannot both pass I10.
+  `person_opening` locks the person FOR UPDATE first.
+- A category a transaction is filed under is read FOR SHARE, and a merge takes FOR UPDATE.
+- `match_balance` takes FOR UPDATE on its account, so nothing is posted to it between reading
+  the balance and writing the difference.
 - `refund`, `void` and `set_category` take FOR UPDATE on the spend involved, so refund totals,
   live-refund checks and category changes are serialised.
+- `lock_user` is taken first by statement import writes, by creating, editing, merging or
+  archiving a category, and by `set_category`, which can touch several accounts, categories or
+  transactions at once, so those run one at a time per user. A caller that locks a transaction
+  before `set_category` takes it before that lock.
 """
 
 import uuid
@@ -36,6 +44,7 @@ from app.models.ledger import (
     Posting,
     Transaction,
     TransactionTemplate,
+    User,
 )
 from app.money import display
 
@@ -43,6 +52,7 @@ T = TransactionTemplate
 Sub = AccountSubtype
 
 MAX_MINOR = 2**63 - 1  # bigint
+FIRST_YEAR, LAST_YEAR = 1900, 2999  # of any date a user writes (check_year)
 
 KIND_OF = {
     Sub.cash: AccountKind.ASSET,
@@ -81,6 +91,12 @@ class RuleViolation(LedgerError):
 
 
 # --- Reads used by the rules ----------------------------------------------------------------
+
+
+def lock_user(session: Session, user_id: uuid.UUID) -> None:
+    """FOR NO KEY UPDATE: one holder at a time, and ordinary writes (which take KEY SHARE on the
+    user) carry on."""
+    session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
 
 
 def balance_raw(
@@ -195,10 +211,16 @@ def _category(
     template: TransactionTemplate,
 ) -> Category:
     """A category the template may carry: present (I5), the user's own, the template's kind and
-    not archived (I8)."""
+    not archived (I8). Read FOR SHARE, so a merge or an archive in flight is waited for and
+    seen."""
     if category_id is None:
         raise RuleViolation("I5", f"{template} needs a category")
-    q = select(Category).where(Category.id == category_id, Category.user_id == user_id)
+    q = (
+        select(Category)
+        .where(Category.id == category_id, Category.user_id == user_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
     cat = session.scalars(q).one_or_none()
     if cat is None:
         raise NotFound(f"category {category_id}")
@@ -212,6 +234,13 @@ def _category(
     return cat
 
 
+def check_year(rule: str, day: date) -> date:
+    """`day`, for every date a user writes: far outside these years, date arithmetic overflows."""
+    if not FIRST_YEAR <= day.year <= LAST_YEAR:
+        raise RuleViolation(rule, f"the year must be from {FIRST_YEAR} to {LAST_YEAR}")
+    return day
+
+
 def _check_inputs(amount_minor: int, occurred_on: date) -> None:
     # type() rather than isinstance: bool is an int and datetime is a date, and neither is valid.
     if type(amount_minor) is not int or not 0 < amount_minor <= MAX_MINOR:
@@ -220,6 +249,7 @@ def _check_inputs(amount_minor: int, occurred_on: date) -> None:
         )
     if type(occurred_on) is not date:
         raise RuleViolation("occurred_on", f"must be a bare date, got {occurred_on!r}")
+    check_year("occurred_on", occurred_on)
 
 
 def _write(
@@ -233,6 +263,7 @@ def _write(
     memo: str = "",
     method: PaymentMethod | None = None,
     refund_of_id: uuid.UUID | None = None,
+    offset_of_id: uuid.UUID | None = None,
 ) -> Transaction:
     """Insert the transaction and its two postings, after the service-side I1, I2, I3, I5."""
     if len(legs) != 2 or sum(n for _, n in legs) != 0 or any(n == 0 for _, n in legs):
@@ -251,6 +282,7 @@ def _write(
         category_id=category_id,
         method=method,
         refund_of_id=refund_of_id,
+        offset_of_id=offset_of_id,
     )
     session.add(txn)
     session.flush()
@@ -433,7 +465,7 @@ def unarchive_account(session: Session, user_id: uuid.UUID, account_id: uuid.UUI
     return acct
 
 
-CARD_ONLY = ("due_day", "statement_day", "card_design", "linked_bank_id")
+CARD_ONLY = ("due_day", "statement_day", "card_design", "linked_bank_id", "apr_bps")
 
 
 def _paying_bank(session: Session, user_id: uuid.UUID, bank_id: object) -> str:
@@ -459,7 +491,7 @@ CARD_DESIGNS = frozenset(
 
 def _check_details(subtype: AccountSubtype, details: dict[str, Any]) -> None:
     """The display details an account may carry in meta (D-071). last4 is the most of a card
-    number Parity ever holds: exactly four digits, so a full number cannot be stored by mistake."""
+    number Fulcrum ever holds: exactly four digits, so a full number cannot be stored by mistake."""
     for key in CARD_ONLY:
         if details.get(key) is not None and subtype is not Sub.credit_card:
             raise RuleViolation("account", f"only a credit card has {key}")
@@ -470,6 +502,9 @@ def _check_details(subtype: AccountSubtype, details: dict[str, Any]) -> None:
         day = details.get(key)
         if day is not None and (type(day) is not int or not 1 <= day <= 31):
             raise RuleViolation("account", f"{key} must be a day of the month 1-31, got {day!r}")
+    apr = details.get("apr_bps")  # display only: no interest is worked out from it
+    if apr is not None and (type(apr) is not int or not 0 <= apr <= 10000):
+        raise RuleViolation("account", f"apr_bps must be 0 to 10000, got {apr!r}")
     last4 = details.get("last4")
     if last4 is not None and not (
         isinstance(last4, str) and len(last4) == 4 and last4.isascii() and last4.isdigit()
@@ -499,8 +534,8 @@ def edit_account(
     **details: Any,
 ) -> Account:
     """Rename a cash, bank or card account, change a card's limit, or set its details (last4,
-    issuer, due_day, statement_day, card_design, linked_bank_id). A limit or detail given as
-    None is cleared; one not given stays. Person accounts take their name from the
+    issuer, due_day, statement_day, card_design, linked_bank_id, apr_bps). A limit or detail
+    given as None is cleared; one not given stays. Person accounts take their name from the
     counterparty, so they are not edited here."""
     acct = _lock_account(session, user_id, account_id, exclusive=True)
     if acct.subtype not in CASH_BANK_CARD:
@@ -530,7 +565,7 @@ def edit_account(
     return acct
 
 
-# --- The ten templates (§4). X is amount_minor, always positive; debit is positive. ----------
+# --- The templates (§4). X is amount_minor, always positive; debit is positive. ----------
 
 
 def spend(
@@ -598,7 +633,7 @@ def refund(
         if original.template is not T.spend:
             raise RuleViolation("refund", f"only a spend can be refunded, not {original.template}")
         if original.voided_at is not None:
-            raise RuleViolation("refund", "the spend is void")
+            raise RuleViolation("refund", "the spend is crossed out")
         if category_id is not None and category_id != original.category_id:
             raise RuleViolation("refund", "a refund takes the category of the spend it refunds")
         category_id = original.category_id
@@ -773,6 +808,120 @@ def opening(
     return _write(session, user_id, T.opening, occurred_on, legs, memo=memo)
 
 
+def person_opening(
+    session: Session,
+    user_id: uuid.UUID,
+    counterparty_id: uuid.UUID,
+    *,
+    direction: str,  # "owes_me" or "i_owe"
+    amount_minor: int,
+    occurred_on: date,
+    memo: str = "",
+) -> Transaction:
+    """`opening` on the person's receivable or payable, made if this is its first use."""
+    # Exclusive, and first: person_account reads the account FOR SHARE and opening upgrades it,
+    # so two of these at once would deadlock on the upgrade without it.
+    _person(session, user_id, counterparty_id, exclusive=True)
+    subtype = {"owes_me": Sub.receivable, "i_owe": Sub.payable}[direction]
+    acct = person_account(session, user_id, counterparty_id, subtype)
+    return opening(
+        session,
+        user_id,
+        account_id=acct.id,
+        amount_minor=amount_minor,
+        occurred_on=occurred_on,
+        memo=memo,
+    )
+
+
+# --- A balance typed as "today's" (D-112) -----------------------------------------------------
+
+
+def balance_set_on(session: Session, user_id: uuid.UUID) -> dict[uuid.UUID, date]:
+    """Per cash, bank or card account, the latest day the user said what was in it: its live
+    opening and unlinked adjustments. An account with neither is not in the answer."""
+    q = (
+        select(Posting.account_id, func.max(Transaction.occurred_on))
+        .join(Transaction, Transaction.id == Posting.transaction_id)
+        .join(Account, Account.id == Posting.account_id)
+        .where(
+            Posting.user_id == user_id,
+            Transaction.voided_at.is_(None),
+            Transaction.offset_of_id.is_(None),
+            Transaction.template.in_((T.opening, T.adjustment)),
+            Account.subtype.in_(CASH_BANK_CARD),
+        )
+        .group_by(Posting.account_id)
+    )
+    return dict(session.execute(q).tuples().all())
+
+
+def mark_already_counted(session: Session, user_id: uuid.UUID, txn: Transaction) -> None:
+    """`txn`, just written, is already in the balances typed after its date: reverse its leg on
+    each such account with a linked adjustment of the same day. Legs on other accounts, people's
+    included, are left alone. Call it in the database transaction that wrote `txn`."""
+    typed = balance_set_on(session, user_id)
+    q = (
+        select(Account, Posting.amount_minor)
+        .join(Posting, Posting.account_id == Account.id)
+        .where(Posting.user_id == user_id, Posting.transaction_id == txn.id)
+        .order_by(Account.id)
+    )
+    for acct, amount in session.execute(q).tuples().all():
+        if acct.id in typed and txn.occurred_on < typed[acct.id]:
+            outside = _outside(session, user_id, Sub.opening)
+            legs = [(acct, -amount), (outside, amount)]
+            _write(
+                session,
+                user_id,
+                T.adjustment,
+                txn.occurred_on,
+                legs,
+                memo="Already in balance",
+                offset_of_id=txn.id,
+            )
+
+
+def match_change(
+    session: Session,
+    user_id: uuid.UUID,
+    account_id: uuid.UUID,
+    *,
+    balance_minor: int,  # what the screen shows: the balance, or what a card owes
+    today: date,
+) -> tuple[Account, int]:
+    """What `match_balance` would post on the account; writes nothing."""
+    if type(balance_minor) is not int or abs(balance_minor) > MAX_MINOR:
+        raise RuleViolation("I3", "the balance is out of range")
+    acct = _account(
+        session, user_id, account_id, CASH_BANK_CARD, T.adjustment, "account", exclusive=True
+    )
+    target = -balance_minor if acct.kind is AccountKind.LIABILITY else balance_minor
+    change = target - balance_raw(session, user_id, account_id, today)
+    if abs(change) > MAX_MINOR:
+        raise RuleViolation("I3", "the difference from the current balance is out of range")
+    return acct, change
+
+
+def match_balance(
+    session: Session,
+    user_id: uuid.UUID,
+    account_id: uuid.UUID,
+    *,
+    balance_minor: int,
+    today: date,
+) -> Account:
+    """Record the difference between `balance_minor` and today's balance as one adjustment
+    dated today; no difference, no transaction."""
+    acct, change = match_change(
+        session, user_id, account_id, balance_minor=balance_minor, today=today
+    )
+    if change:
+        outside = _outside(session, user_id, Sub.opening)
+        _write(session, user_id, T.adjustment, today, [(acct, change), (outside, -change)])
+    return acct
+
+
 # --- Corrections (§6): void, and the three editable fields -----------------------------------
 
 
@@ -780,9 +929,14 @@ def void(session: Session, user_id: uuid.UUID, transaction_id: uuid.UUID) -> Tra
     """Final; the transaction drops out of every figure. A second void is a Conflict (R-21)."""
     txn = _transaction(session, user_id, transaction_id)
     if txn.voided_at is not None:
-        raise Conflict(f"transaction {transaction_id} is already void")
+        raise Conflict("this entry is already crossed out")
+    if txn.offset_of_id is not None:
+        raise RuleViolation(
+            "adjustment",
+            "this belongs to an entry already in your balance; cross out the entry instead",
+        )
     if txn.template is T.spend and _refunded(session, user_id, txn.id):
-        raise RuleViolation("refund", "void this spend's refunds first")
+        raise RuleViolation("refund", "cross out this spend's refunds first")
     # An archived account holds zero (I9); voiding into it would change that.
     account_ids = session.scalars(
         select(Posting.account_id).where(Posting.transaction_id == txn.id)
@@ -792,6 +946,15 @@ def void(session: Session, user_id: uuid.UUID, transaction_id: uuid.UUID) -> Tra
         if not acct.is_active:
             raise RuleViolation("I9", f"account {acct.name!r} is archived; unarchive it first")
     txn.voided_at = datetime.now(UTC)
+    session.execute(  # its linked adjustments go with it; their accounts are checked above
+        update(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.offset_of_id == txn.id,
+            Transaction.voided_at.is_(None),
+        )
+        .values(voided_at=txn.voided_at)
+    )
     session.flush()
     return txn
 
@@ -819,6 +982,7 @@ def set_category(
 ) -> Transaction:
     """Subject to I5 and I8. A linked refund keeps its spend's category; recategorising the
     spend moves its refunds with it (D-010)."""
+    lock_user(session, user_id)  # before the spend and its refunds, which merge locks by id
     txn = _transaction(session, user_id, transaction_id)
     if txn.template not in (T.spend, T.income, T.refund):
         if category_id is not None:

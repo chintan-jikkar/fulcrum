@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Budget } from "@/lib/api";
 import { useColors } from "@/lib/theme";
+import { budgetLeft } from "@/lib/words";
 
 export const isOver = (b: Budget) => b.left.minor < 0;
 
@@ -36,7 +37,7 @@ export function BudgetRow({ budget: b, first, onPress }: { budget: Budget; first
       <View style={styles.line}>
         <Text style={[styles.figure, { color: c.muted }]}>{`Budgeted ${b.amount.display}`}</Text>
         <Text style={[styles.figure, { color: c.muted }]}>{`Spent ${b.spent.display}`}</Text>
-        <Text style={[styles.figure, { color: over ? c.out : c.text, fontWeight: "700" }]}>{`Left ${b.left.display}`}</Text>
+        <Text style={[styles.figure, { color: over ? c.out : c.text, fontWeight: "700" }]}>{budgetLeft(b.left)}</Text>
       </View>
       <Text style={[styles.figure, { color: c.muted }]}>{[used, carried, b.rollover ? "rolls over" : null].filter(Boolean).join(" · ")}</Text>
     </Pressable>

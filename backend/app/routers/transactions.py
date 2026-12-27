@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -46,7 +46,10 @@ class OpeningIn(_In):
 
 
 class _WithMethod(_In):
+    """Every entry but an opening, which may also already be in a typed balance (D-112)."""
+
     method: PaymentMethod | None = None
+    already_counted: bool = False
 
 
 class SpendIn(_WithMethod):
@@ -142,7 +145,12 @@ def _add_template_route(template: TransactionTemplate, body_model: type[_In]) ->
     ) -> JSONResponse:
         def work(s: Session) -> tuple[int, Any]:
             # Looked up at call time so the service stays the single place the rules live.
-            return 201, _out(getattr(ledger, template)(s, user_id, **dict(body)))
+            fields: dict[str, Any] = dict(body)
+            counted = fields.pop("already_counted", False)
+            txn = getattr(ledger, template)(s, user_id, **fields)
+            if counted:
+                ledger.mark_already_counted(s, user_id, txn)
+            return 201, _out(txn)
 
         return idempotent(engine, user_id, key, request_id(request, body), work)
 
@@ -183,7 +191,7 @@ class SplitUnits(BaseModel):
 class SplitItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    amount_minor: StrictInt
+    amount_minor: StrictInt | None  # null: the rest of the bill
     my_units: StrictInt = 0
     units: list[SplitUnits]
 
@@ -191,7 +199,7 @@ class SplitItem(BaseModel):
 class SplitIn(_WithMethod):
     funding_id: uuid.UUID
     category_id: uuid.UUID
-    items: list[SplitItem]
+    items: list[SplitItem] = Field(max_length=20)
     preview: bool = False  # true: work the shares out and write nothing
 
 
@@ -235,13 +243,73 @@ def split_bill(
             raise ledger.NotFound(f"counterparty {missing.pop()}")
         written = []
         if not body.preview:
-            fields = body.model_dump(exclude={"items", "preview"})
+            fields = body.model_dump(exclude={"items", "preview", "already_counted"})
             written = split.split(s, user_id, items=items, **fields)
+            if body.already_counted:
+                for txn in written:
+                    ledger.mark_already_counted(s, user_id, txn)
         out = SplitOut(
             mine=money(mine),
             shares=[
                 SplitShare(counterparty_id=p, name=names[p], amount=money(n))
                 for p, n in theirs.items()
+            ],
+            transaction_ids=[t.id for t in written],
+        )
+        return (200 if body.preview else 201), out.model_dump(mode="json")
+
+    return idempotent(engine, user_id, key, request_id(request, body), work)
+
+
+# --- One receipt, several categories (D-123) --------------------------------------------------
+
+
+class ReceiptPart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category_id: uuid.UUID
+    amount_minor: StrictInt | None  # null: the rest of the receipt
+
+
+class ReceiptIn(_WithMethod):
+    funding_id: uuid.UUID
+    parts: list[ReceiptPart] = Field(max_length=20)
+    preview: bool = False  # true: work the parts out and write nothing
+
+
+class ReceiptShare(BaseModel):
+    category_id: uuid.UUID
+    name: str
+    amount: Money
+
+
+class ReceiptOut(BaseModel):
+    parts: list[ReceiptShare]
+    transaction_ids: list[uuid.UUID]  # empty for a preview
+
+
+@router.post("/receipt", status_code=201, response_model=ReceiptOut)
+def receipt(
+    body: ReceiptIn, request: Request, user_id: UserId, engine: Db, key: IdempotencyKeyHeader
+) -> JSONResponse:
+    """One receipt across several categories: a spend per part on the same account.
+    With preview, answers 200 with the parts and writes nothing."""
+
+    def work(s: Session) -> tuple[int, Any]:
+        lines = [(p.category_id, p.amount_minor) for p in body.parts]
+        amounts = split.parts(body.amount_minor, [n for _, n in lines])
+        categories = split.receipt_categories(s, user_id, [c for c, _ in lines])
+        written = []
+        if not body.preview:
+            fields = body.model_dump(exclude={"parts", "preview", "already_counted"})
+            written = split.receipt(s, user_id, lines=lines, **fields)
+            if body.already_counted:
+                for txn in written:
+                    ledger.mark_already_counted(s, user_id, txn)
+        out = ReceiptOut(
+            parts=[
+                ReceiptShare(category_id=c.id, name=c.name, amount=money(n))
+                for c, n in zip(categories, amounts, strict=True)
             ],
             transaction_ids=[t.id for t in written],
         )
@@ -256,6 +324,8 @@ def split_bill(
 class CategoryRef(BaseModel):
     id: uuid.UUID
     name: str
+    icon: str | None
+    color: str | None
 
 
 class Leg(BaseModel):
@@ -275,6 +345,7 @@ class TransactionRow(BaseModel):
     category: CategoryRef | None
     refund_of_id: uuid.UUID | None
     voided_at: datetime | None
+    already_counted: bool  # already in a typed balance; its linked adjustments are not listed
     refundable: Money | None  # a live spend: what live linked refunds have not covered (D-083)
     brand: BrandOut | None  # a known merchant in the memo (D-066)
     amount: Money  # X, always positive
@@ -284,11 +355,12 @@ class TransactionRow(BaseModel):
 
 @router.get("")
 def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[TransactionRow]:
-    """Newest first, voided ones included (§6: a void stays visible in history)."""
+    """Newest first, voided ones included (§6: a void stays visible in history). Linked
+    adjustments are not rows of their own: their entry says `already_counted`."""
     with Session(engine) as s:
         txns = s.scalars(
             select(Transaction)
-            .where(Transaction.user_id == user_id)
+            .where(Transaction.user_id == user_id, Transaction.offset_of_id.is_(None))
             .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc())
             .limit(max(1, min(limit, 1000)))
         ).all()
@@ -301,9 +373,10 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
         )
         for txn_id, acct, amount in s.execute(q):
             legs[txn_id].append((acct, amount))
-        names = dict(
-            s.execute(select(Category.id, Category.name).where(Category.user_id == user_id)).all()
-        )
+        refs = {
+            c.id: CategoryRef(id=c.id, name=c.name, icon=c.icon, color=c.color)
+            for c in s.scalars(select(Category).where(Category.user_id == user_id))
+        }
         # Live refunds per spend, summed as ledger._refunded does: X is each refund's + leg.
         spends = [t.id for t in txns if t.template is TransactionTemplate.spend and not t.voided_at]
         refund = Transaction.__table__.alias("refund")
@@ -320,6 +393,13 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 .group_by(refund.c.refund_of_id)
             ).all()
         )
+        counted = set(
+            s.scalars(
+                select(Transaction.offset_of_id).where(
+                    Transaction.user_id == user_id, Transaction.offset_of_id.in_(legs)
+                )
+            )
+        )
         amounts = {t.id: max(n for _, n in legs[t.id]) for t in txns}
         return [
             TransactionRow(
@@ -328,13 +408,10 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
                 occurred_on=t.occurred_on,
                 memo=t.memo,
                 method=t.method,
-                category=(
-                    CategoryRef(id=t.category_id, name=names[t.category_id])
-                    if t.category_id
-                    else None
-                ),
+                category=refs[t.category_id] if t.category_id else None,
                 refund_of_id=t.refund_of_id,
                 voided_at=t.voided_at,
+                already_counted=t.id in counted,
                 refundable=(
                     money(amounts[t.id] - int(refunded.get(t.id, 0))) if t.id in spends else None
                 ),
@@ -357,7 +434,7 @@ def list_transactions(user_id: UserId, engine: Db, limit: int = 200) -> list[Tra
 
 
 # --- Editing (D-081) -------------------------------------------------------------------------
-# Registered last so the fixed paths above (/spend, /split, ...) win over "/{transaction_id}".
+# Registered last so the fixed paths (/spend, /split, /receipt, ...) win over "/{transaction_id}".
 
 
 class TransactionEdit(BaseModel):
@@ -382,6 +459,8 @@ def edit(
 ) -> JSONResponse:
     def work(s: Session) -> tuple[int, Any]:
         sent = body.model_dump(exclude_unset=True)
+        if "category_id" in sent:
+            ledger.lock_user(s, user_id)  # before the transaction's row, as set_category does
         txn = ledger._transaction(s, user_id, transaction_id)  # 404 before anything else
         if "memo" in sent:
             txn = ledger.set_memo(s, user_id, transaction_id, (sent["memo"] or "").strip())

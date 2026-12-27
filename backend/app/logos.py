@@ -26,7 +26,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
 from app.brands import BRANDS
-from app.config import settings
+from app.config import APP_SLUG, settings
 
 # The site Logo.dev looks each brand up by. Keys match app.brands.BRANDS.
 DOMAINS: dict[str, str] = {
@@ -92,7 +92,7 @@ class TryLater(Exception):
 
 def _get(url: str, headers: dict[str, str]) -> tuple[int, str, bytes]:
     """One GET: (status, content type, body). The tests replace this."""
-    request = urllib.request.Request(url, headers={"User-Agent": "parity-api", **headers})
+    request = urllib.request.Request(url, headers={"User-Agent": f"{APP_SLUG}-api", **headers})
     try:
         with urllib.request.urlopen(request, timeout=20) as r:  # noqa: S310 (fixed https hosts)
             return r.status, r.headers.get_content_type(), r.read(2_000_000)

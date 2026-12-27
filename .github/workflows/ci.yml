@@ -60,6 +60,26 @@ jobs:
       - run: npm run build
         working-directory: web
 
+  # The iPhone app: type-check, node tests and a JS bundle export (no native build).
+  mobile:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_NO_TELEMETRY: 1
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: mobile/.node-version
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test lib/*.test.mjs
+      - run: npx expo export --platform ios --output-dir "$RUNNER_TEMP/export"
+
   # Proves the P0 exit criterion (`docker compose up` works) on every push.
   compose:
     runs-on: ubuntu-latest

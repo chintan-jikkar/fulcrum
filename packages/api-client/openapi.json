@@ -4,6 +4,17 @@
       "AccountEdit": {
         "additionalProperties": false,
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "card_design": {
             "anyOf": [
               {
@@ -100,6 +111,17 @@
       "AccountIn": {
         "additionalProperties": false,
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "card_design": {
             "anyOf": [
               {
@@ -207,6 +229,18 @@
           "balance": {
             "$ref": "#/components/schemas/Money"
           },
+          "balance_set_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Set On"
+          },
           "brand": {
             "anyOf": [
               {
@@ -278,6 +312,7 @@
           "is_active",
           "counterparty_id",
           "balance",
+          "balance_set_on",
           "last4",
           "credit",
           "brand"
@@ -298,9 +333,106 @@
         "title": "AccountSubtype",
         "type": "string"
       },
+      "AheadOut": {
+        "description": "What is due by the next payday, and today's cash after it (D-127).",
+        "properties": {
+          "days_until_payday": {
+            "title": "Days Until Payday",
+            "type": "integer"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/DueOut"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "due_total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "in_hand": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "jobs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "on_cards": {
+            "title": "On Cards",
+            "type": "integer"
+          },
+          "pay": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payday_on": {
+            "format": "date",
+            "title": "Payday On",
+            "type": "string"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payday_on",
+          "days_until_payday",
+          "jobs",
+          "pay",
+          "in_hand",
+          "due",
+          "due_total",
+          "left",
+          "unknown",
+          "on_cards"
+        ],
+        "title": "AheadOut",
+        "type": "object"
+      },
+      "BalanceCheck": {
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "now": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "now",
+          "change"
+        ],
+        "title": "BalanceCheck",
+        "type": "object"
+      },
+      "BalanceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "balance_minor": {
+            "title": "Balance Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balance_minor"
+        ],
+        "title": "BalanceIn",
+        "type": "object"
+      },
       "BorrowIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -522,12 +654,59 @@
         "title": "BudgetOut",
         "type": "object"
       },
+      "CardBill": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "closed_on",
+          "amount",
+          "paid",
+          "left"
+        ],
+        "title": "CardBill",
+        "type": "object"
+      },
       "CardCredit": {
         "properties": {
+          "apr_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apr Bps"
+          },
           "available": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardBill"
               },
               {
                 "type": "null"
@@ -653,8 +832,10 @@
           "utilization_display",
           "due_day",
           "statement_day",
+          "apr_bps",
           "next_due_on",
           "days_until_due",
+          "bill",
           "design",
           "linked_bank_id",
           "linked_bank_name"
@@ -665,6 +846,11 @@
       "CardPaymentIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -711,8 +897,30 @@
       },
       "CategoryEdit": {
         "additionalProperties": false,
-        "description": "Only the fields sent change; `parent_id: null` moves it back to the top.",
+        "description": "Only the fields sent change; `parent_id: null` moves it back to the top, and a null icon\nor color clears it.",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "kind": {
             "anyOf": [
               {
@@ -753,6 +961,28 @@
       "CategoryIn": {
         "additionalProperties": false,
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "kind": {
             "$ref": "#/components/schemas/CategoryKind"
           },
@@ -788,8 +1018,45 @@
         "title": "CategoryKind",
         "type": "string"
       },
+      "CategoryMerge": {
+        "additionalProperties": false,
+        "properties": {
+          "into_id": {
+            "format": "uuid",
+            "title": "Into Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "into_id"
+        ],
+        "title": "CategoryMerge",
+        "type": "object"
+      },
       "CategoryOut": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -824,13 +1091,37 @@
           "name",
           "kind",
           "parent_id",
-          "is_archived"
+          "is_archived",
+          "icon",
+          "color"
         ],
         "title": "CategoryOut",
         "type": "object"
       },
       "CategoryRef": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -843,13 +1134,37 @@
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "icon",
+          "color"
         ],
         "title": "CategoryRef",
         "type": "object"
       },
       "CategoryTotal": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -887,10 +1202,48 @@
           "name",
           "kind",
           "parent_id",
+          "icon",
+          "color",
           "total",
           "share_bps"
         ],
         "title": "CategoryTotal",
+        "type": "object"
+      },
+      "CommitIn": {
+        "additionalProperties": false,
+        "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          }
+        },
+        "title": "CommitIn",
+        "type": "object"
+      },
+      "CommitOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "left_out": {
+            "title": "Left Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "added",
+          "left_out"
+        ],
+        "title": "CommitOut",
         "type": "object"
       },
       "CounterpartyEdit": {
@@ -926,6 +1279,17 @@
       "CounterpartyIn": {
         "additionalProperties": false,
         "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1070,6 +1434,73 @@
         "title": "Deleted",
         "type": "object"
       },
+      "DiscardOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rows"
+        ],
+        "title": "DiscardOut",
+        "type": "object"
+      },
+      "DueOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_until_due": {
+            "title": "Days Until Due",
+            "type": "integer"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "due_on",
+          "days_until_due",
+          "amount",
+          "account_id"
+        ],
+        "title": "DueOut",
+        "type": "object"
+      },
       "FriendLedger": {
         "properties": {
           "counterparty_id": {
@@ -1158,6 +1589,11 @@
         "additionalProperties": false,
         "description": "lend, friend_repay, repay_friend: money moves between a person and `funding`.",
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -1242,9 +1678,189 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "ImportCounts": {
+        "properties": {
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "included": {
+            "title": "Included",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "unread_lines": {
+            "title": "Unread Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rows",
+          "unread_lines",
+          "included",
+          "duplicates"
+        ],
+        "title": "ImportCounts",
+        "type": "object"
+      },
+      "ImportOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "csv",
+              "pdf"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "unread_lines": {
+            "title": "Unread Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "source",
+          "unread_lines",
+          "created_at",
+          "expires_at",
+          "committed_at",
+          "rows"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
+      "ImportSummary": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "included": {
+            "title": "Included",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "csv",
+              "pdf"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "unread_lines": {
+            "title": "Unread Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rows",
+          "unread_lines",
+          "included",
+          "duplicates",
+          "account_id",
+          "source",
+          "created_at",
+          "expires_at",
+          "committed_at"
+        ],
+        "title": "ImportSummary",
+        "type": "object"
+      },
       "IncomeIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -1430,6 +2046,10 @@
       },
       "NetWorthPoint": {
         "properties": {
+          "big_rise": {
+            "title": "Big Rise",
+            "type": "boolean"
+          },
           "change": {
             "anyOf": [
               {
@@ -1452,7 +2072,8 @@
         "required": [
           "date",
           "net_worth",
-          "change"
+          "change",
+          "big_rise"
         ],
         "title": "NetWorthPoint",
         "type": "object"
@@ -1501,6 +2122,7 @@
         "enum": [
           "cash",
           "bank_transfer",
+          "cheque",
           "card",
           "other"
         ],
@@ -1595,6 +2217,40 @@
           "transaction_id"
         ],
         "title": "PeriodOut",
+        "type": "object"
+      },
+      "PersonOpeningIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "owes_me",
+              "i_owe"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "memo": {
+            "default": "",
+            "title": "Memo",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "amount_minor",
+          "occurred_on"
+        ],
+        "title": "PersonOpeningIn",
         "type": "object"
       },
       "Profile": {
@@ -1741,6 +2397,141 @@
         "title": "ProfileOut",
         "type": "object"
       },
+      "ReceiptIn": {
+        "additionalProperties": false,
+        "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "funding_id": {
+            "format": "uuid",
+            "title": "Funding Id",
+            "type": "string"
+          },
+          "memo": {
+            "default": "",
+            "title": "Memo",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptPart"
+            },
+            "maxItems": 20,
+            "title": "Parts",
+            "type": "array"
+          },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "occurred_on",
+          "funding_id",
+          "parts"
+        ],
+        "title": "ReceiptIn",
+        "type": "object"
+      },
+      "ReceiptOut": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptShare"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "transaction_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Transaction Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parts",
+          "transaction_ids"
+        ],
+        "title": "ReceiptOut",
+        "type": "object"
+      },
+      "ReceiptPart": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "amount_minor"
+        ],
+        "title": "ReceiptPart",
+        "type": "object"
+      },
+      "ReceiptShare": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "amount"
+        ],
+        "title": "ReceiptShare",
+        "type": "object"
+      },
       "RecurringCadence": {
         "enum": [
           "weekly",
@@ -1753,6 +2544,11 @@
       "RefundIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -1813,6 +2609,254 @@
           "funding_id"
         ],
         "title": "RefundIn",
+        "type": "object"
+      },
+      "Restored": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "net_worth": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "counts",
+          "net_worth"
+        ],
+        "title": "Restored",
+        "type": "object"
+      },
+      "RowEdit": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change. A null id or include clears it.",
+        "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
+          },
+          "occurred_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred On"
+          },
+          "other_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Account Id"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionTemplate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RowEdit",
+        "type": "object"
+      },
+      "RowOut": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "duplicate": {
+            "anyOf": [
+              {
+                "enum": [
+                  "same",
+                  "likely"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
+          },
+          "included": {
+            "title": "Included",
+            "type": "boolean"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "enum": [
+                  "category",
+                  "account",
+                  "person"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "other_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Account Id"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "template": {
+            "$ref": "#/components/schemas/TransactionTemplate"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "occurred_on",
+          "amount",
+          "description",
+          "template",
+          "category_id",
+          "other_account_id",
+          "counterparty_id",
+          "include",
+          "included",
+          "duplicate",
+          "needs",
+          "transaction_id"
+        ],
+        "title": "RowOut",
         "type": "object"
       },
       "RuleEdit": {
@@ -2199,6 +3243,11 @@
       "SpendIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -2246,6 +3295,11 @@
       "SplitIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -2264,6 +3318,7 @@
             "items": {
               "$ref": "#/components/schemas/SplitItem"
             },
+            "maxItems": 20,
             "title": "Items",
             "type": "array"
           },
@@ -2307,8 +3362,15 @@
         "additionalProperties": false,
         "properties": {
           "amount_minor": {
-            "title": "Amount Minor",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
           },
           "my_units": {
             "default": 0,
@@ -2565,6 +3627,10 @@
       },
       "TransactionRow": {
         "properties": {
+          "already_counted": {
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount": {
             "$ref": "#/components/schemas/Money"
           },
@@ -2669,6 +3735,7 @@
           "category",
           "refund_of_id",
           "voided_at",
+          "already_counted",
           "refundable",
           "brand",
           "amount",
@@ -2689,7 +3756,8 @@
           "friend_repay",
           "borrow",
           "repay_friend",
-          "opening"
+          "opening",
+          "adjustment"
         ],
         "title": "TransactionTemplate",
         "type": "string"
@@ -2697,6 +3765,11 @@
       "TransferIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "title": "Amount Minor",
             "type": "integer"
@@ -2813,6 +3886,11 @@
       "app__routers__recurring__ConfirmIn": {
         "additionalProperties": false,
         "properties": {
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
+          },
           "amount_minor": {
             "anyOf": [
               {
@@ -2854,6 +3932,11 @@
               }
             ],
             "title": "Account Id"
+          },
+          "already_counted": {
+            "default": false,
+            "title": "Already Counted",
+            "type": "boolean"
           },
           "amount_minor": {
             "title": "Amount Minor",
@@ -2995,7 +4078,7 @@
     }
   },
   "info": {
-    "title": "Parity API",
+    "title": "Fulcrum API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -3212,6 +4295,146 @@
           }
         ],
         "summary": "Archive Account",
+        "tags": [
+          "book"
+        ]
+      }
+    },
+    "/accounts/{account_id}/balance": {
+      "post": {
+        "description": "\"Match my bank\": record the difference from today's balance as a correction (D-112).",
+        "operationId": "match_balance_accounts__account_id__balance_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Match Balance",
+        "tags": [
+          "book"
+        ]
+      }
+    },
+    "/accounts/{account_id}/balance/check": {
+      "post": {
+        "description": "The difference \"Match my bank\" would record. Writes nothing.",
+        "operationId": "check_balance_accounts__account_id__balance_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check Balance",
         "tags": [
           "book"
         ]
@@ -3818,6 +5041,76 @@
         ]
       }
     },
+    "/categories/{category_id}/merge": {
+      "post": {
+        "description": "Move everything from this category into `into_id` and archive this one. Answers with\nthe category merged into.",
+        "operationId": "merge_category_categories__category_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryMerge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge Category",
+        "tags": [
+          "book"
+        ]
+      }
+    },
     "/categories/{category_id}/unarchive": {
       "post": {
         "operationId": "unarchive_category_categories__category_id__unarchive_post",
@@ -4142,6 +5435,76 @@
         ]
       }
     },
+    "/counterparties/{counterparty_id}/opening": {
+      "post": {
+        "description": "What was already owed, either way, before the first transaction. Once per direction.",
+        "operationId": "open_with_counterparty_counterparties__counterparty_id__opening_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterparty_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Counterparty Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonOpeningIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open With Counterparty",
+        "tags": [
+          "book"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -4162,6 +5525,438 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/imports": {
+      "get": {
+        "operationId": "list_imports_imports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportSummary"
+                  },
+                  "title": "Response List Imports Imports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Imports",
+        "tags": [
+          "imports"
+        ]
+      },
+      "post": {
+        "operationId": "create_import_imports_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "pdf"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/imports/{import_id}": {
+      "get": {
+        "operationId": "get_import_imports__import_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/imports/{import_id}/commit": {
+      "post": {
+        "operationId": "commit_imports__import_id__commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CommitIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Commit",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/imports/{import_id}/discard": {
+      "post": {
+        "operationId": "discard_imports__import_id__discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Discard",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/imports/{import_id}/flip": {
+      "post": {
+        "operationId": "flip_imports__import_id__flip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Flip",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/imports/{import_id}/rows/{row_id}": {
+      "post": {
+        "operationId": "edit_row_imports__import_id__rows__row_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "row_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Row Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RowEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Row",
+        "tags": [
+          "imports"
+        ]
       }
     },
     "/me": {
@@ -4368,6 +6163,94 @@
           }
         ],
         "summary": "Export Csv",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/export/workbook.xlsx": {
+      "get": {
+        "description": "The caller's book as an Excel workbook, one sheet per kind of thing.",
+        "operationId": "export_xlsx_me_export_workbook_xlsx_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Xlsx",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/me/restore": {
+      "post": {
+        "description": "Fill an empty account from the JSON export, all or nothing. 409 if it has data already.",
+        "operationId": "restore_me_me_restore_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Restored"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restore Me",
         "tags": [
           "account"
         ]
@@ -4895,9 +6778,68 @@
         ]
       }
     },
+    "/totals": {
+      "get": {
+        "description": "Money in and out by category between two dates, both included (\u00a75).",
+        "operationId": "totals_totals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Totals",
+        "tags": [
+          "book"
+        ]
+      }
+    },
     "/transactions": {
       "get": {
-        "description": "Newest first, voided ones included (\u00a76: a void stays visible in history).",
+        "description": "Newest first, voided ones included (\u00a76: a void stays visible in history). Linked\nadjustments are not rows of their own: their entry says `already_counted`.",
         "operationId": "list_transactions_transactions_get",
         "parameters": [
           {
@@ -5297,6 +7239,66 @@
           }
         ],
         "summary": "Opening",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/transactions/receipt": {
+      "post": {
+        "description": "One receipt across several categories: a spend per part on the same account.\nWith preview, answers 200 with the parts and writes nothing.",
+        "operationId": "receipt_transactions_receipt_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Receipt",
         "tags": [
           "transactions"
         ]
@@ -5723,6 +7725,41 @@
         "summary": "Void",
         "tags": [
           "transactions"
+        ]
+      }
+    },
+    "/wage/ahead": {
+      "get": {
+        "description": "What is due by the next payday, or null when no pay is on its way.",
+        "operationId": "before_payday_wage_ahead_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AheadOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Before Payday Wage Ahead Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Before Payday",
+        "tags": [
+          "wage"
         ]
       }
     },

@@ -132,6 +132,14 @@ const answers = (status, body, seen = []) =>
     return new Response(status === 204 ? null : JSON.stringify(body), { status });
   }, () => NOW);
 
+/** Like `answers`, but GET /settings says which ways of signing in are switched on. */
+const texts = (settings, status, body, seen) =>
+  provider("https://p.example/auth/v1", "sb_publishable_x", async (url, init) => {
+    seen.push({ url, ...init });
+    const asked = url.endsWith("/settings");
+    return new Response(JSON.stringify(asked ? settings : body), { status: asked ? 200 : status });
+  }, () => NOW);
+
 test("only a dead refresh token counts as rejected", async () => {
   for (const body of [{ error_code: "refresh_token_not_found" }, { error_code: "refresh_token_already_used" }, { error: "invalid_grant" }]) {
     await assert.rejects(answers(400, body).refresh("r"), Rejected);
@@ -142,21 +150,60 @@ test("only a dead refresh token counts as rejected", async () => {
   await assert.rejects(provider("https://p.example", "k", fail(new TypeError("offline"))).refresh("r"), Unreachable);
 });
 
-test("sign-in never creates users or says whether an email exists", async () => {
+test("codes are asked for without creating users or saying whether an account exists", async () => {
   const seen = [];
-  await answers(422, { error_code: "otp_disabled" }, seen).sendCode("a@example.com");
-  await answers(429, { error_code: "over_email_send_rate_limit" }).sendCode("a@example.com");
-  assert.equal(JSON.parse(seen[0].body).create_user, false);
+  await answers(422, { error_code: "otp_disabled" }, seen).sendCode({ email: "a@example.com" });
+  await answers(429, { error_code: "over_email_send_rate_limit" }).sendCode({ email: "a@example.com" });
+  assert.deepEqual(JSON.parse(seen[0].body), { email: "a@example.com", create_user: false });
+  assert.equal(seen[0].url, "https://p.example/auth/v1/otp");
   assert.equal(seen[0].headers.apikey, "sb_publishable_x");
   assert.equal(seen[0].headers.Authorization, undefined);
-  const messages = await Promise.all(
-    ["invalid_credentials", "email_not_confirmed", "user_banned"].map((error_code) =>
-      answers(400, { error_code }).password("a@example.com", "x").catch((e) => e.message),
-    ),
-  );
-  assert.equal(new Set(messages).size, 1);
-  const got = await answers(200, { access_token: "A", refresh_token: "R", expires_in: 60, user: { email: "a@example.com" } }).password("a@example.com", "x");
-  assert.deepEqual(got, { access: "A", refresh: "R", expiresAt: NOW + 60_000, email: "a@example.com" });
+});
+
+test("by text: no such number, too often and a failed send all look like success", async () => {
+  // The last three answers come only for numbers that have an account.
+  for (const [status, error_code] of [
+    [422, "otp_disabled"],
+    [429, "over_sms_send_rate_limit"],
+    [422, "sms_send_failed"],
+    [400, "phone_provider_disabled"],
+    [422, "signup_disabled"],
+  ]) {
+    const seen = [];
+    await texts({}, status, { error_code }, seen).sendCode({ phone: "+14155550132" });
+    assert.deepEqual(JSON.parse(seen[1].body), { phone: "+14155550132", create_user: false });
+  }
+});
+
+test("by text: phone sign-in switched off is said before the number is sent anywhere", async () => {
+  const seen = [];
+  await assert.rejects(texts({ external: { phone: false } }, 200, {}, seen).sendCode({ phone: "+14155550132" }), {
+    message: "Texts can't be sent right now. Use an emailed code instead.",
+  });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, "https://p.example/auth/v1/settings");
+  assert.equal(seen[0].method, "GET");
+  assert.equal(seen[0].body, undefined);
+});
+
+test("a code is checked as a text or an email, and the tokens say who", async () => {
+  const user = { phone: "14155550132", email: "" };
+  const seen = [];
+  const got = await answers(200, { access_token: "A", refresh_token: "R", expires_in: 60, user }, seen).verifyCode({ phone: "+14155550132" }, "123456");
+  assert.deepEqual(JSON.parse(seen[0].body), { type: "sms", phone: "+14155550132", token: "123456" });
+  assert.deepEqual(got, { access: "A", refresh: "R", expiresAt: NOW + 60_000, email: "", phone: "+14155550132" });
+  const mail = await answers(200, { access_token: "A", refresh_token: "R", user: { email: "a@example.com" } }, seen).verifyCode({ email: "a@example.com" }, "123456");
+  assert.deepEqual(JSON.parse(seen[1].body), { type: "email", email: "a@example.com", token: "123456" });
+  assert.deepEqual([mail.email, mail.phone], ["a@example.com", ""]);
+  await assert.rejects(answers(403, { error_code: "otp_expired" }).verifyCode({ phone: "+14155550132" }, "1"), /That code didn't work/);
+  await assert.rejects(answers(429, {}).verifyCode({ phone: "+14155550132" }, "1"), /Too many tries/);
+});
+
+test("shows the phone, else the email; a session saved without a phone still loads", async () => {
+  const old = await make(); // tok() is the old shape: an email and no phone
+  assert.deepEqual([old.s.state().phase, old.s.state().who], ["in", "x@example.com"]);
+  const both = await make({ stored: { ...tok(1), phone: "+14155550132" } });
+  assert.equal(both.s.state().who, "+14155550132");
 });
 
 test("a release build needs https and a publishable key", () => {

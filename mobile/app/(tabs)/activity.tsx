@@ -1,13 +1,12 @@
 // Activity: every transaction, newest first, grouped by day. Search by memo, shop or category,
 // and narrow to one shop or category with the chips. A category chip includes its subcategories.
 import { useMemo, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { onScrollFab } from "@/components/Fab";
 import TxnList from "@/components/TxnList";
-import { Chip, ChipWrap, Mark, Loading } from "@/components/ui";
+import { Chip, ChipWrap, Mark, Loading, CategoryMark } from "@/components/ui";
 import type { Txn } from "@/lib/api";
-import { useBook } from "@/lib/book";
+import { MOST_ENTRIES, useBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
 
 type Filter = { kind: "brand"; key: string } | { kind: "category"; id: string } | null;
@@ -27,7 +26,8 @@ export default function ActivityScreen() {
     const month = book.summary.month;
     const brands = new Map(month.merchants.map((m) => [m.key, { key: m.key, name: m.name, color: m.color, mark: m.mark }]));
     for (const t of book.transactions) if (t.brand && !brands.has(t.brand.key)) brands.set(t.brand.key, t.brand);
-    const cats = book.categories.filter((k) => !k.parent_id && !k.is_archived && k.kind === "expense");
+    const used = new Set(book.transactions.map((t) => t.category?.id)); // income ones only once used
+    const cats = book.categories.filter((k) => !k.parent_id && !k.is_archived && (k.kind === "expense" || used.has(k.id)));
     const spent = month.categories.filter((k) => k.kind === "expense" && !k.parent_id).map((k) => k.id);
     const catOrder = [...spent, ...cats.map((k) => k.id).filter((id) => !spent.includes(id))];
     const byId = new Map(cats.map((k) => [k.id, k]));
@@ -43,6 +43,7 @@ export default function ActivityScreen() {
   const shown = useMemo(() => {
     if (!book) return [];
     const parentOf = new Map(book.categories.map((k) => [k.id, k.parent_id]));
+    const nameOf = new Map(book.categories.map((k) => [k.id, k.name]));
     const q = query.trim().toLowerCase();
     const matches = (t: Txn) => {
       if (filter?.kind === "brand" && t.brand?.key !== filter.key) return false;
@@ -51,7 +52,7 @@ export default function ActivityScreen() {
         if (!id || (id !== filter.id && parentOf.get(id) !== filter.id)) return false;
       }
       if (!q) return true;
-      return [t.memo, t.brand?.name, t.category?.name, ...t.legs.map((l) => l.account_name)]
+      return [t.memo, t.brand?.name, t.category?.name, nameOf.get(parentOf.get(t.category?.id ?? "") ?? ""), ...t.legs.map((l) => l.account_name)]
         .filter(Boolean)
         .some((s) => s!.toLowerCase().includes(q));
     };
@@ -96,6 +97,7 @@ export default function ActivityScreen() {
             <Chip
               key={`c-${x.k.id}`}
               label={x.k.name}
+              left={<CategoryMark icon={x.k.icon} color={x.k.color} size={20} />}
               on={isOn({ kind: "category", id: x.k.id })}
               onPress={() => toggle({ kind: "category", id: x.k.id })}
             />
@@ -105,6 +107,9 @@ export default function ActivityScreen() {
           <Chip label={open ? "Fewer" : `+${chips.length - FOLDED} more`} onPress={() => setOpen(!open)} />
         )}
       </ChipWrap>
+      {book.transactions.length >= MOST_ENTRIES && (
+        <Text style={{ color: c.muted, fontSize: 13 }}>{`Showing your newest ${MOST_ENTRIES} entries. Older ones still count, and are in Profile › Export.`}</Text>
+      )}
     </View>
   );
 
@@ -113,7 +118,6 @@ export default function ActivityScreen() {
       txns={shown}
       today={book.summary.as_of}
       header={header}
-      onScroll={onScrollFab}
       empty={query || filter ? "Nothing matches." : "No transactions yet. Tap + to add one."}
     />
   );

@@ -158,7 +158,7 @@ function Details(props: {
             pattern="[0-9]{4}"
             placeholder="0000"
             value={last4}
-            // Strip anything but digits as it is typed; four is the most Parity will ever keep.
+            // Strip anything but digits as it is typed; four is the most Fulcrum will ever keep.
             onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
             autoComplete="off"
           />
@@ -214,7 +214,7 @@ function Details(props: {
         </div>
       )}
       <p className="muted small">
-        Parity keeps only the last four digits. Never enter a full card number or security code.
+        Fulcrum keeps only the last four digits. Never enter a full card number or security code.
       </p>
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from app.config import settings
+from app.config import APP_SLUG, settings
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ def _send(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
     """One DELETE: (status, body). The tests replace this. urllib never redirects a DELETE, so
     the secret goes to the configured host only."""
     request = urllib.request.Request(
-        url, method="DELETE", headers={"User-Agent": "parity-api", **headers}
+        url, method="DELETE", headers={"User-Agent": f"{APP_SLUG}-api", **headers}
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as r:  # noqa: S310 (configured URL)

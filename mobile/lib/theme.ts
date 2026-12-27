@@ -45,6 +45,11 @@ const light = {
   out: "#c0392b",
   warn: "#a85410",
   hero,
+  // The net worth card below zero, and after a big rise (D-116): a light tint with dark ink.
+  redTint: "#fbe1de",
+  redInk: "#9c2b20",
+  greenTint: "#d9f2e6",
+  greenInk: "#0c5e41",
   ...tint,
   a: "#4f5ad1", // darker than the dark-mode accent so link text is readable on white
 };
@@ -59,6 +64,10 @@ const dark: typeof light = {
   out: "#ff6b5b",
   warn: "#ffa45c",
   hero,
+  redTint: "#3d1f20",
+  redInk: "#ff9a8f",
+  greenTint: "#14352a",
+  greenInk: "#5fdba6",
   a: "#8b97ff",
   b: tint.b,
 };

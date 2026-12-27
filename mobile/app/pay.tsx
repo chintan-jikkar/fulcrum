@@ -6,10 +6,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Note } from "@/components/Form";
 import { PaydayCard } from "@/components/PaydayCard";
 import { Button, Group, Loading, SectionTitle } from "@/components/ui";
+import type { Ahead } from "@/lib/api";
 import { useBook } from "@/lib/book";
 import { confirmedPeriod, confirmPayday, periodDates, periodStatus } from "@/lib/pay";
 import { useColors } from "@/lib/theme";
-import { dayLabel } from "@/lib/txn";
+import { dayLabel, dueText } from "@/lib/txn";
+import { aheadNotes, leftWords } from "@/lib/words";
 
 /** One tappable row: text on the left, a figure that drops below it at large text sizes. */
 function Row({ title, lines, figure, note, first, onPress }: { title: string; lines: string[]; figure?: string; note?: string; first: boolean; onPress?: () => void }) {
@@ -40,6 +42,37 @@ function Row({ title, lines, figure, note, first, onPress }: { title: string; li
   );
 }
 
+/** What is due by the next payday (D-127). Every figure is the server's. */
+function BeforePayday({ ahead, today }: { ahead: Ahead; today: string }) {
+  const left = leftWords(ahead.left);
+  return (
+    <>
+      <SectionTitle>Before payday</SectionTitle>
+      <Group>
+        <Row
+          first
+          title={`Payday ${dayLabel(ahead.payday_on, today)}`}
+          lines={[ahead.jobs.join(", ")]}
+          figure={ahead.pay.display}
+          note="estimate so far"
+        />
+        <Row title="In cash and bank now" lines={[]} figure={ahead.in_hand.display} first={false} />
+        {ahead.due.map((d, i) => (
+          <Row
+            key={i}
+            first={false}
+            title={d.name}
+            lines={[`${dayLabel(d.due_on, today)} · ${dueText(d.days_until_due)}`]}
+            figure={d.amount?.display ?? "Not known"}
+            onPress={() => router.push(d.account_id ? { pathname: "/account/[id]", params: { id: d.account_id } } : "/subscriptions")}
+          />
+        ))}
+        <Row title={left.title} lines={aheadNotes(ahead)} figure={left.figure} first={false} />
+      </Group>
+    </>
+  );
+}
+
 export default function PayScreen() {
   const c = useColors();
   const { book, error } = useBook();
@@ -59,6 +92,8 @@ export default function PayScreen() {
             <PaydayCard key={`${p.profile_id} ${p.period_start}`} period={p} today={today} />
           ))}
         {active.length > 0 && <Button label="Log a shift" filled onPress={() => router.push("/shift-edit")} />}
+
+        {book.ahead && <BeforePayday ahead={book.ahead} today={today} />}
 
         <SectionTitle>Jobs</SectionTitle>
         {jobs.length > 0 && (

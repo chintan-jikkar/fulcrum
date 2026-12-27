@@ -1,4 +1,4 @@
-// Local reminders for card payments and subscriptions: scheduled on the phone, no push server.
+// Local reminders for card payments and recurring payments: scheduled on the phone, no push server.
 // The dates come from the data the app already loaded (GET /recurring and GET /accounts), which
 // reaches further ahead than GET /reminders/upcoming (only what is already in its window).
 import { File, Paths } from "expo-file-system";
@@ -44,8 +44,8 @@ function dues(book: Book): Due[] {
     .filter((r) => r.is_active)
     .map((r) => ({ kind: "sub", id: r.id, name: r.name, dueOn: r.next_due_on, remindDays: r.remind_days, url: "/subscriptions" }));
   const cards: Due[] = book.accounts.flatMap((a) =>
-    // A card with nothing owed needs no reminder (a sign check, not money maths).
-    a.is_active && a.credit?.next_due_on && a.balance.minor > 0
+    // Nothing owed, or its statement paid, needs no reminder (sign checks, not money maths).
+    a.is_active && a.credit?.next_due_on && a.balance.minor > 0 && a.credit.bill?.left.minor !== 0
       ? [{ kind: "card" as const, id: a.id, name: a.name, dueOn: a.credit.next_due_on, remindDays: 2, url: `/account/${a.id}` }]
       : [],
   );

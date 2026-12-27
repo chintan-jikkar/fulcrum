@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 
 import { Field, FormSheet, Note, useSubmit } from "@/components/Form";
-import { Button, Chip, ChipWrap, Group, Loading, SectionTitle } from "@/components/ui";
+import { Button, Chip, ChipWrap, Group, Loading, SectionTitle, CategoryMark } from "@/components/ui";
 import { plain, toMinor } from "@/lib/amount";
 import { post } from "@/lib/api";
 import { type Book, pickable, refreshBook, useBook } from "@/lib/book";
@@ -73,7 +73,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
           <SectionTitle>Category</SectionTitle>
           <ChipWrap>
             {free.map((k) => (
-              <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} />
+              <Chip key={k.id} label={k.label} on={category === k.id} onPress={() => setCategory(k.id)} left={<CategoryMark icon={k.icon} color={k.color} size={20} />} />
             ))}
           </ChipWrap>
           {free.length === 0 && <Note>Every spending category already has a budget.</Note>}

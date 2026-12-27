@@ -17,6 +17,7 @@ const ACTIONS: { template: Template; label: string }[] = [
 const METHOD: Record<string, string> = {
   cash: "Cash",
   bank_transfer: "Bank transfer",
+  cheque: "Cheque",
   card: "Card",
   other: "Other",
 };

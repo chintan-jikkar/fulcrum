@@ -113,7 +113,7 @@ export function App() {
       <nav className="nav glass">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          Parity
+          Fulcrum
         </div>
         {TABS.map((t) => (
           <button

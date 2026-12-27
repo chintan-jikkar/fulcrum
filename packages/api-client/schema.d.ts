@@ -63,6 +63,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{account_id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Balance
+         * @description "Match my bank": record the difference from today's balance as a correction (D-112).
+         */
+        post: operations["match_balance_accounts__account_id__balance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account_id}/balance/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Balance
+         * @description The difference "Match my bank" would record. Writes nothing.
+         */
+        post: operations["check_balance_accounts__account_id__balance_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account_id}/unarchive": {
         parameters: {
             query?: never;
@@ -228,6 +268,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/{category_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Category
+         * @description Move everything from this category into `into_id` and archive this one. Answers with
+         *     the category merged into.
+         */
+        post: operations["merge_category_categories__category_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/{category_id}/unarchive": {
         parameters: {
             query?: never;
@@ -320,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/counterparties/{counterparty_id}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open With Counterparty
+         * @description What was already owed, either way, before the first transaction. Once per direction.
+         */
+        post: operations["open_with_counterparty_counterparties__counterparty_id__opening_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -331,6 +412,109 @@ export interface paths {
         get: operations["health_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Imports */
+        get: operations["list_imports_imports_get"];
+        put?: never;
+        /** Create Import */
+        post: operations["create_import_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_imports__import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{import_id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit */
+        post: operations["commit_imports__import_id__commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{import_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_imports__import_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{import_id}/flip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Flip */
+        post: operations["flip_imports__import_id__flip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{import_id}/rows/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Row */
+        post: operations["edit_row_imports__import_id__rows__row_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -414,6 +598,46 @@ export interface paths {
         get: operations["export_csv_me_export_transactions_csv_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export/workbook.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Xlsx
+         * @description The caller's book as an Excel workbook, one sheet per kind of thing.
+         */
+        get: operations["export_xlsx_me_export_workbook_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Me
+         * @description Fill an empty account from the JSON export, all or nothing. 409 if it has data already.
+         */
+        post: operations["restore_me_me_restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -590,6 +814,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals
+         * @description Money in and out by category between two dates, both included (§5).
+         */
+        get: operations["totals_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions": {
         parameters: {
             query?: never;
@@ -599,7 +843,8 @@ export interface paths {
         };
         /**
          * List Transactions
-         * @description Newest first, voided ones included (§6: a void stays visible in history).
+         * @description Newest first, voided ones included (§6: a void stays visible in history). Linked
+         *     adjustments are not rows of their own: their entry says `already_counted`.
          */
         get: operations["list_transactions_transactions_get"];
         put?: never;
@@ -706,6 +951,27 @@ export interface paths {
         put?: never;
         /** Opening */
         post: operations["opening_transactions_opening_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transactions/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receipt
+         * @description One receipt across several categories: a spend per part on the same account.
+         *     With preview, answers 200 with the parts and writes nothing.
+         */
+        post: operations["receipt_transactions_receipt_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -829,6 +1095,26 @@ export interface paths {
         put?: never;
         /** Void */
         post: operations["void_transactions__transaction_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wage/ahead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Before Payday
+         * @description What is due by the next payday, or null when no pay is on its way.
+         */
+        get: operations["before_payday_wage_ahead_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1008,6 +1294,8 @@ export interface components {
     schemas: {
         /** AccountEdit */
         AccountEdit: {
+            /** Apr Bps */
+            apr_bps?: number | null;
             /** Card Design */
             card_design?: string | null;
             /** Due Day */
@@ -1027,6 +1315,8 @@ export interface components {
         };
         /** AccountIn */
         AccountIn: {
+            /** Apr Bps */
+            apr_bps?: number | null;
             /** Card Design */
             card_design?: string | null;
             /** Due Day */
@@ -1053,6 +1343,8 @@ export interface components {
         /** AccountOut */
         AccountOut: {
             balance: components["schemas"]["Money"];
+            /** Balance Set On */
+            balance_set_on: string | null;
             brand: components["schemas"]["BrandOut"] | null;
             /** Counterparty Id */
             counterparty_id: string | null;
@@ -1076,8 +1368,48 @@ export interface components {
          * @enum {string}
          */
         AccountSubtype: "cash" | "bank" | "credit_card" | "receivable" | "payable" | "world" | "opening";
+        /**
+         * AheadOut
+         * @description What is due by the next payday, and today's cash after it (D-127).
+         */
+        AheadOut: {
+            /** Days Until Payday */
+            days_until_payday: number;
+            /** Due */
+            due: components["schemas"]["DueOut"][];
+            due_total: components["schemas"]["Money"];
+            in_hand: components["schemas"]["Money"];
+            /** Jobs */
+            jobs: string[];
+            left: components["schemas"]["Money"];
+            /** On Cards */
+            on_cards: number;
+            pay: components["schemas"]["Money"];
+            /**
+             * Payday On
+             * Format: date
+             */
+            payday_on: string;
+            /** Unknown */
+            unknown: number;
+        };
+        /** BalanceCheck */
+        BalanceCheck: {
+            change: components["schemas"]["Money"];
+            now: components["schemas"]["Money"];
+        };
+        /** BalanceIn */
+        BalanceIn: {
+            /** Balance Minor */
+            balance_minor: number;
+        };
         /** BorrowIn */
         BorrowIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1177,9 +1509,23 @@ export interface components {
             /** Used Display */
             used_display: string | null;
         };
+        /** CardBill */
+        CardBill: {
+            amount: components["schemas"]["Money"];
+            /**
+             * Closed On
+             * Format: date
+             */
+            closed_on: string;
+            left: components["schemas"]["Money"];
+            paid: components["schemas"]["Money"];
+        };
         /** CardCredit */
         CardCredit: {
+            /** Apr Bps */
+            apr_bps: number | null;
             available: components["schemas"]["Money"] | null;
+            bill: components["schemas"]["CardBill"] | null;
             /** Days Until Due */
             days_until_due: number | null;
             /** Design */
@@ -1202,6 +1548,11 @@ export interface components {
         };
         /** CardPaymentIn */
         CardPaymentIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1228,9 +1579,14 @@ export interface components {
         };
         /**
          * CategoryEdit
-         * @description Only the fields sent change; `parent_id: null` moves it back to the top.
+         * @description Only the fields sent change; `parent_id: null` moves it back to the top, and a null icon
+         *     or color clears it.
          */
         CategoryEdit: {
+            /** Color */
+            color?: string | null;
+            /** Icon */
+            icon?: string | null;
             kind?: components["schemas"]["CategoryKind"] | null;
             /** Name */
             name?: string | null;
@@ -1239,6 +1595,10 @@ export interface components {
         };
         /** CategoryIn */
         CategoryIn: {
+            /** Color */
+            color?: string | null;
+            /** Icon */
+            icon?: string | null;
             kind: components["schemas"]["CategoryKind"];
             /** Name */
             name: string;
@@ -1250,8 +1610,20 @@ export interface components {
          * @enum {string}
          */
         CategoryKind: "expense" | "income";
+        /** CategoryMerge */
+        CategoryMerge: {
+            /**
+             * Into Id
+             * Format: uuid
+             */
+            into_id: string;
+        };
         /** CategoryOut */
         CategoryOut: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1267,6 +1639,10 @@ export interface components {
         };
         /** CategoryRef */
         CategoryRef: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1277,6 +1653,10 @@ export interface components {
         };
         /** CategoryTotal */
         CategoryTotal: {
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
             /**
              * Id
              * Format: uuid
@@ -1291,6 +1671,26 @@ export interface components {
             share_bps: number;
             total: components["schemas"]["Money"];
         };
+        /** CommitIn */
+        CommitIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
+        };
+        /** CommitOut */
+        CommitOut: {
+            /** Added */
+            added: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Left Out */
+            left_out: number;
+        };
         /**
          * CounterpartyEdit
          * @description Only the fields sent change; `contact: null` clears it.
@@ -1303,6 +1703,8 @@ export interface components {
         };
         /** CounterpartyIn */
         CounterpartyIn: {
+            /** Contact */
+            contact?: string | null;
             /** Name */
             name: string;
         };
@@ -1359,6 +1761,31 @@ export interface components {
              */
             deleted: true;
         };
+        /** DiscardOut */
+        DiscardOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rows */
+            rows: number;
+        };
+        /** DueOut */
+        DueOut: {
+            /** Account Id */
+            account_id: string | null;
+            amount: components["schemas"]["Money"] | null;
+            /** Days Until Due */
+            days_until_due: number;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Name */
+            name: string;
+        };
         /** FriendLedger */
         FriendLedger: {
             /**
@@ -1398,6 +1825,11 @@ export interface components {
          * @description lend, friend_repay, repay_friend: money moves between a person and `funding`.
          */
         FriendOutIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1439,8 +1871,101 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImportCounts */
+        ImportCounts: {
+            /** Duplicates */
+            duplicates: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Included */
+            included: number;
+            /** Rows */
+            rows: number;
+            /** Unread Lines */
+            unread_lines: number;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Committed At */
+            committed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rows */
+            rows: components["schemas"]["RowOut"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "csv" | "pdf";
+            /** Unread Lines */
+            unread_lines: number;
+        };
+        /** ImportSummary */
+        ImportSummary: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Committed At */
+            committed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicates */
+            duplicates: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Included */
+            included: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "csv" | "pdf";
+            /** Unread Lines */
+            unread_lines: number;
+        };
         /** IncomeIn */
         IncomeIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1524,6 +2049,8 @@ export interface components {
         };
         /** NetWorthPoint */
         NetWorthPoint: {
+            /** Big Rise */
+            big_rise: boolean;
             change: components["schemas"]["Money"] | null;
             /**
              * Date
@@ -1561,7 +2088,7 @@ export interface components {
          * PaymentMethod
          * @enum {string}
          */
-        PaymentMethod: "cash" | "bank_transfer" | "card" | "other";
+        PaymentMethod: "cash" | "bank_transfer" | "cheque" | "card" | "other";
         /** PeriodOut */
         PeriodOut: {
             actual: components["schemas"]["Money"] | null;
@@ -1596,6 +2123,26 @@ export interface components {
             status: string;
             /** Transaction Id */
             transaction_id: string | null;
+        };
+        /** PersonOpeningIn */
+        PersonOpeningIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "owes_me" | "i_owe";
+            /**
+             * Memo
+             * @default
+             */
+            memo: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
         };
         /** Profile */
         Profile: {
@@ -1679,6 +2226,67 @@ export interface components {
             /** Withholding Display */
             withholding_display: string;
         };
+        /** ReceiptIn */
+        ReceiptIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Funding Id
+             * Format: uuid
+             */
+            funding_id: string;
+            /**
+             * Memo
+             * @default
+             */
+            memo: string;
+            method?: components["schemas"]["PaymentMethod"] | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Parts */
+            parts: components["schemas"]["ReceiptPart"][];
+            /**
+             * Preview
+             * @default false
+             */
+            preview: boolean;
+        };
+        /** ReceiptOut */
+        ReceiptOut: {
+            /** Parts */
+            parts: components["schemas"]["ReceiptShare"][];
+            /** Transaction Ids */
+            transaction_ids: string[];
+        };
+        /** ReceiptPart */
+        ReceiptPart: {
+            /** Amount Minor */
+            amount_minor: number | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+        };
+        /** ReceiptShare */
+        ReceiptShare: {
+            amount: components["schemas"]["Money"];
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * RecurringCadence
          * @enum {string}
@@ -1686,6 +2294,11 @@ export interface components {
         RecurringCadence: "weekly" | "monthly" | "yearly";
         /** RefundIn */
         RefundIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /** Category Id */
@@ -1708,6 +2321,68 @@ export interface components {
             occurred_on: string;
             /** Refund Of Id */
             refund_of_id?: string | null;
+        };
+        /** Restored */
+        Restored: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            net_worth: components["schemas"]["Money"];
+        };
+        /**
+         * RowEdit
+         * @description Only the fields sent change. A null id or include clears it.
+         */
+        RowEdit: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Counterparty Id */
+            counterparty_id?: string | null;
+            /** Include */
+            include?: boolean | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+            /** Other Account Id */
+            other_account_id?: string | null;
+            template?: components["schemas"]["TransactionTemplate"] | null;
+        };
+        /** RowOut */
+        RowOut: {
+            amount: components["schemas"]["Money"];
+            /** Category Id */
+            category_id: string | null;
+            /** Counterparty Id */
+            counterparty_id: string | null;
+            /** Description */
+            description: string;
+            /** Duplicate */
+            duplicate: ("same" | "likely") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Include */
+            include: boolean | null;
+            /** Included */
+            included: boolean;
+            /** Needs */
+            needs: ("category" | "account" | "person") | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Other Account Id */
+            other_account_id: string | null;
+            /** Position */
+            position: number;
+            template: components["schemas"]["TransactionTemplate"];
+            /** Transaction Id */
+            transaction_id: string | null;
         };
         /** RuleEdit */
         RuleEdit: {
@@ -1862,6 +2537,11 @@ export interface components {
         };
         /** SpendIn */
         SpendIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1888,6 +2568,11 @@ export interface components {
         };
         /** SplitIn */
         SplitIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -1922,7 +2607,7 @@ export interface components {
         /** SplitItem */
         SplitItem: {
             /** Amount Minor */
-            amount_minor: number;
+            amount_minor: number | null;
             /**
              * My Units
              * @default 0
@@ -2018,6 +2703,8 @@ export interface components {
         };
         /** TransactionRow */
         TransactionRow: {
+            /** Already Counted */
+            already_counted: boolean;
             amount: components["schemas"]["Money"];
             brand: components["schemas"]["BrandOut"] | null;
             category: components["schemas"]["CategoryRef"] | null;
@@ -2048,9 +2735,14 @@ export interface components {
          * TransactionTemplate
          * @enum {string}
          */
-        TransactionTemplate: "spend" | "income" | "refund" | "transfer" | "card_payment" | "lend" | "friend_repay" | "borrow" | "repay_friend" | "opening";
+        TransactionTemplate: "spend" | "income" | "refund" | "transfer" | "card_payment" | "lend" | "friend_repay" | "borrow" | "repay_friend" | "opening" | "adjustment";
         /** TransferIn */
         TransferIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2097,6 +2789,11 @@ export interface components {
         };
         /** ConfirmIn */
         app__routers__recurring__ConfirmIn: {
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor?: number | null;
             /** Occurred On */
@@ -2106,6 +2803,11 @@ export interface components {
         app__routers__wage__ConfirmIn: {
             /** Account Id */
             account_id?: string | null;
+            /**
+             * Already Counted
+             * @default false
+             */
+            already_counted: boolean;
             /** Amount Minor */
             amount_minor: number;
             /**
@@ -2260,6 +2962,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_balance_accounts__account_id__balance_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_balance_accounts__account_id__balance_check_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceCheck"];
                 };
             };
             /** @description Validation Error */
@@ -2618,6 +3394,43 @@ export interface operations {
             };
         };
     };
+    merge_category_categories__category_id__merge_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     unarchive_category_categories__category_id__unarchive_post: {
         parameters: {
             query?: never;
@@ -2807,6 +3620,43 @@ export interface operations {
             };
         };
     };
+    open_with_counterparty_counterparties__counterparty_id__opening_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                counterparty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonOpeningIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -2825,6 +3675,236 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    list_imports_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSummary"][];
+                };
+            };
+        };
+    };
+    create_import_imports_post: {
+        parameters: {
+            query: {
+                account_id: string;
+                source: "csv" | "pdf";
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_imports__import_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_imports__import_id__commit_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_imports__import_id__discard_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flip_imports__import_id__flip_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_row_imports__import_id__rows__row_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                import_id: string;
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RowEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2966,6 +4046,61 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    export_xlsx_me_export_workbook_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    restore_me_me_restore_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Restored"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3269,6 +4404,38 @@ export interface operations {
             };
         };
     };
+    totals_totals_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_transactions_transactions_get: {
         parameters: {
             query?: {
@@ -3497,6 +4664,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipt_transactions_receipt_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptOut"];
                 };
             };
             /** @description Validation Error */
@@ -3751,6 +4953,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    before_payday_wage_ahead_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AheadOut"] | null;
                 };
             };
         };

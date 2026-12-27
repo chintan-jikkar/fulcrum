@@ -1,44 +1,29 @@
-// Overview: net worth, this month's in and out, what's due, where the money went, and every account.
-// Pull down to refresh. All figures are strings the API already formatted.
+// Overview, kept to what is worth a glance: net worth, what needs attention, the accounts, and a way
+// to the rest. Pull down to refresh. All figures are strings the API already formatted.
 import { useState } from "react";
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Mark as BrandMark, accountFallback, ErrorText, Loading } from "@/components/ui";
-import type { Account } from "@/lib/api";
+import { isOver } from "@/components/BudgetRow";
+import { PaydayCard } from "@/components/PaydayCard";
+import { accountFallback, ErrorText, Group, Loading, Mark, Row, SectionTitle } from "@/components/ui";
+import type { Account, Rule } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
-import { onScrollFab } from "@/components/Fab";
-import { BudgetSummary } from "@/components/BudgetSummary";
-import { TrendChart } from "@/components/TrendChart";
-import { PaySummary } from "@/components/PaySummary";
 import { type Colors, useColors } from "@/lib/theme";
 import { ruleMenu } from "@/lib/rules";
 import { dueText } from "@/lib/txn";
+import { billLine, budgetLeft, cardWords } from "@/lib/words";
 
-const SECTIONS: { title: string; subtypes: Account["subtype"][] }[] = [
-  { title: "Cash & bank", subtypes: ["cash", "bank"] },
-  { title: "Credit cards", subtypes: ["credit_card"] },
-];
-
-function monthName(isoDate: string): string {
-  // "2026-12-01" → "December 2026". Built from the parts so the phone's timezone can't shift it.
+function monthOnly(isoDate: string): string {
+  // "2026-12-01" → "December". Built from the parts so the phone's timezone can't shift it.
   const [y, m] = isoDate.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long" });
 }
 
-function Mark({ account }: { account: Account }) {
-  return <BrandMark brand={account.brand} fallback={accountFallback(account)} />;
-}
-
-function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark: boolean }; last: boolean }) {
+function AccountRow({ account, c, first }: { account: Account; c: Colors & { dark: boolean }; first: boolean }) {
   const credit = account.credit;
-  const sub = credit
-    ? credit.limit
-      ? `${credit.available?.display} left of ${credit.limit.display}`
-      : "No limit set"
-    : account.subtype === "cash"
-      ? "Cash"
-      : "Bank";
+  const { amount, sub } = credit ? cardWords(account.balance, credit.available) : { amount: account.balance.display, sub: null };
   const due = credit?.days_until_due ?? null;
   return (
     <Pressable
@@ -47,25 +32,18 @@ function AccountRow({ account, c, last }: { account: Account; c: Colors & { dark
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: pressed ? c.line : "transparent" },
-        !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
+        !first && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <Mark account={account} />
+      <Mark brand={account.brand} fallback={accountFallback(account)} />
       <View style={styles.rowBody}>
-        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>
-          {account.name}
-          {account.last4 ? <Text style={{ color: c.muted }}>{`  ••${account.last4}`}</Text> : null}
-        </Text>
-        <Text style={[styles.rowSub, { color: c.muted }]} numberOfLines={1}>
-          {sub}
-        </Text>
-        {due != null && (
-          <Text style={[styles.rowSub, { color: due <= 3 ? c.warn : c.muted, fontWeight: due <= 3 ? "600" : "400" }]}>
-            {`Payment ${dueText(due)}`}
-          </Text>
+        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{account.name}</Text>
+        {sub && <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text>}
+        {due != null && due <= 3 && account.balance.minor > 0 && (
+          <Text style={[styles.rowSub, credit?.bill?.left.minor === 0 ? { color: c.muted } : { color: c.warn, fontWeight: "600" }]}>{billLine(credit?.bill ?? null, dueText(due))}</Text>
         )}
       </View>
-      <Text style={[styles.rowAmount, { color: c.text }]}>{account.balance.display}</Text>
+      <Text style={[styles.rowAmount, { color: c.text }]}>{amount}</Text>
     </Pressable>
   );
 }
@@ -84,130 +62,162 @@ export default function OverviewScreen() {
   if (!book) return <Loading error={error} />;
 
   const { summary, accounts } = book;
-  const active = accounts.filter((a) => a.is_active);
-  const due = book.rules.filter((r) => r.is_active && r.remind);
-  // Each row is its own total (subcategories aren't folded into parents); the server sorts biggest first.
-  const parentName = (id?: string | null) => book.categories.find((k) => k.id === id)?.name;
-  const spending = summary.month.categories.filter((k) => k.kind === "expense").slice(0, 6);
+  // Cash and bank first, then cards.
+  const active = accounts
+    .filter((a) => a.is_active && ["cash", "bank", "credit_card"].includes(a.subtype))
+    .sort((a, b) => Number(a.subtype === "credit_card") - Number(b.subtype === "credit_card"));
+  const tracked = book.rules.filter((r) => r.is_active); // the server sends the soonest first
+  const due = tracked.filter((r) => r.remind);
+  const paydays = book.paydays.filter((p) => p.status === "due");
+  const over = book.budgets.filter(isOver);
+  const next = tracked[0];
+  // The server decides what counts as a big rise; the last point of the trend is today.
+  const [before, latest] = book.trend.slice(-2);
+  const rise = latest?.big_rise ? latest.change : null;
+  // [card, writing, the pill behind In and Out]
+  const pill = c.dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)";
+  const [heroColor, ink, chipColor] =
+    summary.net_worth.minor < 0
+      ? [c.redTint, c.redInk, pill]
+      : rise
+        ? [c.greenTint, c.greenInk, pill]
+        : [c.hero, "#fff", "rgba(255,255,255,0.18)"];
+  const chip = [styles.chip, { color: ink, backgroundColor: chipColor }];
+  const up = rise && summary.net_worth.minor >= 0 ? `Up ${rise.display} since ${monthOnly(before.date)}` : null;
+
+  const ruleRow = (r: Rule, first: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      key={r.id}
+      onPress={() => ruleMenu(r, book)}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? c.line : "transparent" },
+        !first && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
+      ]}
+    >
+      <Mark brand={r.brand} fallback={r.name[0] ?? "?"} />
+      <View style={styles.rowBody}>
+        <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{r.name}</Text>
+        <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]}>
+          {`${dueText(r.days_until_due)} · tap for Paid or Skip`}
+        </Text>
+      </View>
+      <Text style={[styles.rowAmount, { color: c.text }]}>{r.amount.display}</Text>
+    </Pressable>
+  );
 
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      onScroll={onScrollFab}
-      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
       {error && <ErrorText style={{ marginTop: 0 }}>{`${error} Showing what was last loaded. Pull down to try again.`}</ErrorText>}
 
-      <View style={[styles.hero, { backgroundColor: c.hero }]}>
-        <Text style={styles.heroLabel}>NET WORTH</Text>
-        <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={1}>
-          {summary.net_worth.display}
-        </Text>
-        <View style={styles.chips}>
-          <Text style={styles.chip}>{`In ${summary.month.income.display}`}</Text>
-          <Text style={styles.chip}>{`Out ${summary.month.expense.display}`}</Text>
-          <Text style={styles.heroMonth}>{monthName(summary.month.start)}</Text>
-        </View>
-      </View>
-
-      {due.length > 0 && (
-        <View>
-          <Text style={[styles.sectionTitle, { color: c.muted }]}>DUE SOON</Text>
-          <View style={[styles.group, { backgroundColor: c.card }]}>
-            {due.map((r, i) => (
-              <Pressable
-                accessibilityRole="button"
-                key={r.id}
-                onPress={() => ruleMenu(r)}
-                style={({ pressed }) => [
-                  styles.row,
-                  { backgroundColor: pressed ? c.line : "transparent" },
-                  i < due.length - 1 && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
-                ]}
-              >
-                <BrandMark brand={r.brand} fallback={r.name[0] ?? "?"} />
-                <View style={styles.rowBody}>
-                  <Text style={[styles.rowName, { color: c.text }]} numberOfLines={2}>{r.name}</Text>
-                  <Text style={[styles.rowSub, { color: r.days_until_due <= 1 ? c.warn : c.muted }]} numberOfLines={1}>
-                    {`${dueText(r.days_until_due)} · tap for Paid or Skip`}
-                  </Text>
-                </View>
-                <Text style={[styles.rowAmount, { color: c.text }]}>{r.amount.display}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      )}
-
-      <PaySummary periods={book.paydays} jobs={book.jobs.length} today={summary.as_of} />
-
-      {spending.length > 0 && (
-        <View>
-          <Text style={[styles.sectionTitle, { color: c.muted }]}>SPENDING THIS MONTH</Text>
-          <View style={[styles.group, { backgroundColor: c.card, paddingVertical: 6 }]}>
-            {spending.map((k) => (
-              <View key={k.id} style={styles.spendRow}>
-                <View style={styles.spendTop}>
-                  <Text style={{ color: c.text, fontSize: 15 }}>{k.parent_id ? `${parentName(k.parent_id)} › ${k.name}` : k.name}</Text>
-                  <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"], marginLeft: "auto" }}>{k.total.display}</Text>
-                </View>
-                <View style={[styles.bar, { backgroundColor: c.line }]}>
-                  {/* share_bps comes from the server: a width, not money math */}
-                  <View style={{ width: `${k.share_bps / 100}%`, height: "100%", borderRadius: 3, backgroundColor: c.a }} />
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      )}
-
-      <BudgetSummary budgets={book.budgets} />
-
-      <TrendChart points={book.trend} />
-
-      {SECTIONS.map(({ title, subtypes }) => {
-        const list = active.filter((a) => subtypes.includes(a.subtype));
-        if (list.length === 0) return null;
-        return (
-          <View key={title}>
-            <Text style={[styles.sectionTitle, { color: c.muted }]}>{title.toUpperCase()}</Text>
-            <View style={[styles.group, { backgroundColor: c.card }]}>
-              {list.map((a, i) => (
-                <AccountRow key={a.id} account={a} c={c} last={i === list.length - 1} />
-              ))}
-            </View>
-          </View>
-        );
-      })}
-
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push("/account-new")}
-        style={({ pressed }) => [styles.addAccount, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}
+        accessibilityLabel={[`Net worth ${summary.net_worth.display}`, `in ${summary.month.income.display}`, `out ${summary.month.expense.display} this month`, up].filter(Boolean).join(", ")}
+        accessibilityHint="Shows this month"
+        onPress={() => router.push("/month")}
+        style={({ pressed }) => [styles.hero, { backgroundColor: heroColor, opacity: pressed ? 0.8 : 1 }]}
       >
-        <Text style={{ color: c.a, fontSize: 16, fontWeight: "600" }}>+ Add account or card</Text>
+        <View style={styles.heroTop}>
+          <Text style={[styles.heroLabel, { color: ink }]}>NET WORTH</Text>
+          <SymbolView name="chevron.right" size={14} tintColor={ink} />
+        </View>
+        <Text style={[styles.heroValue, { color: ink }]} adjustsFontSizeToFit numberOfLines={1}>
+          {summary.net_worth.display}
+        </Text>
+        {up && <Text style={[styles.heroUp, { color: ink }]}>{up}</Text>}
+        <View style={styles.chips}>
+          <Text style={chip}>{`In ${summary.month.income.display}`}</Text>
+          <Text style={chip}>{`Out ${summary.month.expense.display}`}</Text>
+          <Text style={[styles.heroMonth, { color: ink }]}>this month</Text>
+        </View>
       </Pressable>
+
+      {active.length === 0 && (
+        <View style={styles.start}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/account-new")}
+            style={({ pressed }) => [styles.addAccount, { backgroundColor: c.hero, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Text style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>+ Add account or card</Text>
+          </Pressable>
+          <Text style={[styles.startHint, { color: c.muted }]}>Start with what&apos;s in your bank, wallet or cards today.</Text>
+        </View>
+      )}
+
+      {due.length + paydays.length + over.length > 0 && (
+        <View>
+          <SectionTitle>Needs attention</SectionTitle>
+          <View style={styles.attention}>
+            {due.length > 0 && <Group>{due.map((r, i) => ruleRow(r, i === 0))}</Group>}
+            {paydays.length > 0 && (
+              <View>
+                {paydays.map((p) => (
+                  <PaydayCard key={`${p.profile_id} ${p.period_start}`} period={p} today={summary.as_of} />
+                ))}
+              </View>
+            )}
+            {over.length > 0 && (
+              <Group>
+                {over.map((b, i) => (
+                  <Row key={b.id} first={i === 0} label={`${b.category_name} · over budget`} detail={budgetLeft(b.left)} onPress={() => router.push("/budgets")} />
+                ))}
+              </Group>
+            )}
+          </View>
+        </View>
+      )}
+
+      {active.length > 0 && (
+        <View>
+          <SectionTitle>Accounts</SectionTitle>
+          <Group>
+            {active.map((a, i) => (
+              <AccountRow key={a.id} account={a} c={c} first={i === 0} />
+            ))}
+            <Row label="+ Add account or card" tint={c.a} onPress={() => router.push("/account-new")} />
+          </Group>
+        </View>
+      )}
+
+      <View>
+        <SectionTitle>More</SectionTitle>
+        <Group>
+          <Row first label="Money in and out" detail={summary.month.expense.display} onPress={() => router.push("/month")} />
+          <Row
+            label="Budgets"
+            detail={book.budgets.length === 0 ? "Set up" : over.length ? `${over.length} over` : "none over"}
+            onPress={() => router.push("/budgets")}
+          />
+          <Row
+            label="Recurring payments"
+            detail={next ? `${next.name} ${dueText(next.days_until_due).replace(/^due /, "")}` : "Set up"}
+            onPress={() => router.push(next ? "/subscriptions" : "/subscription-new")}
+          />
+          <Row label="Jobs and pay" detail={book.jobs.length ? undefined : "Set up"} onPress={() => router.push("/pay")} />
+        </Group>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  spendRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
-  // Wraps, so that at large text sizes an amount drops to its own line instead of being cut off.
-  spendTop: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 },
-  bar: { height: 6, borderRadius: 3, overflow: "hidden" },
-  addAccount: { marginTop: 16, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
-  page: { padding: 16, paddingBottom: 100, gap: 8 },
-  hero: { borderRadius: 22, padding: 20, gap: 6, marginBottom: 12 },
-  heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", letterSpacing: 1 },
-  heroValue: { color: "#fff", fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  addAccount: { borderRadius: 14, paddingVertical: 14, alignItems: "center" },
+  start: { gap: 6 },
+  startHint: { fontSize: 13, textAlign: "center" },
+  page: { padding: 16, paddingBottom: 32, gap: 16 },
+  hero: { borderRadius: 22, padding: 20, gap: 6 },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroLabel: { fontSize: 13, fontWeight: "600", letterSpacing: 1 },
+  heroValue: { fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
   chips: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" },
   chip: {
-    color: "#fff",
-    backgroundColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
@@ -216,12 +226,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  heroMonth: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
-  sectionTitle: { fontSize: 13, fontWeight: "600", marginTop: 12, marginBottom: 6, marginLeft: 16 },
-  group: { borderRadius: 16, overflow: "hidden" },
-  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
-  mark: { width: 36, height: 36, borderRadius: 9, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  markText: { fontSize: 15, fontWeight: "700" },
+  heroMonth: { fontSize: 13 },
+  heroUp: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  attention: { gap: 8 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingVertical: 9, paddingHorizontal: 14, gap: 12 },
   rowBody: { flex: 1, minWidth: 150, gap: 2 },
   rowName: { fontSize: 16, fontWeight: "600" },
   rowSub: { fontSize: 13 },

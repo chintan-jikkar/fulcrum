@@ -30,7 +30,14 @@ from app.models.ledger import (
     WageProfile,
 )
 from app.services import figures, ledger
-from app.services.ledger import CASH_BANK, MAX_MINOR, Conflict, NotFound, RuleViolation
+from app.services.ledger import (
+    CASH_BANK,
+    MAX_MINOR,
+    Conflict,
+    NotFound,
+    RuleViolation,
+    check_year,
+)
 
 PERIOD_DAYS = {PayFrequency.weekly: 7, PayFrequency.biweekly: 14}
 
@@ -70,9 +77,9 @@ def pay(profile: WageProfile, shifts: list[ShiftLog]) -> tuple[int, int, int]:
 
 
 def _check_date(rule: str, day: date) -> None:
-    # Keeps the period arithmetic well inside what `date` can hold.
-    if type(day) is not date or not 1900 <= day.year <= 2999:
+    if type(day) is not date:
         raise RuleViolation(rule, f"not a usable date: {day}")
+    check_year(rule, day)
 
 
 def _check_minor(rule: str, amount: int) -> None:
@@ -94,9 +101,13 @@ def _check_profile(session: Session, user_id: uuid.UUID, fields: dict[str, Any])
         )
     if "period_anchor_date" in fields:
         _check_date("period_anchor_date", fields["period_anchor_date"])
-    for name, top in (("payday_lag_days", 31), ("holdback_periods", 4), ("withholding_bps", 10000)):
+    for name, top, words in (
+        ("payday_lag_days", 31, "days until payday must be 0 to 31"),
+        ("holdback_periods", 4, "pay periods held back must be 0 to 4"),
+        ("withholding_bps", 10000, "withholding must be 0 to 100 percent"),
+    ):
         if name in fields and (type(fields[name]) is not int or not 0 <= fields[name] <= top):
-            raise RuleViolation("wage", f"{name} must be 0 to {top}")
+            raise RuleViolation("wage", words)
     if "default_destination_account_id" in fields:
         ledger._account(
             session,
@@ -163,7 +174,7 @@ def edit_profile(
     if any(k in changes and changes[k] != getattr(profile, k) for k in calendar):
         confirmed = _live_paydays(user_id).where(Payday.profile_id == profile_id).limit(1)
         if session.scalars(confirmed).first() is not None:
-            raise Conflict("a confirmed payday uses these pay periods; void its income first")
+            raise Conflict("a confirmed payday uses these pay periods; cross out its income first")
     try:
         with session.begin_nested():
             for key, value in changes.items():
@@ -192,7 +203,10 @@ def _unconfirmed(session: Session, profile: WageProfile, day: date) -> None:
         Payday.profile_id == profile.id, Payday.period_start == start
     )
     if session.scalars(q).first() is not None:
-        raise Conflict(f"the pay period from {start} is confirmed; void its income first")
+        raise Conflict(
+            f"the pay period from {start:%b} {start.day}, {start.year} is confirmed; "
+            "cross out its income first"
+        )
 
 
 def create_shift(
@@ -340,6 +354,7 @@ def confirm(
     amount_minor: int,
     occurred_on: date,
     account_id: uuid.UUID | None = None,
+    already_counted: bool = False,
 ) -> Period:
     """The money arrived: write the income at the actual amount and remember the projection."""
     start = period_start
@@ -381,6 +396,8 @@ def confirm(
         occurred_on=occurred_on,
         memo=profile.name,
     )
+    if already_counted:
+        ledger.mark_already_counted(session, user_id, txn)
     if row is None:  # else its income was voided, and this replaces it
         row = Payday(user_id=user_id, profile_id=profile_id, period_start=start)
         session.add(row)

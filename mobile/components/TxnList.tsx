@@ -2,10 +2,10 @@
 // Tapping a row opens its detail sheet (app/txn/[id].tsx).
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { type ComponentProps, type ReactElement, useMemo } from "react";
+import { type ReactElement, useMemo } from "react";
 import { Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 
-import { Mark } from "@/components/ui";
+import { CategoryMark, Mark } from "@/components/ui";
 import type { Txn } from "@/lib/api";
 import { refreshBook } from "@/lib/book";
 import { useColors } from "@/lib/theme";
@@ -27,6 +27,8 @@ function Row({ txn }: { txn: Txn }) {
     >
       {txn.brand ? (
         <Mark brand={txn.brand} fallback="?" size={38} />
+      ) : txn.category?.icon || txn.category?.color ? (
+        <CategoryMark icon={txn.category.icon} color={txn.category.color} size={38} />
       ) : (
         <View style={[styles.icon, { backgroundColor: c.bg }]}>
           <SymbolView name={templateIcon(txn.template) as SymbolViewProps["name"]} size={17} tintColor={c.a} />
@@ -40,7 +42,7 @@ function Row({ txn }: { txn: Txn }) {
           {txn.memo || label}
         </Text>
         <Text numberOfLines={1} style={[styles.sub, { color: c.muted }]}>
-          {voided ? `Voided · ${sub}` : sub}
+          {voided ? `Crossed out · ${sub}` : sub}
         </Text>
       </View>
       <Text
@@ -63,28 +65,24 @@ export default function TxnList({
   today,
   header,
   empty,
-  onScroll,
 }: {
   txns: Txn[];
   today: string;
   header?: ReactElement;
   empty?: string;
-  onScroll?: ComponentProps<typeof SectionList>["onScroll"];
 }) {
   const c = useColors();
   const sections = useMemo(() => {
     const byDay = new Map<string, Txn[]>();
     for (const t of txns) byDay.set(t.occurred_on, [...(byDay.get(t.occurred_on) ?? []), t]);
-    return [...byDay.entries()].map(([day, data]) => ({ title: dayLabel(day, today), data }));
+    return [...byDay.entries()].map(([day, data]) => ({ title: day > today ? `${dayLabel(day, today)} · not counted until then` : dayLabel(day, today), data }));
   }, [txns, today]);
 
   return (
     <SectionList
       style={{ backgroundColor: c.bg }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingBottom: 100 }}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
+      contentContainerStyle={{ paddingBottom: 24 }}
       sections={sections}
       keyExtractor={(t) => t.id}
       ListHeaderComponent={header}

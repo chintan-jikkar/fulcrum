@@ -44,7 +44,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
         <Text style={{ color: c.text, fontSize: 16, lineHeight: 22, marginTop: 10 }}>
           {`You confirmed the pay for ${periodDates(locked, today)}, so its shifts are locked. The recorded pay was worked out from them.`}
         </Text>
-        <Note>To change this shift, open that pay and void it first. You can confirm the payday again afterwards.</Note>
+        <Note>To change this shift, open that pay and cross it out first. You can confirm the payday again afterwards.</Note>
         {locked.transaction_id && (
           <Button label="Open the recorded pay" onPress={() => router.replace({ pathname: "/txn/[id]", params: { id: locked.transaction_id! } })} />
         )}
@@ -63,7 +63,7 @@ function Form({ book, id }: { book: Book; id?: string }) {
       const override = rate.trim() ? toMinor(rate) : null;
       if (!job) return setError("Choose a job.");
       if (!HOURS.test(worked)) return setError("Enter hours like 7.50.");
-      if (rate.trim() && !override) return setError("Enter the rate like 20.00, or leave it empty.");
+      if (rate.trim() && !override) return setError("Enter the rate in dollars and cents, like 20.00 (two decimals at most), or leave it empty.");
       if (!editing) {
         await post("/wage/shifts", { profile_id: job, worked_on: day, hours: worked, ...(override && { rate_override_minor: override }), note: note.trim() });
       } else {

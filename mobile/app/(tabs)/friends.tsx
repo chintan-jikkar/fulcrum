@@ -6,10 +6,8 @@ import { useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Group, SectionTitle, Loading } from "@/components/ui";
-import { post } from "@/lib/api";
 import { refreshBook, useBook } from "@/lib/book";
-import { pickContactName } from "@/lib/contacts";
-import { onScrollFab } from "@/components/Fab";
+import { askOtherName, type Picked, pickContact, saveFriend } from "@/lib/contacts";
 import { useColors } from "@/lib/theme";
 import { standing } from "@/lib/txn";
 
@@ -23,19 +21,24 @@ export default function FriendsScreen() {
   const positions = new Map(book.summary.friends.map((f) => [f.counterparty_id, f]));
   const people = book.people.map((p) => ({ person: p, pos: positions.get(p.id) }));
   const open = people.filter((x) => x.pos && x.pos.position.minor !== 0);
-  const settled = people.filter((x) => !x.pos || x.pos.position.minor === 0);
+  // Someone removed and settled has nothing left to show; their entries stay in Activity. The name is the server's (ledger.erase_counterparty).
+  const removed = /^Removed person [0-9a-f]{12}$/;
+  const settled = people.filter((x) => (!x.pos || x.pos.position.minor === 0) && !removed.test(x.person.name));
 
-  const create = async (name?: string | null) => {
-    if (!name?.trim()) return;
+  const create = async (name: string, pick: Picked | null = null) => {
+    if (!name.trim()) return;
     try {
-      await post("/counterparties", { name: name.trim() });
+      const id = await saveFriend(book.people, name, pick);
+      if (id === null) return askOtherName(pick!, (renamed) => create(renamed.name, renamed));
       await refreshBook();
+      // Someone already in the list: show them, so it does not look as if nothing happened.
+      if (book.people.some((p) => p.id === id)) router.push({ pathname: "/person/[id]", params: { id } });
     } catch (e) {
       Alert.alert("Couldn't add them", e instanceof Error ? e.message : String(e));
     }
   };
 
-  const typeName = () => Alert.prompt("Add a person", "Their name, as you'd say it.", create);
+  const typeName = () => Alert.prompt("Add a person", "Their name, as you'd say it.", (name) => create(name ?? ""));
 
   const addPerson = () =>
     ActionSheetIOS.showActionSheetWithOptions(
@@ -44,7 +47,8 @@ export default function FriendsScreen() {
         if (i === 1) typeName();
         if (i !== 0) return;
         try {
-          await create(await pickContactName());
+          const pick = await pickContact();
+          if (pick) await create(pick.name, pick);
         } catch (e) {
           Alert.alert("Couldn't open contacts", e instanceof Error ? e.message : String(e));
         }
@@ -85,8 +89,6 @@ export default function FriendsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
-      onScroll={onScrollFab}
-      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
       refreshControl={
         <RefreshControl
@@ -132,7 +134,7 @@ export default function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 100 },
+  page: { padding: 16, paddingBottom: 24 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 6 },
   action: { flexGrow: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
   actionText: { color: "#fff", fontSize: 16, fontWeight: "600" },

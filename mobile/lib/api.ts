@@ -25,6 +25,7 @@ export type TrendPoint = Schemas["NetWorthPoint"];
 export type Job = Schemas["ProfileOut"];
 export type Shift = Schemas["ShiftOut"];
 export type Period = Schemas["PeriodOut"];
+export type Ahead = Schemas["AheadOut"];
 export type FriendLedger = Schemas["FriendLedger"];
 
 // A real phone needs the deployed API: set EXPO_PUBLIC_API_URL when that exists (O-2).
@@ -57,7 +58,7 @@ function apiError(text: string, status: number): ApiError {
       : status === 401
         ? "The server didn't accept your sign-in. Sign out and sign in again."
         : typeof detail === "string"
-          ? detail
+          ? detail.replace(`${body?.code}: `, "") // the rule's own name, "I10: ...", is not for people
           : Array.isArray(detail) && detail[0]?.msg
             ? String(detail[0].msg)
             : `The server answered ${status}.`;
@@ -67,19 +68,27 @@ function apiError(text: string, status: number): ApiError {
 // The phone's own networking has no time limit here, so a silent server would spin forever.
 const TIMEOUT_MS = 30_000;
 
+type Options = { timeoutMs?: number; binary?: boolean };
+
 /** One request as the signed-in user (lib/session.ts adds the token and refreshes it). */
-async function call(path: string, init: { method?: string; headers?: Record<string, string>; body?: string }, since?: number) {
+async function call(
+  path: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array<ArrayBuffer> },
+  since?: number,
+  { timeoutMs = TIMEOUT_MS, binary }: Options = {},
+) {
   if (server.problem) throw new Error(server.problem);
   return session.request(async (token) => {
     const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => stop.abort(), timeoutMs);
     try {
       const res = await fetch(`${API_URL}${path}`, {
         ...init,
         signal: stop.signal,
         headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
-      return { status: res.status, ok: res.ok, text: await res.text() };
+      const bytes = binary && res.ok ? new Uint8Array(await res.arrayBuffer()) : null; // never through text
+      return { status: res.status, ok: res.ok, text: bytes ? "" : await res.text(), bytes };
     } catch {
       throw new Unreachable("Can't reach the server.");
     } finally {
@@ -93,6 +102,13 @@ export async function getText(path: string): Promise<string> {
   const res = await call(path, {});
   if (!res.ok) throw apiError(res.text, res.status);
   return res.text;
+}
+
+/** A binary response body, byte for byte. */
+export async function getBytes(path: string): Promise<Uint8Array<ArrayBuffer>> {
+  const res = await call(path, {}, undefined, { binary: true });
+  if (!res.ok || !res.bytes) throw apiError(res.text, res.status);
+  return res.bytes;
 }
 
 export async function get<T>(path: string): Promise<T> {
@@ -119,9 +135,21 @@ export const clearRetryKeys = () => unanswered.clear();
  * POST with an Idempotency-Key (CLAUDE.md §6). One key per call; if the network drops, the same
  * request is sent again with the SAME key, so a retry can never write a second transaction.
  */
-export async function post<T>(path: string, body?: object): Promise<T> {
+export function post<T>(path: string, body?: object): Promise<T> {
+  const json = body ? JSON.stringify(body) : undefined;
+  return send<T>(path, `${path} ${json ?? ""}`, "application/json", json);
+}
+
+/** POST a file as the raw body. `digest` stands for its contents, so sending the same file again
+ *  after a lost connection carries the same key. `timeoutMs` is for slow work: no automatic retry
+ *  then, and no answer is reported as possibly done. */
+export function postFile<T>(path: string, bytes: Uint8Array<ArrayBuffer>, digest: string, timeoutMs?: number): Promise<T> {
+  return send<T>(path, `${path} ${digest}`, "application/octet-stream", bytes, timeoutMs);
+}
+
+/** `request` names what is being sent: the same request reuses its key until the API answers. */
+async function send<T>(path: string, request: string, type: string, body?: string | Uint8Array<ArrayBuffer>, timeoutMs?: number): Promise<T> {
   const since = session.epoch(); // a retry must never go out as a different user
-  const request = `${path} ${body ? JSON.stringify(body) : ""}`;
   const key = unanswered.get(request) ?? newKey();
   unanswered.set(request, key);
   for (let attempt = 1; ; attempt++) {
@@ -131,13 +159,15 @@ export async function post<T>(path: string, body?: object): Promise<T> {
         path,
         {
           method: "POST",
-          headers: { "Idempotency-Key": key, "Content-Type": "application/json" },
-          body: body ? JSON.stringify(body) : undefined,
+          headers: { "Idempotency-Key": key, "Content-Type": type },
+          body,
         },
         since,
+        { timeoutMs },
       );
     } catch (e) {
       if (!(e instanceof Unreachable)) throw e;
+      if (timeoutMs) throw new Error("No answer from the server. It may still have worked, so check before trying again.");
       if (attempt < 3) continue;
       throw new Error("Could not reach the server. Try again; nothing will be saved twice.");
     }

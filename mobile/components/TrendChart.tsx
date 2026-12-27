@@ -65,7 +65,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
               </View>
               <Text style={{ color: c.text, fontSize: 15, fontVariant: ["tabular-nums"] }}>
                 {`Today ${last.net_worth.display}`}
-                {last.change ? ` · change since ${when(points.length - 2)}: ${last.change.display}` : ""}
+                {last.change ? ` · change since ${when(points.length - 2)}: ${last.change.display.replace("-", "-\u2060")}` : ""}
               </Text>
               {points.length === 1 ? (
                 <Text style={[styles.small, { color: c.muted }]}>A trend appears once there is a second month.</Text>

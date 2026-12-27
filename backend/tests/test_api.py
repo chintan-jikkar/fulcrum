@@ -101,7 +101,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     me.txn("transfer", 30000, from_id=wallet, to_id=chase)
     me.txn("refund", 1000, funding_id=amex, category_id=food)
     me.txn("borrow", 2500, counterparty_id=raj, dest_id=wallet)
-    me.txn("repay_friend", 1500, counterparty_id=raj, funding_id=wallet)
+    me.txn("repay_friend", 1500, counterparty_id=raj, funding_id=wallet, method="cheque")
     me.txn("spend", 1000, funding_id=wallet, category_id=me.cat["Transport"])
 
     # chase 150000 - 4000 - 2000 + 3000 + 60000 + 30000
@@ -119,6 +119,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
     assert accounts["Chase"]["credit"] is None
     assert accounts["Amex"]["kind"] == "LIABILITY"
     assert accounts["Amex"]["credit"] == {
+        "bill": None,  # no due or statement day
         "limit": {"minor": 500000, "display": "$5,000.00"},
         "available": {"minor": 499000, "display": "$4,990.00"},
         "utilization_bps": 20,
@@ -126,6 +127,7 @@ def test_every_template_over_http_gives_the_hand_calculated_figures(me: Caller) 
         # No due day or colour was set for this card (test_cards covers them).
         "due_day": None,
         "statement_day": None,
+        "apr_bps": None,
         "next_due_on": None,
         "days_until_due": None,
         "design": None,
@@ -182,7 +184,8 @@ def test_transaction_list_shows_amount_effect_and_void(me: Caller) -> None:
     assert spent["memo"] == "Groceries"
     assert spent["amount"] == {"minor": 4000, "display": "$40.00"}
     assert spent["net"] == {"minor": -4000, "display": "-$40.00"}  # effect on net worth
-    assert spent["category"] == {"id": me.cat["Groceries"], "name": "Groceries"}
+    ref = {"id": me.cat["Groceries"], "name": "Groceries", "icon": None, "color": None}
+    assert spent["category"] == ref
     assert spent["voided_at"] is not None
     assert {(leg["account_name"], leg["amount"]["minor"]) for leg in spent["legs"]} == {
         ("World", 4000),

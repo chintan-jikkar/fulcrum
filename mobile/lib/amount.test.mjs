@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { toMinor } from "./amount.ts";
+import { toMinor, toSignedMinor } from "./amount.ts";
 
 test("typed amounts become cents; a decimal comma is never read as thousands", () => {
   for (const [text, cents] of [
@@ -11,4 +11,13 @@ test("typed amounts become cents; a decimal comma is never read as thousands", (
   ]) {
     assert.equal(toMinor(text), cents, text);
   }
+});
+
+test("a leading minus is kept for a balance below zero", () => {
+  assert.equal(toSignedMinor("-12.50"), -1250);
+  assert.equal(toSignedMinor(" 12.50 "), 1250);
+  assert.equal(toSignedMinor("0"), 0);
+  assert.equal(toSignedMinor("-0"), 0);
+  assert.equal(toSignedMinor("--1"), null);
+  assert.equal(toSignedMinor("-"), null);
 });

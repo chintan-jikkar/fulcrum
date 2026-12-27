@@ -1,10 +1,13 @@
-// Filling the add sheet from an existing transaction: "Void and enter again" and "Refund…".
+// Filling the add sheet from an existing transaction: "Fix and enter again" and "Refund…".
 // Same rules as web/src/EditTransaction.tsx presetFrom.
 import { router } from "expo-router";
 
+import { typedAfter } from "./alreadyCounted";
 import type { Txn } from "./api";
 import type { Book } from "./book";
+import { accountsOf } from "./startPicks";
 import { TEMPLATES } from "./templates";
+import { dateText } from "./words";
 
 export type Preset = {
   template?: string;
@@ -17,33 +20,24 @@ export type Preset = {
   category?: string;
   method?: string;
   refundOf?: { id: string; label: string };
+  counted?: boolean; // the answer to "Is this already in your balance?"
 };
 
-const HIDDEN = ["world", "opening", "receivable", "payable"];
-
 /** How a spend is named where a refund points at it. */
-export const spendLabel = (t: Txn) => `${t.memo || "a spend"} (${t.amount.display}, ${t.occurred_on})`;
+export const spendLabel = (t: Txn) => `${t.memo || "a spend"} (${t.amount.display}, ${dateText(t.occurred_on)})`;
 
 export function refundOfPreset(id: string | null, book: Book): Preset["refundOf"] {
   const spend = id ? book.transactions.find((t) => t.id === id) : undefined;
   return spend ? { id: spend.id, label: spendLabel(spend) } : undefined;
 }
 
-/** The add sheet's fields for entering `txn` again. Undefined for opening balances. */
+/** The add sheet's fields for entering `txn` again. Undefined for opening balances and
+ *  balance corrections. */
 export function presetFrom(txn: Txn, book: Book): Preset | undefined {
   const spec = TEMPLATES.find((t) => t.id === txn.template);
   if (!spec) return undefined;
-  const mine = txn.legs.filter((l) => !HIDDEN.includes(l.subtype));
   const personLeg = txn.legs.find((l) => l.subtype === "receivable" || l.subtype === "payable");
-  let a: string | undefined = mine[0]?.account_id;
-  let b: string | undefined;
-  if (txn.template === "card_payment") {
-    a = mine.find((l) => l.subtype === "credit_card")?.account_id;
-    b = mine.find((l) => l.subtype !== "credit_card")?.account_id;
-  } else if (spec.b) {
-    a = mine.find((l) => l.amount.minor < 0)?.account_id;
-    b = mine.find((l) => l.amount.minor > 0)?.account_id;
-  }
+  const { a, b } = accountsOf(txn, spec);
   return {
     template: txn.template,
     a,
@@ -56,6 +50,8 @@ export function presetFrom(txn: Txn, book: Book): Preset | undefined {
     category: txn.category?.id,
     method: txn.method ?? "",
     refundOf: refundOfPreset(txn.refund_of_id, book),
+    // "No" only if the question applied to it: an entry moved to an older date is asked afresh.
+    counted: txn.already_counted || (typedAfter(book.accounts, [{ day: txn.occurred_on, ids: [a, b] }]).length ? false : undefined),
   };
 }
 

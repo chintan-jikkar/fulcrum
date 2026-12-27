@@ -1,5 +1,6 @@
 // Small pieces every screen shares, so the app looks the same everywhere.
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 
@@ -7,6 +8,7 @@ import { type Account, type Brand, logoUrl } from "@/lib/api";
 import { authOff, signOut } from "@/lib/auth";
 import { linkUrl } from "@/lib/authConfig";
 import { refreshBook } from "@/lib/book";
+import { FALLBACK_ICON, ICONS, onColor } from "@/lib/looks";
 import { type Colors, useColors } from "@/lib/theme";
 
 export type C = Colors & { dark: boolean };
@@ -58,6 +60,21 @@ export function Mark({ brand, fallback, size = 36 }: { brand?: Brand | null; fal
 
 export const accountFallback = (a: Account) => (a.subtype === "cash" ? "$" : a.name[0] ?? "?");
 
+/** A category's icon on its colour. Nothing at all when it has neither. Always shown beside the
+ *  name, so colour is never the only signal and VoiceOver skips it. */
+export function CategoryMark({ icon, color, size = 30 }: { icon?: string | null; color?: string | null; size?: number }) {
+  const c = useColors();
+  if (!icon && !color) return null;
+  return (
+    <View
+      accessibilityElementsHidden
+      style={[styles.mark, { width: size, height: size, borderRadius: size / 4, backgroundColor: color ?? c.bg }]}
+    >
+      <SymbolView name={(icon && ICONS[icon]) || FALLBACK_ICON} size={size * 0.55} tintColor={color ? onColor(color) : c.a} />
+    </View>
+  );
+}
+
 /** Uppercase grey heading above a group, iOS Settings style. */
 export function SectionTitle({ children }: { children: string }) {
   const c = useColors();
@@ -68,6 +85,59 @@ export function SectionTitle({ children }: { children: string }) {
 export function Group({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const c = useColors();
   return <View style={[styles.group, { backgroundColor: c.card }, style]}>{children}</View>;
+}
+
+/** One line in a Group: label, detail on the right, chevron. The detail wraps below when it is long. */
+export function Row({
+  label,
+  detail,
+  onPress,
+  left,
+  icon,
+  first,
+  tint,
+  right,
+}: {
+  label: string;
+  detail?: string;
+  onPress?: () => void;
+  left?: React.ReactNode;
+  icon?: SymbolViewProps["name"];
+  first?: boolean;
+  tint?: string;
+  right?: React.ReactNode; // a control on the right, such as a switch
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      onPress={onPress}
+      disabled={!onPress}
+      accessible={!right} // let VoiceOver reach the control itself
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? c.line : c.card },
+        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
+      ]}
+    >
+      {icon && (
+        <View style={[styles.icon, { backgroundColor: c.hero }]}>
+          <SymbolView name={icon} tintColor="#fff" size={16} />
+        </View>
+      )}
+      {left}
+      <Text style={{ color: tint ?? c.text, fontSize: 16, flex: 1, minWidth: 90 }} numberOfLines={2}>
+        {label}
+      </Text>
+      {detail ? (
+        <Text style={{ color: c.muted, fontSize: 15, maxWidth: "100%", marginLeft: "auto" }} numberOfLines={2}>
+          {detail}
+        </Text>
+      ) : null}
+      {right}
+      {onPress && !tint && <SymbolView name="chevron.right" size={13} tintColor={c.muted} />}
+    </Pressable>
+  );
 }
 
 /** A tappable pill. `on` fills it with the accent colour. */
@@ -205,6 +275,8 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 44 },
+  icon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2 },
   button: { marginTop: 12, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
@@ -227,6 +299,7 @@ export function Calendar({ value, onChange, min, max }: { value: string; onChang
       {/* At large text sizes iOS draws the month wider than the card and ignores a set width. */}
       <View style={fontScale > 1.3 && { transform: [{ scale: 0.87 }], transformOrigin: "top left" }}>
       <DateTimePicker
+        key={fontScale} // iOS keeps the old layout when the text size changes; a new key draws it again
         mode="date"
         display="inline"
         value={toDate(value)}

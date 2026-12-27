@@ -23,6 +23,7 @@ from app.models.ledger import (
     Counterparty,
     Posting,
     Transaction,
+    TransactionTemplate,
     User,
 )
 from app.services.ledger import NotFound, RuleViolation
@@ -52,22 +53,77 @@ class PeriodTotals:
     income: int
 
 
+@dataclass(frozen=True)
+class Bill:
+    """What a card's next payment is for: owed when its statement closed, less payments since."""
+
+    closed_on: date
+    amount: int
+    paid: int
+    left: int
+
+
 def today(session: Session, user_id: uuid.UUID) -> date:
     tz = session.scalars(select(User.timezone).where(User.id == user_id)).one()
     return datetime.now(ZoneInfo(tz)).date()
 
 
+def _on_day(year: int, month: int, day: int) -> date:
+    """That day of the month, or the month's last day when it is shorter."""
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
 def next_due(today: date, due_day: int) -> date:
     """The next date a card is due, today included. A month shorter than due_day uses its last
     day (due on the 31st means Feb 28 in February)."""
-
-    def in_month(year: int, month: int) -> date:
-        return date(year, month, min(due_day, calendar.monthrange(year, month)[1]))
-
-    this = in_month(today.year, today.month)
+    this = _on_day(today.year, today.month, due_day)
     if this >= today:
         return this
-    return in_month(today.year + today.month // 12, today.month % 12 + 1)
+    return _on_day(today.year + today.month // 12, today.month % 12 + 1, due_day)
+
+
+def statement_before(due: date, statement_day: int) -> date:
+    """The last statement date before `due`: the one that payment is for."""
+    this = _on_day(due.year, due.month, statement_day)
+    if this < due:
+        return this
+    back = due.year * 12 + due.month - 2
+    return _on_day(back // 12, back % 12 + 1, statement_day)
+
+
+def card_bill(
+    session: Session, user_id: uuid.UUID, card: Account, today: date, set_on: date | None
+) -> Bill | None:
+    """The bill behind the card's next payment (D-121). None when it cannot be known: no due or
+    statement day, the statement has not closed, or the balance was typed after it closed.
+
+    Only card payments count as paid; a refund may not count with the bank, so it does not here.
+    It can still lower `left`, which is never more than what is owed now."""
+    due_day, statement_day = card.meta.get("due_day"), card.meta.get("statement_day")
+    if due_day is None or statement_day is None:
+        return None
+    closed = statement_before(next_due(today, due_day), statement_day)
+    if closed >= today or (set_on is not None and set_on > closed):
+        return None
+    amount = max(-balances(session, user_id, closed)[card.id], 0)
+    owed_now = max(-balances(session, user_id, today)[card.id], 0)
+    paid = int(
+        session.scalar(
+            select(func.coalesce(func.sum(Posting.amount_minor), 0))
+            .join(Transaction, Transaction.id == Posting.transaction_id)
+            .where(
+                Posting.user_id == user_id,
+                Posting.account_id == card.id,
+                Transaction.template == TransactionTemplate.card_payment,
+                Transaction.voided_at.is_(None),
+                Transaction.occurred_on > closed,
+                Transaction.occurred_on <= today,
+            )
+        )
+        or 0
+    )
+    left = min(max(amount - paid, 0), owed_now)
+    return Bill(closed_on=closed, amount=amount, paid=paid, left=left)
 
 
 def _as_of(session: Session, user_id: uuid.UUID, as_of: date | None) -> date:
@@ -163,6 +219,14 @@ def net_worth_trend(
         end = now if m == last else date(year, mon, calendar.monthrange(year, mon)[1])
         points.append((end, total))
     return points
+
+
+def big_rise(before: int | None, now: int) -> bool:
+    """Up at least $500 and at least 10% from the point before, and now above zero (D-116)."""
+    if before is None or now <= 0:
+        return False
+    rise = now - before
+    return rise >= 50000 and rise * 10 >= abs(before)
 
 
 def utilization_bps(owed: int, limit_minor: int | None) -> int | None:

@@ -1,4 +1,4 @@
-# Parity (codename FULCRUM)
+# Fulcrum
 
 Personal finance built on double-entry bookkeeping. Read `docs/CLAUDE.md` first; it is the contract.
 

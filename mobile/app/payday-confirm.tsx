@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
+import { AlreadyCounted, useAlreadyCounted } from "@/components/AlreadyCounted";
 import { Field, FormSheet, Note, useSubmit } from "@/components/Form";
 import { Button, Calendar, Chip, ChipWrap, Group, Loading, SectionTitle } from "@/components/ui";
 import { plain, toMinor } from "@/lib/amount";
@@ -45,13 +46,16 @@ function Form({ book, period: p }: { book: Book; period: Period }) {
   const [day, setDay] = useState(p.payday_on < today ? p.payday_on : today);
   const [account, setAccount] = useState(accounts.find((a) => a.id === usual)?.id ?? "");
   const { busy, error, setError, run } = useSubmit();
+  const counted = useAlreadyCounted(book.accounts, [{ day, ids: [account] }]);
 
   const save = () =>
     run(async () => {
       const minor = toMinor(amount);
       if (!minor) return setError("Enter the amount that arrived, like 512.40.");
       if (!account) return setError("Choose the account it went into.");
-      await post(`/wage/profiles/${p.profile_id}/paydays/confirm`, { period_start: p.period_start, amount_minor: minor, occurred_on: day, account_id: account });
+      if (counted.missing) return setError(`${counted.missing}.`);
+      await post(`/wage/profiles/${p.profile_id}/paydays/confirm`, { period_start: p.period_start, amount_minor: minor, occurred_on: day, account_id: account, ...(counted.yes && { already_counted: true }) });
+      counted.keep();
       await refreshBook();
       router.back();
     });
@@ -76,6 +80,7 @@ function Form({ book, period: p }: { book: Book; period: Period }) {
       </ChipWrap>
       <SectionTitle>Day it arrived</SectionTitle>
       <Calendar value={day} onChange={setDay} max={today} />
+      <AlreadyCounted counted={counted} />
       <Button label={busy ? "Saving…" : "Confirm and record this pay"} filled onPress={save} disabled={busy} />
     </FormSheet>
   );

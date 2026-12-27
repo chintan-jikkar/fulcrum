@@ -1,0 +1,29 @@
+# What Expo's cloud build may receive. EAS reads this file only here, at the repository root, and
+# uses it INSTEAD of every .gitignore. So it is an allow-list: everything is left out except the app
+# and the API types it is built from. Nothing in backend/, docs/, web/ or screenshots/ is sent.
+/*
+!/mobile/
+!/packages/
+
+# Never, wherever they are: secrets and signing files.
+.env
+.env.*
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# Installed or generated again by the build.
+node_modules
+node_modules*/
+*.nosync
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/mobile/ios/
+/mobile/android/
+*.tsbuildinfo
+.DS_Store

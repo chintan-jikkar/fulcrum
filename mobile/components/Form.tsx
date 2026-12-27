@@ -29,19 +29,19 @@ export function useSubmit() {
 }
 
 /** A sheet with its own top bar. Leave `onSave` out when there is nothing to save. */
-export function FormSheet({ title, onSave, busy, error, children }: { title: string; onSave?: () => void; busy?: boolean; error?: string | null; children: React.ReactNode }) {
+export function FormSheet({ title, onSave, saveLabel = "Save", onCancel = () => router.back(), busy, error, children }: { title: string; onSave?: () => void; saveLabel?: string; onCancel?: () => void; busy?: boolean; error?: string | null; children: React.ReactNode }) {
   const c = useColors();
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.barButton}>
+        <Pressable accessibilityRole="button" onPress={onCancel} style={styles.barButton}>
           <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17 }}>Cancel</Text>
         </Pressable>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: c.text }]}>{title}</Text>
         <View style={[styles.barButton, { alignItems: "flex-end" }]}>
           {onSave && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={onSave} disabled={busy} style={styles.barButton}>
-              {busy ? <ActivityIndicator /> : <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17, fontWeight: "700", textAlign: "right" }}>Save</Text>}
+            <Pressable accessibilityRole="button" accessibilityLabel={saveLabel} onPress={onSave} disabled={busy} style={styles.barButton}>
+              {busy ? <ActivityIndicator /> : <Text maxFontSizeMultiplier={1.4} style={{ color: c.a, fontSize: 17, fontWeight: "700", textAlign: "right" }}>{saveLabel}</Text>}
             </Pressable>
           )}
         </View>

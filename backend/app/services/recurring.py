@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from app.models.ledger import RecurringCadence, RecurringRule, TransactionTemplate
 from app.services import ledger
 from app.services.figures import today
-from app.services.ledger import CASH_BANK_CARD, MAX_MINOR, NotFound, RuleViolation
+from app.services.ledger import (
+    CASH_BANK_CARD,
+    MAX_MINOR,
+    NotFound,
+    RuleViolation,
+    check_year,
+)
 
 Cadence = RecurringCadence
 
@@ -89,7 +95,7 @@ def create(
         category_id=category_id,
         cadence=Cadence(cadence),
         anchor_day=next_due_on.day,
-        next_due_on=next_due_on,
+        next_due_on=check_year("next_due_on", next_due_on),
         remind_days=remind_days,
     )
     session.add(rule)
@@ -144,7 +150,8 @@ def edit(
     if cadence is not None:
         rule.cadence = Cadence(cadence)
     if next_due_on is not None:
-        rule.next_due_on, rule.anchor_day = next_due_on, next_due_on.day
+        rule.next_due_on = check_year("next_due_on", next_due_on)
+        rule.anchor_day = next_due_on.day
     if remind_days is not None:
         rule.remind_days = remind_days
     session.flush()
@@ -158,6 +165,11 @@ def _active(session: Session, user_id: uuid.UUID, rule_id: uuid.UUID) -> Recurri
     return rule
 
 
+def _advance(rule: RecurringRule) -> None:
+    due = next_after(rule.next_due_on, rule.cadence, rule.anchor_day)
+    rule.next_due_on = check_year("next_due_on", due)
+
+
 def confirm(
     session: Session,
     user_id: uuid.UUID,
@@ -165,12 +177,13 @@ def confirm(
     *,
     amount_minor: int | None = None,
     occurred_on: date | None = None,
+    already_counted: bool = False,
 ) -> RecurringRule:
     """The charge happened: write the spend (on its due date, or today if confirmed early,
     unless told otherwise; at the rule's amount unless the bill differed) and move on."""
     rule = _active(session, user_id, rule_id)
     when = occurred_on or min(rule.next_due_on, today(session, user_id))
-    ledger.spend(
+    txn = ledger.spend(
         session,
         user_id,
         funding_id=rule.funding_id,
@@ -179,7 +192,9 @@ def confirm(
         occurred_on=when,
         memo=rule.name,
     )
-    rule.next_due_on = next_after(rule.next_due_on, rule.cadence, rule.anchor_day)
+    if already_counted:
+        ledger.mark_already_counted(session, user_id, txn)
+    _advance(rule)
     session.flush()
     return rule
 
@@ -187,7 +202,7 @@ def confirm(
 def skip(session: Session, user_id: uuid.UUID, rule_id: uuid.UUID) -> RecurringRule:
     """Not charged this time (a free month, a paused plan): move on without a transaction."""
     rule = _active(session, user_id, rule_id)
-    rule.next_due_on = next_after(rule.next_due_on, rule.cadence, rule.anchor_day)
+    _advance(rule)
     session.flush()
     return rule
 
